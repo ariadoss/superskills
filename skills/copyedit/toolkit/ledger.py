@@ -14,8 +14,7 @@ _RULE_ID = re.compile(r"[A-Za-z0-9_.-]+\Z")
 _STRING = r'"(?:[^"\\]|\\.)*"'
 _ROW = re.compile(
     rf"\|\s*([A-Za-z0-9_.-]+)\s*\|\s*(\d+)\s*\|\s*({_STRING})\s*\|\s*({_STRING})\s*\|\s*\Z")
-_HEADER = "| rule | line | before | after |"
-_RULER = "| --- | ---: | --- | --- |"
+_COLUMNS = [("rule", "l"), ("line", "r"), ("before", "l"), ("after", "l")]
 
 
 @dataclass(frozen=True)
@@ -32,15 +31,27 @@ class Row:
             raise ValueError(f"line must be a 1-based int: {self.line!r}")
 
 
-def _cell(text):
+def cell(text):
+    """``text`` as a JSON string cell: one line, pipes escaped, exact round trip."""
     return json.dumps(text, ensure_ascii=False).replace("|", "\\u007c")
+
+
+def table(columns, rows):
+    """A markdown table, one line per row, header first. ``columns`` is
+    ``[(name, "l" | "r")]``; each row is a list of already-formatted cells."""
+    names = " | ".join(name for name, _ in columns)
+    ruler = " | ".join("---:" if align == "r" else "---" for _, align in columns)
+    lines = [f"| {names} |", f"| {ruler} |"]
+    lines += [f"| {' | '.join(row)} |" for row in rows]
+    return "\n".join(lines) + "\n"
 
 
 def render(rows):
     """The rows as a markdown table, one line per row, header first."""
-    lines = [_HEADER, _RULER]
-    lines += [f"| {r.rule_id} | {r.line} | {_cell(r.before)} | {_cell(r.after)} |" for r in rows]
-    return "\n".join(lines) + "\n"
+    return table(_COLUMNS, [[r.rule_id, str(r.line), cell(r.before), cell(r.after)] for r in rows])
+
+
+_FRAME = tuple(table(_COLUMNS, []).split("\n")[:2])  # the header and ruler lines
 
 
 def parse(text):
@@ -48,7 +59,7 @@ def parse(text):
     row raises ``ValueError`` naming the line."""
     rows = []
     for number, line in enumerate(text.split("\n"), 1):
-        if not line.strip() or line.strip() in (_HEADER, _RULER):
+        if not line.strip() or line.strip() in _FRAME:
             continue
         m = _ROW.match(line.strip())
         if not m:

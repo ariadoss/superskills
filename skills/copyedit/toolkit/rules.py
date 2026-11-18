@@ -45,11 +45,11 @@ def _in_table(line):
     return "|" in line
 
 
-def _load(name):
+def load_data(name):
     return json.loads((Path(__file__).parent / "data" / name).read_text(encoding="utf-8"))
 
 
-_AN_WORDS = _load("a_an_words.json")
+_AN_WORDS = load_data("a_an_words.json")
 # Next word (lowercased) -> the article it takes. Only listed words are fixed;
 # acronyms and unknown words stay flag-only.
 _ARTICLE_FOR = {**{w: "a" for w in _AN_WORDS["a"]}, **{w: "an" for w in _AN_WORDS["an"]}}
@@ -120,7 +120,7 @@ def space_before_punct(masked, state):
     return masked, rows + more
 
 
-_NEVER_VALID = _load("never_valid.json")
+_NEVER_VALID = load_data("never_valid.json")
 # Longest phrase first, so a phrase never loses to one of its own prefixes. "of
 # course" after a modal is a valid reading ("should of course go"), so it is skipped.
 _NEVER_VALID_RE = re.compile(
