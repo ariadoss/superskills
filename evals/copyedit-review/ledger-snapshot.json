@@ -1,0 +1,367 @@
+{
+ "fx01": [
+  [
+   "doubled-word",
+   1,
+   "The the",
+   "The"
+  ],
+  [
+   "doubled-word",
+   3,
+   "for for",
+   "for"
+  ],
+  [
+   "never-valid",
+   5,
+   "could of",
+   "could have"
+  ],
+  [
+   "a-an",
+   7,
+   "a apple",
+   "an apple"
+  ],
+  [
+   "space-before-punct",
+   7,
+   " .",
+   "."
+  ]
+ ],
+ "fx02": [
+  [
+   "doubled-word",
+   1,
+   "very very",
+   "very"
+  ],
+  [
+   "doubled-word",
+   3,
+   "bye bye",
+   "bye"
+  ],
+  [
+   "never-valid",
+   5,
+   "might of",
+   "might have"
+  ],
+  [
+   "a-an",
+   7,
+   "a apple",
+   "an apple"
+  ],
+  [
+   "dash",
+   9,
+   "Open Tue—Sat, 8—4.",
+   "Open Tue, Sat, 8–4."
+  ]
+ ],
+ "fx03": [
+  [
+   "doubled-word",
+   1,
+   "and and",
+   "and"
+  ],
+  [
+   "doubled-word",
+   2,
+   "the the",
+   "the"
+  ],
+  [
+   "a-an",
+   3,
+   "a umbrella",
+   "an umbrella"
+  ],
+  [
+   "space-before-punct",
+   4,
+   " ,",
+   ","
+  ],
+  [
+   "dash",
+   5,
+   "- Tom -- not Sam -- drives the van",
+   "- Tom, not Sam, drives the van"
+  ]
+ ],
+ "fx04": [
+  [
+   "doubled-word",
+   1,
+   "long long",
+   "long"
+  ],
+  [
+   "doubled-word",
+   2,
+   "Bora Bora",
+   "Bora"
+  ],
+  [
+   "space-before-punct",
+   3,
+   " ?",
+   "?"
+  ],
+  [
+   "space-before-punct",
+   3,
+   " !",
+   "!"
+  ],
+  [
+   "a-an",
+   4,
+   "a apple",
+   "an apple"
+  ],
+  [
+   "dash",
+   5,
+   "- Open Mon—Fri, 9—5",
+   "- Open Mon: Fri, 9–5"
+  ]
+ ],
+ "fx05": [
+  [
+   "doubled-word",
+   1,
+   "The the",
+   "The"
+  ],
+  [
+   "doubled-word",
+   3,
+   "for for",
+   "for"
+  ],
+  [
+   "space-before-punct",
+   3,
+   " .",
+   "."
+  ],
+  [
+   "a-an",
+   5,
+   "a apple",
+   "an apple"
+  ],
+  [
+   "dash",
+   7,
+   "\"Stop,\" he said—then smiled—and left.",
+   "\"Stop,\" he said, then smiled, and left."
+  ]
+ ],
+ "fx06": [
+  [
+   "doubled-word",
+   1,
+   "very very",
+   "very"
+  ],
+  [
+   "doubled-word",
+   3,
+   "bye bye",
+   "bye"
+  ],
+  [
+   "never-valid",
+   5,
+   "might of",
+   "might have"
+  ],
+  [
+   "doubled-word",
+   7,
+   "Walla Walla",
+   "Walla"
+  ],
+  [
+   "space-before-punct",
+   9,
+   " ?",
+   "?"
+  ]
+ ],
+ "fx07": [],
+ "fx08": [],
+ "fx09": [
+  [
+   "doubled-word.a-an.dash",
+   1,
+   "Tom — said so — and a apple is is here.",
+   "Tom, said so, and an apple is here."
+  ],
+  [
+   "doubled-word.space-before-punct.dash",
+   3,
+   "The the dog barked—then left—and the crew waited for for it .",
+   "The dog barked, then left, and the crew waited for it."
+  ]
+ ],
+ "fx10": [
+  [
+   "doubled-word.dash",
+   1,
+   "She was very very—so tired—and went home.",
+   "She was very, so tired, and went home."
+  ],
+  [
+   "a-an",
+   3,
+   "an university",
+   "a university"
+  ],
+  [
+   "space-before-punct",
+   3,
+   " ?",
+   "?"
+  ],
+  [
+   "space-before-punct",
+   3,
+   " !",
+   "!"
+  ]
+ ],
+ "fx11": [
+  [
+   "a-an",
+   1,
+   "an university",
+   "a university"
+  ],
+  [
+   "a-an",
+   3,
+   "a hour",
+   "an hour"
+  ],
+  [
+   "a-an",
+   5,
+   "an useful",
+   "a useful"
+  ]
+ ],
+ "fx12": [
+  [
+   "space-before-punct",
+   1,
+   " ,",
+   ","
+  ],
+  [
+   "space-before-punct",
+   1,
+   " .",
+   "."
+  ],
+  [
+   "space-before-punct",
+   3,
+   " ?",
+   "?"
+  ]
+ ],
+ "fx13": [
+  [
+   "never-valid",
+   1,
+   "alot",
+   "a lot"
+  ],
+  [
+   "never-valid",
+   1,
+   "irregardless",
+   "regardless"
+  ],
+  [
+   "never-valid",
+   3,
+   "definately",
+   "definitely"
+  ],
+  [
+   "never-valid",
+   5,
+   "must of",
+   "must have"
+  ]
+ ],
+ "fx14": [
+  [
+   "doubled-word",
+   1,
+   "The The",
+   "The"
+  ],
+  [
+   "doubled-word",
+   1,
+   "Pago Pago",
+   "Pago"
+  ],
+  [
+   "doubled-word",
+   3,
+   "bye bye",
+   "bye"
+  ],
+  [
+   "doubled-word",
+   4,
+   "long long",
+   "long"
+  ],
+  [
+   "doubled-word",
+   6,
+   "very very",
+   "very"
+  ]
+ ],
+ "fx15": [],
+ "fx16": [
+  [
+   "dash",
+   1,
+   "The book—a classic—sold well.",
+   "The book, a classic, sold well."
+  ],
+  [
+   "dash",
+   3,
+   "Open Mon—Fri, 9—5 for the shop.",
+   "Open Mon, Fri, 9–5 for the shop."
+  ],
+  [
+   "dash",
+   5,
+   "The cat—oh no—ran off.",
+   "The cat, oh no, ran off."
+  ],
+  [
+   "dash",
+   7,
+   "The score was 3—1.",
+   "The score was 3–1."
+  ]
+ ]
+}

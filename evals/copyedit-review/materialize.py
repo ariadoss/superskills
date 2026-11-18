@@ -15,6 +15,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -25,6 +26,7 @@ sys.path.insert(0, str(REPO / "skills" / "copyedit" / "toolkit"))
 import ledger  # noqa: E402
 
 FENCE = "~~~~~~~~"
+SNAPSHOT = HERE / "ledger-snapshot.json"
 
 
 def run_fixer(src):
@@ -40,8 +42,32 @@ def run_fixer(src):
     return copy_text, ledger_text
 
 
-def build(out_dir, fixtures_dir=HERE / "fixtures", key_path=HERE / "answer-key.json"):
+def _row_data(rows):
+    return [[r.rule_id, r.line, r.before, r.after] for r in rows]
+
+
+def snapshot(path, fixtures_dir=HERE / "fixtures"):
+    """Write the real ledger rows of every fixture to ``path`` (JSON, stable order)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        data = {}
+        for src in sorted(Path(fixtures_dir).glob("*.md")):
+            copy = Path(tmp) / src.name
+            shutil.copyfile(src, copy)
+            data[src.stem] = _row_data(ledger.parse(run_fixer(copy)[1]))
+    Path(path).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _check_snapshot(fid, rows, expected):
+    if expected is None or _row_data(rows) != expected:
+        raise SystemExit(f"{fid}: key is stale: dash output depends on spaCy; the real ledger "
+                         "differs from ledger-snapshot.json (install spaCy and en_core_web_sm, or "
+                         "rerun with --snapshot if the change is intended)")
+
+
+def build(out_dir, fixtures_dir=HERE / "fixtures", key_path=HERE / "answer-key.json",
+          snapshot_path=SNAPSHOT):
     key = json.loads(Path(key_path).read_text(encoding="utf-8"))
+    expected = json.loads(Path(snapshot_path).read_text(encoding="utf-8"))
     template = (HERE / "review-prompt.md").read_text(encoding="utf-8")
     work = Path(out_dir) / "work"
     prompts = Path(out_dir) / "prompts"
@@ -59,6 +85,7 @@ def build(out_dir, fixtures_dir=HERE / "fixtures", key_path=HERE / "answer-key.j
         if len(rows) != len(key[fid]):
             raise SystemExit(f"{fid}: the real ledger has {len(rows)} rows, the key labels "
                              f"{len(key[fid])}; the key is stale")
+        _check_snapshot(fid, rows, expected.get(fid))
         rules[fid] = {str(i): r.rule_id for i, r in enumerate(rows, 1)}
         original = src.read_text(encoding="utf-8")
         for block in (original, corrected, ledger_text):
@@ -78,6 +105,9 @@ def build(out_dir, fixtures_dir=HERE / "fixtures", key_path=HERE / "answer-key.j
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 2 and argv[0] == "--snapshot":
+        snapshot(argv[1])
+        return 0
     if len(argv) != 1:
         print(__doc__, file=sys.stderr)
         return 2
