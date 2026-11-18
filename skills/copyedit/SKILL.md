@@ -77,8 +77,9 @@ see them; do not edit them. Passive and cliche detection do not exist yet.
 4. Limit the review to three review rounds. A round is one full pass over the
    rows still marked uncertain. Round one covers every row and marks each
    CONFIRM, REVERT or uncertain. Rounds two and three re-look only at the
-   uncertain rows, with more context from the surrounding paragraph. After
-   round three, revert every row still undecided and list it in the report.
+   uncertain rows, with more context from the surrounding paragraph.
+   Then, after round three, revert every row still undecided and list it in
+   the report.
 5. Deliver the path to `FILE_copyedited.md`, the count of confirmed and
    reverted rows, any reverted rows still worth the editor's attention, and any
    warnings. Always leave the source as it was; never overwrite the source.
