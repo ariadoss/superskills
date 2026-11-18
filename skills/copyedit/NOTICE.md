@@ -1,0 +1,28 @@
+# NOTICE: provenance of /copyedit data
+
+The scripts here are original work released under this repository's MIT license.
+
+## Rule data
+
+The first slice ships two rule data files, both written for this skill in its
+own wording:
+
+- `toolkit/data/a_an_words.json`: words known to take "a" or "an".
+- `toolkit/data/never_valid.json`: phrases that are never correct.
+
+No third-party rule lists are bundled yet. When lists from write-good
+(MIT, <https://github.com/btford/write-good>) or proselint (BSD-3-Clause,
+<https://github.com/amperser/proselint>) are added in a later slice, each
+entry will be recorded here with its upstream URL and revision.
+
+## Dependency on humanize
+
+`/copyedit` reuses the public sibling `/humanize` toolkit in this repository
+(literal masking and text I/O) through the single shim
+`toolkit/humanize_link.py`. It falls back to the installed `humanize_toolkit`
+package when the sibling tree is absent.
+
+## Distribution
+
+There is no standalone export script for `/copyedit`: it cannot run without
+the humanize toolkit, so publishing it as its own repo is deferred.
