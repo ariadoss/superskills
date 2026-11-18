@@ -32,6 +32,19 @@ def doubled_word(masked, state):
     return apply_rule(masked, state, "doubled-word", _DOUBLED, repl)
 
 
+def _line_of(m):
+    """The text of the (masked) line holding the match start, and the start offset in it."""
+    s = m.string
+    start = s.rfind("\n", 0, m.start()) + 1
+    end = s.find("\n", m.start())
+    return s[start:end if end >= 0 else len(s)], m.start() - start
+
+
+def _in_table(line):
+    # Table rows align with runs of spaces; leave any line with a pipe alone.
+    return "|" in line
+
+
 def _load(name):
     return json.loads((Path(__file__).parent / "data" / name).read_text(encoding="utf-8"))
 
@@ -57,7 +70,54 @@ def a_an(masked, state):
     return apply_rule(masked, state, "a-an", _A_AN, repl)
 
 
+# Spaces directly before , . ; : ! ? when a letter, digit or closing quote/paren/bracket
+# comes before and whitespace, the end, or a closing quote/paren follows. " ..." never
+# matches: the mark must not be followed by more punctuation. A placeholder before the
+# spaces is not in the lookbehind set, so a masked span is never glued to a mark.
+_SPACE_PUNCT = re.compile(
+    r"(?<=[^\W_]|[\"'”’)\]}])( +)([,.;:!?])(?=\s|$|[\"'”’)\]}])"
+)
+_LIST_NUMBER = re.compile(r"\s*\d+")
+_EXTRA_SPACES = re.compile(r"(?<=\S)( {2,})(?=\S)")
+# Text before a run of spaces that is block syntax, not prose: "-   item", "1.  item".
+_LIST_MARKER = re.compile(r"\s*(?:[-*+>]|\d+[.)])+")
+
+
+def _punct_repl(m):
+    line, at = _line_of(m)
+    if _in_table(line):
+        return None
+    before = line[:at]
+    # "1 . item" is a list number, "3 : 1" a ratio, ":)" / ";)" an emoticon.
+    if _LIST_NUMBER.fullmatch(before):
+        return None
+    mark = m.group(2)
+    if mark == ":" and before[-1:].isdigit():
+        return None
+    after = line[at + len(m.group()):]
+    if mark in ":;" and after[:1] in (")", "]"):
+        return None
+    if mark == "." and after.lstrip(" ")[:1] == ".":  # spaced ellipsis ". . ."
+        return None
+    return mark
+
+
+def _spaces_repl(m):
+    line, at = _line_of(m)
+    if _in_table(line) or _LIST_MARKER.fullmatch(line[:at]):
+        return None
+    return " "
+
+
+def space_before_punct(masked, state):
+    """Drop spaces before , . ; : ! ? and collapse runs of spaces inside a line."""
+    masked, rows = apply_rule(masked, state, "space-before-punct", _SPACE_PUNCT, _punct_repl)
+    masked, more = apply_rule(masked, state, "space-before-punct", _EXTRA_SPACES, _spaces_repl)
+    return masked, rows + more
+
+
 RULES = [
     ("doubled-word", doubled_word),
     ("a-an", a_an),
+    ("space-before-punct", space_before_punct),
 ]

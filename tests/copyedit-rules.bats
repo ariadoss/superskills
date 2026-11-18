@@ -126,3 +126,61 @@ assert rows == [(7, "a apple", "an apple")], rows
 '
   [ "$status" -eq 0 ]
 }
+
+# ---- space-before-punct -----------------------------------------------------
+
+@test "space-before-punct removes spaces before , . ; : ! ?" {
+  run py '
+for src, want in [("word , next", "word, next"), ("end .", "end."), ("a ; b", "a; b"),
+                  ("note : yes", "note: yes"), ("wow !", "wow!"), ("why  ?", "why?"),
+                  ("(see this) .", "(see this)."), ("done .\nnext", "done.\nnext"),
+                  ("he said \x27no\x27 .", "he said \x27no\x27.")]:
+    assert fix("space-before-punct", src)[0] == want, (src, fix("space-before-punct", src))
+out, rows = fix("space-before-punct", "ok\n\nWait , what ?\n")
+assert out == "ok\n\nWait, what?\n" and [r[0] for r in rows] == [3, 3], (out, rows)
+assert rows[0] == (3, " ,", ","), rows
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "space-before-punct leaves ellipses, emoticons, ratios, list numbers and tables" {
+  run py '
+for t in ["wait ... what", "wait . . . what", "so ...", "smile :)", "wink ;)", "a :D",
+          "ratio 3 : 1 here", "1 . item", "  2 . item", "| a | b , c |", "x ,y", "x .y",
+          ""]:
+    assert fix("space-before-punct", t) == (t, []), t
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "space-before-punct leaves a space before a masked span and masked content" {
+  run py '
+for t in ["word `code` .", "word [link](http://x.y) .", "see \"quoted , text\" end", "word , `code`"]:
+    out, rows = fix("space-before-punct", t)
+    assert out == t.replace("word , `code`", "word, `code`"), (t, out)
+assert fix("space-before-punct", "```\nx , y\n```\n")[1] == []
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "space-before-punct collapses repeated spaces between words only" {
+  run py '
+assert fix("space-before-punct", "one  two   three") == ("one two three", [(1, "  ", " "), (1, "   ", " ")])
+for t in ["    indented line", "  - item", "trailing break  \nnext", "trailing  ", "a | b  | c\n| x  | y |",
+          "-   aligned", "1.  aligned", ">  quote", "clean text only"]:
+    assert fix("space-before-punct", t) == (t, []), t
+out, rows = fix("space-before-punct", "```\na  b\n```\n\nc  d\n")
+assert out == "```\na  b\n```\n\nc d\n" and rows == [(5, "  ", " ")], (out, rows)
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "space-before-punct is idempotent" {
+  run py '
+t = "A  messy , line ; with  spaces .\n\n| t  | u |\n\nsecond  ,\n"
+once = fix("space-before-punct", t)[0]
+assert once == "A messy, line; with spaces.\n\n| t  | u |\n\nsecond,\n", repr(once)
+assert fix("space-before-punct", once) == (once, [])
+'
+  [ "$status" -eq 0 ]
+}
