@@ -3,9 +3,11 @@ name: copyedit
 description: |
   Mechanical copyedit of markdown prose with a ledger and a model review
   of every fix: doubled words ("the the"), a/an agreement for known-safe
-  words, space before punctuation, never-valid forms ("could of", "alot",
-  "irregardless"), and a dash punctuation pass. Writes FILE_copyedited.md
-  and a ledger, never touching the source. Use when asked to "copyedit",
+  words, space before punctuation (and runs of extra spaces), never-valid
+  forms ("could of", "alot", "irregardless"), and a dash punctuation pass.
+  Writes FILE_copyedited.md and a ledger, never touching the source. Also
+  has read-only modes: --flags lists judgment items worth a look and
+  --report prints sentence and passive statistics. Use when asked to "copyedit",
   "proofread mechanically", "fix typos and doubled words", or "clean up
   grammar slips" in prose. Do not use for voice, structure, tone or other
   editorial judgment, for AI-slop cleanup (use /humanize), or for code,
@@ -33,7 +35,7 @@ Auto-fixed:
 
 - doubled words ("the the")
 - a/an, only for words on a known-safe list
-- space before punctuation
+- space before punctuation, and runs of extra spaces inside a line (collapsed to one)
 - never-valid forms ("could of", "alot", "irregardless", and similar)
 - dash punctuation, via the same pass /humanize uses
 
@@ -61,6 +63,9 @@ share of passive sentences, the sentences over the length limit and runs of
 sentences of near-equal length. It measures the same masked prose as the flags.
 The thresholds are advisory defaults in `toolkit/data/thresholds.json`, each
 with its reason; a number above its threshold is a prompt to look, not an error.
+Run `--flags` when the author wants judgment items surfaced, and `--report`
+when they want length and passive statistics. Neither is part of the fix
+workflow below; both leave the files alone.
 `--flags` and `--report` cannot be combined with each other or with `--stdout`
 or `--ledger-only` (exit 2).
 
@@ -75,15 +80,19 @@ or `--ledger-only` (exit 2).
    It writes `FILE_copyedited.md` and `FILE_copyedited.ledger.md`, then prints
    the fix count. Never overwrite the source. `--ledger-only` prints the
    ledger and writes nothing; `--stdout` prints the corrected text. Exit 0 is
-   success, 1 a pipeline error, 2 an unreadable file or bad arguments.
+   success, 1 a pipeline error or a refusal to overwrite the source (the
+   output path resolves to it), 2 an unreadable file or bad arguments.
+   Line endings (CRLF, LF, lone CR) are kept per line.
 2. Read the ledger. Each row has a rule id, the original line number, the
    `before` text and the `after` text. The line number is the same in the
    original file and in the `_copyedited` file, because fixes never change
    line count. Both cells are JSON strings: decode `\"`, `\n` and other
    escapes before matching, and read `\u007c` as a pipe.
    A dotted rule id such as `doubled-word.a-an.dash` is a merged row: several
-   fixes landed on one line, so `before` is the full original line and `after`
-   the full final line. A merged row cannot be partly accepted. CONFIRM keeps
+   fixes landed on one line and could not be undone one by one (a later fix
+   rewrote an earlier fix's output, so an `after` is no longer in the final
+   line), so `before` is the full original line and `after` the full final
+   line. Rows that can each be swapped back stay separate. A merged row cannot be partly accepted. CONFIRM keeps
    all of its fixes; REVERT restores the whole line to `before`.
    Example: `doubled-word.a-an.dash | 1 | "Tom — said so — and a apple is is
    here." | "Tom, said so, and an apple is here."`
@@ -118,7 +127,7 @@ Limits to remember:
 
 - Not protected: single-quoted speech, and speech that spans paragraphs.
 - Inch marks (`5" board`) can pair with a later quote and hide text between.
-- An indented line after a list item is treated as code and skipped.
+- An indented line after a list item is treated as code and skipped, but only after a blank line; directly under the item it is read as prose.
 - An unmatched double quote protects nothing.
 
 If dialogue shows up in the ledger anyway, REVERT the row.
@@ -132,6 +141,12 @@ If dialogue shows up in the ledger anyway, REVERT the row.
 - A capital "A" that is a label, grade or letter ("Vitamin A is ...",
   "Plan A and a apple"), not an article.
 - Anything a speaker, brand or title deliberately spells that way.
+- Date and time ranges the dash pass turned into a comma or a colon ("Tue—Sat"
+  becoming "Tue, Sat"). This is a common REVERT case.
+- The dash pass reads grammar with spaCy when it is installed (with
+  `en_core_web_sm`) and leaves undecidable dashes alone otherwise, so the same
+  file can give different dash rows on different machines. Judge each dash row
+  on its text, not on how many there are.
 
 ## Warnings
 

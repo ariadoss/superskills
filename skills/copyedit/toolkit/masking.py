@@ -26,7 +26,7 @@ Quote rules, deliberately conservative (masking too little only means fewer fixe
 
 Known limits (documented, not fixed): an inch mark (a 5" board) can pair with
 another straight quote as a quoted span, and humanize's ``code_lines`` treats an
-indented line after a list item as code, so it is masked.
+indented line after a list item (after a blank line) as code, so it is masked.
 
 Line numbers: a masked span may hold newlines, so masked lines are not original
 lines. ``LineMap`` recovers the ORIGINAL line number of any masked position.
@@ -35,7 +35,7 @@ fixers must not edit inside one: ``engine.apply_rule`` enforces that.
 
 CRLF: when every newline is ``\\r\\n`` the masked text uses ``\\n`` (so fixers and
 ``code_lines`` see plain lines) and ``unmask`` restores ``\\r\\n``. Mixed line
-endings are left as they are.
+endings are not handled here; ``copyedit.py`` keeps each line's own ending itself.
 """
 import re
 from bisect import bisect_right
