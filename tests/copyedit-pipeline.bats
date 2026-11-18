@@ -186,7 +186,8 @@ assert copyedit.run(out) == (out, [])
   has "$output" "dash fix skipped on lines 2, 3: line wraps at a dash"
   has "$output" "2 fixes"
   [ "$(cat "$BATS_TEST_TMPDIR/wrap_copyedited.md")" = "$(printf 'The cat.\nWrapped sentence goes on —\nand continues here.\nPack all: tents, ropes, lanterns.')" ]
-  ! grep -q '^| dash | [23] |' "$BATS_TEST_TMPDIR/wrap_copyedited.ledger.md"
+  run grep -q '^| dash | [23] |' "$BATS_TEST_TMPDIR/wrap_copyedited.ledger.md"
+  [ "$status" -ne 0 ]
 }
 
 @test "a file that is only a wrapped dash still succeeds unchanged" {
