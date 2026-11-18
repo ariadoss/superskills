@@ -3,6 +3,7 @@
     python3 copyedit.py FILE.md              # writes FILE_copyedited.md and FILE_copyedited.ledger.md
     python3 copyedit.py --stdout FILE.md     # print the corrected text, write nothing
     python3 copyedit.py --ledger-only FILE.md  # print the ledger, write nothing
+    python3 copyedit.py --flags FILE.md      # print flag-only findings (flags.py), write nothing
 
 ``run(text) -> (new_text, rows)`` is the library entry point. One pass applies
 every rule in ``rules.RULES`` in order, then the dash pass. Passes repeat until
@@ -23,6 +24,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import flags  # noqa: E402
 import ledger  # noqa: E402
 import masking  # noqa: E402
 import rules  # noqa: E402
@@ -176,6 +178,8 @@ def _parser():
                       help="print the corrected text instead of writing files")
     mode.add_argument("--ledger-only", action="store_true",
                       help="print the ledger and write nothing")
+    mode.add_argument("--flags", action="store_true",
+                      help="print the flag-only findings (e.g. passive voice) and write nothing")
     return p
 
 
@@ -188,6 +192,9 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     source = Path(args.file)
     text = read_prose(source)
+    if args.flags:
+        sys.stdout.write(flags.render(flags.find_flags(text)))
+        return 0
     crlf = _is_crlf(source)
     try:
         out, rows, skipped = _run(text)
