@@ -1,0 +1,252 @@
+#!/usr/bin/env bats
+# Tests for skills/copyedit/toolkit/copyedit.py: the pipeline, dash pass and CLI.
+
+setup() {
+  export PYTHONDONTWRITEBYTECODE=1
+  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  TK="$REPO_ROOT/skills/copyedit/toolkit"
+  CLI="$TK/copyedit.py"
+  # Synthetic mixed fixture: front matter, doubled word, a/an, spacing,
+  # never-valid, em-dash, a quoted line, a code fence and a link URL.
+  cat > "$BATS_TEST_TMPDIR/doc.md" <<'DOC'
+---
+title: Notes the the draft — v1
+---
+
+The the cat found a apple under the tree .
+This is a definately good idea.
+Pack everything — tents, ropes, lanterns.
+He said "we could of left the the room — maybe" and left.
+```
+code the the — here a apple
+```
+See [docs](http://example.com/a--b) now.
+Clean ending.
+DOC
+  cp "$BATS_TEST_TMPDIR/doc.md" "$BATS_TEST_TMPDIR/doc.orig"
+}
+
+# has <text> <needle>: fail (with a message) unless text contains needle.
+has() { case "$1" in *"$2"*) ;; *) echo "missing: $2"; return 1;; esac; }
+
+# py <script>: python with the toolkit importable.
+py() { python3 -B -I -c "import sys; sys.path.insert(0, '$TK')
+import copyedit
+$1"; }
+
+EXPECTED_TEXT='---
+title: Notes the the draft — v1
+---
+
+The cat found an apple under the tree.
+This is a definitely good idea.
+Pack everything: tents, ropes, lanterns.
+He said "we could of left the the room — maybe" and left.
+```
+code the the — here a apple
+```
+See [docs](http://example.com/a--b) now.
+Clean ending.
+'
+
+@test "end to end: exact corrected text and exact ledger rows with original line numbers" {
+  export EXP="$EXPECTED_TEXT"
+  run py "
+text = open('$BATS_TEST_TMPDIR/doc.md', encoding='utf-8').read()
+out, rows = copyedit.run(text)
+import os
+assert out == os.environ['EXP'], repr(out)
+got = [(r.rule_id, r.line, r.before, r.after) for r in rows]
+want = [
+  ('doubled-word', 5, 'The the', 'The'),
+  ('a-an', 5, 'a apple', 'an apple'),
+  ('space-before-punct', 5, ' .', '.'),
+  ('never-valid', 6, 'definately', 'definitely'),
+  ('dash', 7, 'Pack everything — tents, ropes, lanterns.', 'Pack everything: tents, ropes, lanterns.'),
+]
+assert got == want, got
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "masked spans survive byte for byte" {
+  run py "
+text = open('$BATS_TEST_TMPDIR/doc.md', encoding='utf-8').read()
+out, rows = copyedit.run(text)
+for span in ['---\ntitle: Notes the the draft — v1\n---\n',
+             '\"we could of left the the room — maybe\"',
+             '\`\`\`\ncode the the — here a apple\n\`\`\`\n',
+             '(http://example.com/a--b)']:
+    assert span in out, span
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "a second run over the output yields zero rows and identical text" {
+  run py "
+text = open('$BATS_TEST_TMPDIR/doc.md', encoding='utf-8').read()
+out, rows = copyedit.run(text)
+assert rows
+out2, rows2 = copyedit.run(out)
+assert rows2 == [] and out2 == out
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "interacting fixes settle: a fix that creates a new doubled word is fixed in a later pass" {
+  run py "
+out, rows = copyedit.run('I could of have gone.')
+assert out == 'I could have gone.', out
+assert [r.rule_id for r in rows] == ['doubled-word', 'never-valid'], rows
+assert copyedit.run(out) == (out, [])
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "clean text gives an empty ledger and unchanged text" {
+  run py "
+t = 'A perfectly clean sentence.\nWith two lines.\n'
+assert copyedit.run(t) == (t, [])
+assert copyedit.run('') == ('', [])
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "rows are sorted by line, then rule order" {
+  run py "
+out, rows = copyedit.run('b definately x x\nThe the cat .\n')
+keys = [(r.line, r.rule_id) for r in rows]
+assert keys == sorted(keys, key=lambda k: (k[0], ['doubled-word','a-an','space-before-punct','never-valid','dash'].index(k[1]))), keys
+assert [r.line for r in rows] == sorted(r.line for r in rows)
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "CRLF text round-trips through run()" {
+  run py "
+t = 'The the cat.\r\nPack all — tents, ropes, lanterns.\r\nDone.\r\n'
+out, rows = copyedit.run(t)
+assert out == 'The cat.\r\nPack all: tents, ropes, lanterns.\r\nDone.\r\n', repr(out)
+assert [(r.rule_id, r.line) for r in rows] == [('doubled-word', 1), ('dash', 2)], rows
+assert copyedit.run(out) == (out, [])
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "a dash fix that changes the line count is a clear error, not silent damage" {
+  run py "
+try:
+    copyedit.run('Left behind —\ncontinues here.\n')
+except copyedit.PipelineError as e:
+    assert 'line' in str(e)
+else:
+    raise SystemExit('no error')
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "the pass cap: an always-changing rule raises PipelineError after 5 passes" {
+  run py "
+import re, rules, engine
+calls = []
+def flip(masked, state):
+    calls.append(1)
+    return engine.apply_rule(masked, state, 'flip', r'[xy]', lambda m: 'y' if m.group() == 'x' else 'x')
+rules.RULES = [('flip', flip)]
+try:
+    copyedit.run('x')
+except copyedit.PipelineError as e:
+    assert 'did not settle' in str(e), e
+else:
+    raise SystemExit('no error')
+assert len(calls) == 5, len(calls)
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "CLI writes FILE_copyedited.md and FILE_copyedited.ledger.md, source untouched" {
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc.md"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/doc_copyedited.md")" = "${EXPECTED_TEXT%$'\n'}" ]
+  cmp "$BATS_TEST_TMPDIR/doc.md" "$BATS_TEST_TMPDIR/doc.orig"
+  grep -q '^| doubled-word | 5 |' "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md"
+  grep -q '^| dash | 7 |' "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md"
+  has "$output" "5 fixes"
+  has "$output" "doc_copyedited.md"
+  has "$output" "doc_copyedited.ledger.md"
+}
+
+@test "CLI output of its own output makes zero fixes" {
+  python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc_copyedited.md"
+  [ "$status" -eq 0 ]
+  has "$output" "0 fixes"
+  cmp "$BATS_TEST_TMPDIR/doc_copyedited.md" "$BATS_TEST_TMPDIR/doc_copyedited_copyedited.md"
+}
+
+@test "CLI keeps CRLF files CRLF" {
+  printf 'The the cat.\r\nDone.\r\n' > "$BATS_TEST_TMPDIR/w.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/w.md"
+  [ "$status" -eq 0 ]
+  [ "$(printf 'The cat.\r\nDone.\r\n' | cmp - "$BATS_TEST_TMPDIR/w_copyedited.md"; echo $?)" = "0" ]
+}
+
+@test "CLI refuses when the output path would be the source (symlink)" {
+  cp "$BATS_TEST_TMPDIR/doc.md" "$BATS_TEST_TMPDIR/link_src.md"
+  ln -s link_src.md "$BATS_TEST_TMPDIR/link_copyedited.md"
+  cp "$BATS_TEST_TMPDIR/doc.md" "$BATS_TEST_TMPDIR/link.md"
+  rm "$BATS_TEST_TMPDIR/link_copyedited.md"
+  ln -s link.md "$BATS_TEST_TMPDIR/link_copyedited.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/link.md"
+  [ "$status" -ne 0 ]
+  has "$output" "overwrite"
+  cmp "$BATS_TEST_TMPDIR/link.md" "$BATS_TEST_TMPDIR/doc.orig"
+}
+
+@test "CLI --stdout prints the corrected text and writes nothing" {
+  run python3 -B -I "$CLI" --stdout "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -eq 0 ]
+  [ "$output" = "${EXPECTED_TEXT%$'\n'}" ]
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.md" ]
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md" ]
+}
+
+@test "CLI --ledger-only prints the ledger and writes nothing" {
+  run python3 -B -I "$CLI" --ledger-only "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -eq 0 ]
+  has "$output" "| rule | line | before | after |"
+  has "$output" "| never-valid | 6 |"
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.md" ]
+}
+
+@test "CLI errors: missing file, directory, bad args, both modes" {
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/nope.md"
+  [ "$status" -ne 0 ]
+  has "$output" "nope.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR"
+  [ "$status" -ne 0 ]
+  run python3 -B -I "$CLI"
+  [ "$status" -ne 0 ]
+  run python3 -B -I "$CLI" --stdout --ledger-only "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -ne 0 ]
+}
+
+@test "CLI exits nonzero with a message when the passes do not settle" {
+  run python3 -B -I -c "
+import sys; sys.path.insert(0, '$TK')
+import copyedit, rules, engine
+def flip(masked, state):
+    return engine.apply_rule(masked, state, 'flip', r'[xy]', lambda m: 'y' if m.group() == 'x' else 'x')
+rules.RULES = [('flip', flip)]
+printf = open('$BATS_TEST_TMPDIR/f.md', 'w'); printf.write('x\n'); printf.close()
+sys.exit(copyedit.main(['$BATS_TEST_TMPDIR/f.md']))
+"
+  [ "$status" -ne 0 ]
+  has "$output" "did not settle"
+  [ ! -e "$BATS_TEST_TMPDIR/f_copyedited.md" ]
+}
