@@ -380,3 +380,18 @@ for t in texts:
   has "$output" "0 fixes"
 }
 
+@test "CLI exits 1 with a message when a rule's replacement breaks the masking contract" {
+  run python3 -B -I -c "
+import sys; sys.path.insert(0, '$TK')
+import copyedit, rules, engine
+def bad(masked, state):
+    return engine.apply_rule(masked, state, 'bad', r'cat', lambda m: 'a\nb')
+rules.RULES = [('bad', bad)]
+open('$BATS_TEST_TMPDIR/b.md', 'w').write('the cat\n')
+sys.exit(copyedit.main(['$BATS_TEST_TMPDIR/b.md']))
+"
+  [ "$status" -eq 1 ]
+  has "$output" "copyedit.py: bad: replacement changes the newline count"
+  case "$output" in *Traceback*) echo "traceback leaked"; false;; esac
+  [ ! -e "$BATS_TEST_TMPDIR/b_copyedited.md" ]
+}

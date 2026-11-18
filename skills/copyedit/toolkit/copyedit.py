@@ -258,7 +258,7 @@ def main(argv=None):
         return 0
     try:
         out, rows, skipped = _run(raw)
-    except PipelineError as e:
+    except (PipelineError, ValueError) as e:
         return _fail(str(e))
     if skipped:
         print("copyedit.py: warning: dash fix skipped on lines "
