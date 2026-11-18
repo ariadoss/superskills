@@ -22,8 +22,8 @@ A script makes the deterministic fixes and records each one in a ledger. You
 then review the ledger row by row. You never rewrite text or whole
 paragraphs: every decision is CONFIRM or REVERT on one row.
 
-`TOOLKIT` below is `<skill dir>/toolkit`, where the script is `toolkit/copyedit.py`
-in this skill's own directory.
+Set `TOOLKIT` to this skill's `toolkit` directory first, for example
+`TOOLKIT=<skill dir>/toolkit`. The script is `toolkit/copyedit.py`.
 Engineering bar for any code you touch: `ENGINEERING_STANDARDS.md` at the repo
 root.
 
@@ -54,16 +54,31 @@ see them; do not edit them. Passive and cliche detection do not exist yet.
    ledger and writes nothing; `--stdout` prints the corrected text. Exit 0 is
    success, 1 a pipeline error, 2 an unreadable file or bad arguments.
 2. Read the ledger. Each row has a rule id, the original line number, the
-   `before` text and the `after` text. The line number is the line in the
-   original file and in the `_copyedited` file (fixes never change line count).
+   `before` text and the `after` text. The line number is the same in the
+   original file and in the `_copyedited` file, because fixes never change
+   line count. Both cells are JSON strings: decode `\"`, `\n` and other
+   escapes before matching, and read `\u007c` as a pipe.
+   A dotted rule id such as `doubled-word.a-an.dash` is a merged row: several
+   fixes landed on one line, so `before` is the full original line and `after`
+   the full final line. A merged row cannot be partly accepted. CONFIRM keeps
+   all of its fixes; REVERT restores the whole line to `before`.
+   Example: `doubled-word.a-an.dash | 1 | "Tom — said so — and a apple is is
+   here." | "Tom, said so, and an apple is here."`
 3. Review every row and decide CONFIRM or REVERT. Read the line in context
    before deciding. You never rewrite text; you review rows only.
    - CONFIRM: the `after` text is right. Leave it.
-   - REVERT: restore that row's `before` text at that line in
-     `FILE_copyedited.md` with a single Edit on that span. Touch nothing else.
-4. Limit the review to three review rounds. After a revert, re-read the line;
-   if a row is still disputed, go again, up to round three. Stop there: still-disputed rows get
-   reverted after round three and reported.
+   - REVERT: go to the row's line number in `FILE_copyedited.md`. Edit that
+     line: old_string is the whole current line, new_string is the same line
+     with `after` swapped back to `before` (for a merged row, the `before`
+     line). Whole-line matching keeps the match unique; a short span such as
+     "is is" or " ." rarely is. Change nothing else.
+   Rerun the fixer only before you start reviewing. A rerun overwrites
+   `FILE_copyedited.md` and loses every revert.
+4. Limit the review to three review rounds. A round is one full pass over the
+   rows still marked uncertain. Round one covers every row and marks each
+   CONFIRM, REVERT or uncertain. Rounds two and three re-look only at the
+   uncertain rows, with more context from the surrounding paragraph. After
+   round three, revert every row still undecided and list it in the report.
 5. Deliver the path to `FILE_copyedited.md`, the count of confirmed and
    reverted rows, any reverted rows still worth the editor's attention, and any
    warnings. Always leave the source as it was; never overwrite the source.
@@ -90,8 +105,8 @@ If dialogue shows up in the ledger anyway, REVERT the row.
   stutter or emphasis.
 - Noun uses of "might of" and "must of" (a thing named "the Might of Rome" is
   not a verb slip).
-- A capital "A" that is a label, grade or letter ("Plan A apple", "vitamin A
-  intake"), not an article.
+- A capital "A" that is a label, grade or letter ("Vitamin A is ...",
+  "Plan A and a apple"), not an article.
 - Anything a speaker, brand or title deliberately spells that way.
 
 ## Warnings

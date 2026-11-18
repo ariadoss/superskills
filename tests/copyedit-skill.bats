@@ -63,3 +63,15 @@ setup() {
   run bash "$REPO_ROOT/scripts/lint-skills.sh" "$REPO_ROOT"
   [ "$status" -eq 0 ]
 }
+
+@test "merged rows are documented as all-or-nothing" {
+  grep -q 'merged row' "$SKILL"
+  grep -q 'cannot be partly accepted' "$SKILL"
+  grep -q 'restores the whole line' "$SKILL"
+}
+
+@test "a review round is defined and the ledger cell encoding is described" {
+  grep -q 'A round is one full pass over the' "$SKILL"
+  grep -q 'revert every row still undecided' "$SKILL"
+  grep -q 'JSON strings' "$SKILL"
+}
