@@ -68,8 +68,8 @@ class Hit:
     note: str
 
 
-# Link text: "[text" whose "](url)" is masked, or "[text][ref]".
-_LINK_TEXT = re.compile(r"\[[^\[\]]*(?=\ue010\d+\ue011)|\[[^\[\]]*\](?=\[)")
+# Link text: "[text" whose "](url)" is masked, or all of "[text][ref]".
+_LINK_TEXT = re.compile(r"\[[^\[\]]*(?=\ue010\d+\ue011)|\[[^\[\]]*\]\[[^\[\]]*\]")
 _EDGE_BEFORE, _EDGE_AFTER, _GAP = phrases.EDGE_BEFORE, phrases.EDGE_AFTER, phrases.GAP
 
 _BE = r"(?:is|are|was|were|be|been|being|am)"
@@ -256,6 +256,15 @@ class _View:
         self.spans = masking.token_spans(masked)
         self.spans += [m.span() for m in _LINK_TEXT.finditer(masked)]   # links are never flagged
         self.lines = masking.LineMap(masked, state)
+
+    def prose(self, start, end):
+        """``masked[start:end]`` with every protected span (placeholders and link
+        text) blanked to a space: the text the flag rules may see."""
+        out = list(self.masked[start:end])
+        for a, b in self.spans:
+            for i in range(max(a, start), min(b, end)):
+                out[i - start] = " "
+        return "".join(out)
 
 
 def prepare(text):

@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import flags  # noqa: E402
 import ledger  # noqa: E402
-import masking  # noqa: E402
 from rules import load_data  # noqa: E402
 
 _WORD = re.compile(r"[^\W_]+(?:['’-][^\W_]+)*")
@@ -29,11 +28,9 @@ _PREVIEW_WORDS = 8
 _COLUMNS = [("metric", "l"), ("value", "r"), ("threshold", "r"), ("note", "l")]
 
 
-def _words(segment):
-    """The words of ``segment`` with every placeholder removed."""
-    for a, b in reversed(masking.token_spans(segment)):
-        segment = segment[:a] + " " + segment[b:]
-    return _WORD.findall(segment)
+def _words(prose):
+    """The words of ``prose`` (text already stripped of protected spans)."""
+    return _WORD.findall(prose)
 
 
 def _runs(counts, minimum):
@@ -61,16 +58,12 @@ def _measure(text):
     sentences, passive = [], 0
     for p, spans in enumerate(flags.sentence_spans(view.masked)):
         for a, b in spans:
-            words = _words(view.masked[a:b])
+            words = _words(view.prose(a, b))
             if not words:
                 continue                  # front matter, code or dialogue only
             sentences.append((p, view.lines.line_at(a), words))
             passive += any(a <= pos < b for pos in passive_at)
     return sentences, passive
-
-
-def _preview(words):
-    return f"line {{}}: {' '.join(words[:_PREVIEW_WORDS])}..."
 
 
 def _fmt(number):
@@ -126,4 +119,4 @@ def build(text):
 def _listing(found):
     if not found:
         return "none"
-    return "\n".join("- " + _preview(w).format(line) for _, line, w in found)
+    return "\n".join(f"- line {line}: {' '.join(w[:_PREVIEW_WORDS])}..." for _, line, w in found)

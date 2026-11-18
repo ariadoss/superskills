@@ -143,3 +143,30 @@ assert [[o[2] for o in p if o] for p in flags._openers(masked)] == [['Cats', 'Do
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
+
+@test "link text is excluded: inline and reference links count like the same text without them" {
+  d="$BATS_TEST_TMPDIR"
+  printf 'Intro.\n\nCats sleep. See [the docs here](http://x.test/a) now. Dogs bark.\n\n[text][ref] Birds sing.\n\n[ref]: http://x.test/b\n' > "$d/link.md"
+  printf 'Intro.\n\nCats sleep. See now. Dogs bark.\n\nBirds sing.\n' > "$d/nolink.md"
+  run python3 -B "$CLI" --report "$d/link.md"; with="$output"
+  [ "$status" -eq 0 ]
+  printf '%s\n' "$with" | grep -qxF '| sentences | 5 | - |  |' || { echo "$with"; return 1; }
+  printf '%s\n' "$with" | grep -qxF '| words | 9 | - |  |' || { echo "$with"; return 1; }
+  run python3 -B "$CLI" --report "$d/nolink.md"
+  [ "$with" = "$output" ] || { echo "$with"; echo "$output"; return 1; }
+}
+
+@test "line numbers stay original when a link precedes a long sentence" {
+  d="$BATS_TEST_TMPDIR"
+  { printf 'See [the docs here](http://x.test/a).\n\n'; words 41; printf '.\n'; } > "$d/l.md"
+  run python3 -B "$CLI" --report "$d/l.md"
+  printf '%s\n' "$output" | grep -qxF '| longest sentence (words) | 41 | 40 | line 3; over the limit |' || { echo "$output"; return 1; }
+}
+
+@test "dialogue sharing a sentence with prose leaves only the prose words" {
+  d="$BATS_TEST_TMPDIR"
+  printf 'She said "go away now" and left.\n' > "$d/s.md"
+  run python3 -B "$CLI" --report "$d/s.md"
+  printf '%s\n' "$output" | grep -qxF '| sentences | 1 | - |  |' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF '| words | 4 | - |  |' || { echo "$output"; return 1; }
+}
