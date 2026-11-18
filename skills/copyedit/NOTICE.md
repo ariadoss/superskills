@@ -14,6 +14,9 @@ The flag-only phrase lists (`toolkit/data/weasel.json`, `wordy.json`,
 `cliche.json`, `turkey-city.json`) are also our own wording; none is copied from
 another project.
 
+`toolkit/data/thresholds.json` holds this skill's own advisory defaults for
+`--report`, each with a reason in our own words; none comes from another product.
+
 No third-party rule lists are bundled yet. When lists from write-good
 (MIT, <https://github.com/btford/write-good>) or proselint (BSD-3-Clause,
 <https://github.com/amperser/proselint>) are added in a later slice, each

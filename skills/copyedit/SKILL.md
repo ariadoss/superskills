@@ -39,7 +39,30 @@ Auto-fixed:
 
 Not fixed: anything else. Judgment items (voice, structure, word choice,
 passive voice, cliches) stay with the editor. Flag them in your reply if you
-see them; do not edit them. Passive and cliche detection do not exist yet.
+see them; do not edit them. `--flags` finds many of them (next section).
+
+## Flags and the report (read-only)
+
+`python3 "$TOOLKIT/copyedit.py" --flags FILE.md` prints a markdown table
+(`rule | line | text | note`) of flag-only findings and writes nothing. These
+are things worth a look, never fixes.
+
+Rule ids: `passive`, `weasel`, `wordy`, `cliche`, `turkey-city`, `there-is`, `so-opener`, `repeated-opener`, `lexical-illusion`.
+
+You triage the flags: keep the ones that matter and tell the author about
+them. Never edit text because of a flag unless the author asks you to. Flags are
+advice and some are false positives. Front matter, code, links and paired-quote
+dialogue are skipped by every rule except `turkey-city`, which also reads
+dialogue, because its fiction cliches live in speech.
+
+`python3 "$TOOLKIT/copyedit.py" --report FILE.md` prints prose statistics and
+writes nothing: sentence and word counts, average and longest sentence, the
+share of passive sentences, the sentences over the length limit and runs of
+sentences of near-equal length. It measures the same masked prose as the flags.
+The thresholds are advisory defaults in `toolkit/data/thresholds.json`, each
+with its reason; a number above its threshold is a prompt to look, not an error.
+`--flags` and `--report` cannot be combined with each other or with `--stdout`
+or `--ledger-only` (exit 2).
 
 ## Workflow
 

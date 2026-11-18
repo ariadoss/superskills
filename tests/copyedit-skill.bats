@@ -75,3 +75,21 @@ setup() {
   grep -q 'revert every row still undecided' "$SKILL"
   grep -q 'JSON strings' "$SKILL"
 }
+
+@test "the flag rule ids named in SKILL.md are exactly the ids in FLAG_RULES" {
+  named="$(grep 'Rule ids:' "$SKILL" | grep -o '`[a-z-]*`' | tr -d '`' | sort | paste -sd' ' -)"
+  actual="$(cd "$REPO_ROOT/skills/copyedit/toolkit" && python3 -B -I -c "
+import sys; sys.path.insert(0, '.')
+import flags
+print(' '.join(sorted(r for r, _ in flags.FLAG_RULES)))")"
+  [ -n "$actual" ]
+  [ "$named" = "$actual" ] || { echo "SKILL.md: $named"; echo "FLAG_RULES: $actual"; return 1; }
+}
+
+@test "--flags and --report are documented, with the thresholds file and the never-edit rule" {
+  grep -q -- '--flags' "$SKILL"
+  grep -q -- '--report' "$SKILL"
+  grep -q 'toolkit/data/thresholds.json' "$SKILL"
+  grep -q 'Never edit text because of a flag unless the author asks' "$SKILL"
+  [ -f "$REPO_ROOT/skills/copyedit/toolkit/data/thresholds.json" ]
+}
