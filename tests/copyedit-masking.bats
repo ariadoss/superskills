@@ -222,9 +222,9 @@ from masking import mask, unmask
 from engine import apply_rule
 t = "so `x` `y` here\n"
 m, st = mask(t)
-new, rows = apply_rule(m, st, "keep", r"so (\S+) (\S+)", lambda mo: "so " + mo.group(1))
-assert [(r.before, r.after) for r in rows] == [("so `x` `y`", "so `x`")], rows
-assert unmask(new, st) == "so `x` here\n"
+new, rows = apply_rule(m, st, "keep", r"so (\S+) (\S+)", lambda mo: "so " + mo.group(2) + " " + mo.group(1))
+assert [(r.before, r.after) for r in rows] == [("so `x` `y`", "so `y` `x`")], rows
+assert unmask(new, st) == "so `y` `x` here\n"
 '
   [ "$status" -eq 0 ]
 }
@@ -283,6 +283,49 @@ m, st = mask("a  b\n")
 _, r1 = apply_rule(m, st, "sp", r"  ", lambda mo: " ")
 _, r2 = apply_rule(m, st, "sp", re.compile(r"  "), lambda mo: " ")
 assert r1 == r2 and len(r1) == 1
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "apply_rule: a replacement that drops a masked span is refused" {
+  run py '
+from masking import mask
+from engine import apply_rule
+m, st = mask("keep `code` here and more\n")
+try:
+    apply_rule(m, st, "drop", r"\S+ \S+ here", lambda mo: "gone")
+except ValueError as e:
+    assert "masked" in str(e), e
+else:
+    raise SystemExit("span silently deleted")
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "apply_rule: a replacement that adds or duplicates a masked span is refused" {
+  run py '
+from masking import mask
+from engine import apply_rule
+m, st = mask("keep `code` here `two` end\n")
+for fn in (lambda mo: mo.group() + mo.group()[5:11], lambda mo: "x"):
+    try:
+        apply_rule(m, st, "dup", r"keep \S+ here", fn)
+    except ValueError:
+        continue
+    raise SystemExit("accepted")
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "apply_rule: a replacement that keeps every masked span, even reordered, is allowed" {
+  run py '
+from masking import mask, unmask
+from engine import apply_rule
+m, st = mask("one `a` two `b` three\n")
+new, rows = apply_rule(m, st, "swap", r"(`a`|\S+) two (\S+)",
+                       lambda mo: mo.group(2) + " two " + mo.group(1))
+assert unmask(new, st) == "one `b` two `a` three\n", unmask(new, st)
+assert len(rows) == 1
 '
   [ "$status" -eq 0 ]
 }

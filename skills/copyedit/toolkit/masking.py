@@ -24,6 +24,10 @@ Quote rules, deliberately conservative (masking too little only means fewer fixe
 * A quote opened inside an already-masked span cannot pair across it, because the
   masked span is one opaque token.
 
+Known limits (documented, not fixed): an inch mark (a 5" board) can pair with
+another straight quote as a quoted span, and humanize's ``code_lines`` treats an
+indented line after a list item as code, so it is masked.
+
 Line numbers: a masked span may hold newlines, so masked lines are not original
 lines. ``LineMap`` recovers the ORIGINAL line number of any masked position.
 Placeholders hold no digits (humanize's own do; see ``token_spans``), and

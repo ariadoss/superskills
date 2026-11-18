@@ -8,8 +8,10 @@
 to leave it alone. Each real change becomes a ``Row`` holding the ORIGINAL line
 and the original ``before`` / ``after`` text (placeholders expanded). Matches
 that start or end inside a placeholder are skipped, so a masked span can never
-be cut. A replacement may not add or remove newlines: line numbers of later rules
-(on the same masked text) stay original-based only if line counts do not drift.
+be cut. A replacement must keep exactly the placeholders of the match (any order),
+so a masked span is never deleted or duplicated. It may not add or remove
+newlines either: line numbers of later rules (on the same masked text) stay
+original-based only if line counts do not drift.
 """
 import re
 from bisect import bisect_right
@@ -21,6 +23,10 @@ from masking import LineMap, expand, token_spans
 def _cuts(spans, starts, pos):
     i = bisect_right(starts, pos) - 1
     return i >= 0 and spans[i][0] < pos < spans[i][1]
+
+
+def _tokens(text):
+    return sorted(text[a:b] for a, b in token_spans(text))
 
 
 def apply_rule(masked, state, rule_id, pattern, repl_fn):
@@ -36,6 +42,8 @@ def apply_rule(masked, state, rule_id, pattern, repl_fn):
         new = repl_fn(m)
         if new is None or new == m.group():
             continue
+        if _tokens(m.group()) != _tokens(new):
+            raise ValueError(f"{rule_id}: replacement drops, adds or duplicates a masked span")
         before, after = expand(m.group(), state), expand(new, state)
         if before == after:
             continue
