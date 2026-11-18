@@ -35,8 +35,9 @@ assert only('weasel', 'The veryfied seal.') == []
 assert only('weasel', 'A reallyfine day.') == []
 assert only('wordy', 'The inordinate heat.') == []
 assert only('cliche', 'At the end of the days.') == []
-assert only('turkey-city', 'Gas you knowledge.') == []
-assert only('turkey-city', 'She was wearing a red coat.') == []
+assert only('turkey-city', 'As you know the answer, say it.') == []
+assert only('turkey-city', 'Little did he knowingly act.') == []
+assert only('turkey-city', 'She woke up anew.') == []
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
@@ -85,10 +86,10 @@ assert len(f) == 1 and 'check' in f[0].note.lower(), f
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
-@test "masked text is never flagged by phrase rules: dialogue, code, front matter, links" {
+@test "masked text is never flagged by weasel, wordy and cliche: dialogue, code, front matter, links" {
   run py "
 t = ('---\ntitle: In order to quite\n---\n\n'
-     '\"As you know, it is quite late,\" she said.\n\n'
+     '\"It is quite late in order to,\" she said.\n\n'
      'Run \`in order to\` now. See [at the end of the day](http://a.b/quite) and http://x.y/rather.\n\n'
      '\`\`\`\nquite in order to\n\`\`\`\n')
 assert found(t) == [], found(t)
@@ -125,6 +126,9 @@ assert only('so-opener', 'It was so cold.') == []
 assert only('so-opener', 'We left, so we ran.') == []
 assert only('so-opener', 'Sobering news.') == []
 assert only('so-opener', 'Soon we left.') == []
+for t in ['So many came.', 'So much for that.', 'So far, so good.', 'So long, friend.', 'So\nmany came.']:
+    assert only('so-opener', t) == [], t
+assert only('so-opener', 'So much. So we left.') == [(1, 'So')]
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
@@ -243,6 +247,63 @@ for rule, (lo, hi) in sizes.items():
     assert len(words) == len(set(words)), rule + ' has duplicates'
     for w in words:
         assert w == w.lower() and w == ' '.join(w.split()) and w, (rule, w)
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "turkey-city sees paired-quote dialogue, with the original line number" {
+  run py "
+t = 'One.\n\n\"As you know, Bob,\" she said.\n'
+assert only('turkey-city', t) == [(3, 'As you know,')], only('turkey-city', t)
+t = 'A \u201cwoke up and sat\u201d b.'
+assert only('turkey-city', t) == [(1, 'woke up and')]
+t = 'He said \"hi\nas you know, ok\" today.'
+assert only('turkey-city', t) == [(2, 'as you know,')]
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "other rules still skip dialogue: a passive or weasel word inside quotes is not flagged" {
+  run py "
+t = '\"The door was opened, quite wide,\" she said.'
+assert found(t) == [], found(t)
+t = '\"As you know, it was opened,\" he said.'
+assert [r for r, _, _ in found(t)] == ['turkey-city'], found(t)
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "turkey-city stays blind to code, front matter and links even next to dialogue" {
+  run py "
+t = ('---\ntitle: As you know, x\n---\n\nRun \`as you know,\` now. See [as you know, ok](http://a.b/).\n\n'
+     '\`\`\`\nlittle did he know\n\`\`\`\n\n\"Little did he know.\"\n')
+assert only('turkey-city', t) == [(11, 'Little did he know')], only('turkey-city', t)
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "structure rules start a sentence after a markdown marker" {
+  run py "
+assert only('there-is', '# Title\nThere is text.') == [(2, 'There is')]
+assert only('there-is', '- There is a cat.') == [(1, 'There is')]
+assert only('there-is', '* There are two.\n+ There was one.') == [(1, 'There are'), (2, 'There was')]
+assert only('there-is', '1. There is a cat.') == [(1, 'There is')]
+assert only('so-opener', '> So we went.') == [(1, 'So')]
+assert only('so-opener', '# So we went') == [(1, 'So')]
+assert only('so-opener', 'We sat.\n- So we went.') == [(2, 'So')]
+assert only('there-is', 'Text here\nthere is more.') == []
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "structure rules start a sentence right after a heading line or front matter" {
+  run py "
+assert only('so-opener', '## Heading\nSo we left.') == [(2, 'So')]
+assert only('so-opener', '---\na: b\n---\nSo we left.') == [(4, 'So')]
+t = '# T\nWe ran. We sat. We sang.'
+assert only('repeated-opener', t) == [(2, 'We')]
+t = '- We ran.\n- We sat.\n- We sang.'
+assert only('repeated-opener', t) == [(3, 'We')]
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }

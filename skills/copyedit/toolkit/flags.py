@@ -19,6 +19,9 @@ Registry order (the tie-break for flags on one line, and stable): passive,
 weasel, wordy, cliche, turkey-city (phrase lists in ``data/*.json``, scanned by
 ``phrases.py``), there-is, so-opener, repeated-opener, lexical-illusion
 (structure rules, below). Phrase lists and notes are this skill's own wording.
+turkey-city alone also reads paired-quote dialogue (``OPEN_QUOTE_RULES``): flags
+never edit, and those failures live in speech. Code, front matter and links stay
+masked for every rule.
 
 passive: a be-verb, then any adverbs (``-ly`` words, also, not, never, always,
 often, still, just) or ``being``, then a past participle: a regular ``-ed`` word
@@ -118,20 +121,46 @@ _SENTENCE_END = re.compile(r"[.!?…]+[)\]]*\s+")
 _OPENER = re.compile(r"[*_(\[]*(?P<word>[^\W\d_]+(?:['’-][^\W\d_]+)*)")
 
 
+_MARKER = re.compile(r"[ \t]*(?:(?:#{1,6}|[-*+]|\d{1,9}[.)])[ \t]+|>[ \t]*)+")
+_HEADING = re.compile(r"[ \t]*#{1,6}[ \t]")
+_FRONT_MATTER_LINE = re.compile(r"\ue020[\U000F0000-\U000F000F]+\ue021[ \t]*\Z")
+
+
+def _line_starts(masked, para):
+    """Offsets where a sentence starts because a line does: the paragraph's first
+    line, a marker line (heading, bullet, quote, number), and the line after a
+    heading or front matter."""
+    starts, previous, pos = [], None, para.start()
+    for line in para.group().split("\n"):
+        if previous is None or _MARKER.match(line) or _HEADING.match(previous) \
+                or _FRONT_MATTER_LINE.match(previous.strip()):
+            starts.append(pos)
+        previous, pos = line, pos + len(line) + 1
+    return starts
+
+
 def _openers(masked):
     """Per paragraph, one ``(start, end, word)`` per sentence, or None when the
-    sentence opens with something that is not a word (a masked span, a symbol)."""
+    sentence opens with something that is not a word (a masked span, a symbol).
+    Leading whitespace and markdown markers are skipped."""
     paragraphs = []
     for para in _PARAGRAPH.finditer(masked):
-        text = para.group()
-        starts = [para.start() + len(text) - len(text.lstrip())]
-        starts += [para.start() + m.end() for m in _SENTENCE_END.finditer(text)]
+        starts = _line_starts(masked, para)
+        starts += [para.start() + m.end() for m in _SENTENCE_END.finditer(para.group())]
         found = []
-        for pos in starts:
+        for pos in sorted({_skip_marker(masked, pos, para.end()) for pos in starts}):
             m = _OPENER.match(masked, pos, para.end())
             found.append((m.start("word"), m.end("word"), m.group("word")) if m else None)
         paragraphs.append(found)
     return paragraphs
+
+
+def _skip_marker(masked, pos, end):
+    m = _MARKER.match(masked, pos, end)
+    if m:
+        return m.end()
+    gap = len(masked[pos:end]) - len(masked[pos:end].lstrip())
+    return pos + gap
 
 
 _THERE_IS = re.compile(r"there" + _GAP + r"(?:is|are|was|were)" + _EDGE_AFTER, re.IGNORECASE)
@@ -147,10 +176,13 @@ def there_is(masked, state):
     return hits
 
 
+_SO_DEGREE = re.compile(r"so" + _GAP + r"(?:many|much|far|long)" + _EDGE_AFTER, re.IGNORECASE)
+
+
 def so_opener(masked, state):
     return [Hit(o[0], o[1], 'opens with "So": check that it adds anything')
             for paragraph in _openers(masked) for o in paragraph
-            if o and o[2].lower() == "so"]
+            if o and o[2].lower() == "so" and not _SO_DEGREE.match(masked, o[0])]
 
 
 _RUN = 3
@@ -192,20 +224,39 @@ FLAG_RULES = [
 ]
 
 
+# Flags never edit, so a rule listed here reads dialogue (paired double quotes)
+# as well; every other rule keeps quoted spans masked. Code, front matter and
+# links stay masked for all of them.
+OPEN_QUOTE_RULES = frozenset({"turkey-city"})
+
+
+class _View:
+    """One masked view of the text: the masked string, the spans no flag may touch
+    and a line map. ``find_flags`` builds the default view and, only when an
+    open-quote rule exists, the one with quotes revealed."""
+
+    def __init__(self, masked, state):
+        self.masked = masked
+        self.spans = masking.token_spans(masked)
+        self.spans += [m.span() for m in _LINK_TEXT.finditer(masked)]   # links are never flagged
+        self.lines = masking.LineMap(masked, state)
+
+
 def find_flags(text):
     """Every flag in ``text``, sorted by (original line, rule order, position)."""
     masked, state = masking.mask(text)
-    spans = masking.token_spans(masked)
-    spans += [m.span() for m in _LINK_TEXT.finditer(masked)]   # links are never flagged
-    lines = masking.LineMap(masked, state)
+    views = {False: _View(masked, state),
+             True: _View(masking.reveal_quotes(masked, state), state)}
     found = []
     for order, (rule_id, fn) in enumerate(FLAG_RULES):
-        for hit in fn(masked, state):
-            if any(a < hit.end and hit.start < b for a, b in spans):
+        view = views[rule_id in OPEN_QUOTE_RULES]
+        for hit in fn(view.masked, state):
+            if any(a < hit.end and hit.start < b for a, b in view.spans):
                 continue                     # never flag across or inside a masked span
-            found.append((lines.line_at(hit.start), order, hit.start,
-                          Flag(rule_id, lines.line_at(hit.start),
-                               masking.expand(masked[hit.start:hit.end], state), hit.note)))
+            line = view.lines.line_at(hit.start)
+            found.append((line, order, hit.start,
+                          Flag(rule_id, line,
+                               masking.expand(view.masked[hit.start:hit.end], state), hit.note)))
     return [f for *_, f in sorted(found, key=lambda t: t[:3])]
 
 

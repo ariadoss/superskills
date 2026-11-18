@@ -166,6 +166,13 @@ def expand(text, state):
     return _OWN_RE.sub(lambda m: state.own[_index(m)], text)
 
 
+def reveal_quotes(masked, state):
+    """``masked`` with only the quoted-span placeholders put back, for read-only
+    detectors that must see dialogue. Everything else stays masked, and a
+    ``LineMap`` built over the result gives the same original lines."""
+    return _QUOTE_RE.sub(lambda m: state.quotes[_index(m)], masked)
+
+
 def unmask(masked, state):
     """Inverse of ``mask``: the original text, byte for byte."""
     text = expand(masked, state)
