@@ -116,8 +116,38 @@ def space_before_punct(masked, state):
     return masked, rows + more
 
 
+_NEVER_VALID = _load("never_valid.json")
+# Longest phrase first, so a phrase never loses to one of its own prefixes. "of
+# course" after a modal is a valid reading ("should of course go"), so it is skipped.
+_NEVER_VALID_RE = re.compile(
+    _BEFORE
+    + "("
+    + "|".join(re.escape(k).replace(r"\ ", " ") for k in sorted(_NEVER_VALID, key=len, reverse=True))
+    + ")"
+    + _AFTER
+    + r"(?! course\b)",
+    re.IGNORECASE,
+)
+
+
+def _match_case(found, fixed):
+    if found.isupper():
+        return fixed.upper()
+    if found[0].isupper():
+        return fixed[0].upper() + fixed[1:]
+    return fixed
+
+
+def never_valid(masked, state):
+    """``could of`` -> ``could have``, ``alot`` -> ``a lot``: forms that are never right."""
+    def repl(m):
+        return _match_case(m.group(1), _NEVER_VALID[m.group(1).lower()])
+    return apply_rule(masked, state, "never-valid", _NEVER_VALID_RE, repl)
+
+
 RULES = [
     ("doubled-word", doubled_word),
     ("a-an", a_an),
     ("space-before-punct", space_before_punct),
+    ("never-valid", never_valid),
 ]

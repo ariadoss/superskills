@@ -184,3 +184,65 @@ assert fix("space-before-punct", once) == (once, [])
 '
   [ "$status" -eq 0 ]
 }
+
+# ---- never-valid ------------------------------------------------------------
+
+@test "never-valid data file has at least 12 entries, lowercase keys, no self-maps" {
+  run py '
+import json, pathlib
+d = json.loads((pathlib.Path(masking.__file__).parent / "data" / "never_valid.json").read_text())
+assert len(d) >= 12, len(d)
+for k, v in d.items():
+    assert k == k.lower() and v == v.lower() and k != v, (k, v)
+for must in ["alot", "irregardless", "could of", "would of", "should of", "might of", "must of"]:
+    assert must in d, must
+assert "in regards to" not in d
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "never-valid replaces non-words and modal-of phrases" {
+  run py '
+for src, want in [("It was alot of fun.", "It was a lot of fun."),
+                  ("Irregardless of that.", "Regardless of that."),
+                  ("She could of left.", "She could have left."),
+                  ("He would of won, they should of known, we might of lost, you must of seen.",
+                   "He would have won, they should have known, we might have lost, you must have seen."),
+                  ("That is supposably true.", "That is supposedly true."),
+                  ("For all intensive purposes, done.", "For all intents and purposes, done.")]:
+    assert fix("never-valid", src)[0] == want, (src, fix("never-valid", src))
+out, rows = fix("never-valid", "ok\nso alot here\n")
+assert (out, rows) == ("ok\nso a lot here\n", [(2, "alot", "a lot")]), (out, rows)
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "never-valid preserves case: first-letter capital and all caps" {
+  run py '
+assert fix("never-valid", "Could of been.")[0] == "Could have been."
+assert fix("never-valid", "Alot happened.")[0] == "A lot happened."
+assert fix("never-valid", "SHOULD OF STAYED")[0] == "SHOULD HAVE STAYED"
+assert fix("never-valid", "Would Of course not")[0] == "Would Of course not"
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "never-valid is word-boundary anchored and skips legitimate look-alikes" {
+  run py '
+for t in ["a plot of land", "the alottment", "malot", "alots", "should of course go", "Could of course not",
+          "in regards to this", "irregardlessly", "outcome of it", "clean text here", "a lot"]:
+    assert fix("never-valid", t) == (t, []), t
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "never-valid leaves the same phrase inside quotes, code and links alone" {
+  run py '
+for t in ["She said \"I could of won, alot\" loudly.", "Use `alot` here", "See http://x.y/alot now",
+          "```\ncould of\n```\n", "He said “irregardless” twice."]:
+    assert fix("never-valid", t) == (t, []), t
+# Link text is prose and is fixed; the URL is not.
+assert fix("never-valid", "See [alot](http://x.y/alot)")[0] == "See [a lot](http://x.y/alot)"
+'
+  [ "$status" -eq 0 ]
+}
