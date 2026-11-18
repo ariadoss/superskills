@@ -4,6 +4,7 @@
     python3 copyedit.py --stdout FILE.md     # print the corrected text, write nothing
     python3 copyedit.py --ledger-only FILE.md  # print the ledger, write nothing
     python3 copyedit.py --flags FILE.md      # print flag-only findings (flags.py), write nothing
+    python3 copyedit.py --report FILE.md     # print prose statistics (report.py), write nothing
 
 ``run(text) -> (new_text, rows)`` is the library entry point. One pass applies
 every rule in ``rules.RULES`` in order, then the dash pass. Passes repeat until
@@ -27,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flags  # noqa: E402
 import ledger  # noqa: E402
 import masking  # noqa: E402
+import report  # noqa: E402
 import rules  # noqa: E402
 from humanize_link import fix_text, read_prose, write_prose  # noqa: E402
 from ledger import Row  # noqa: E402
@@ -180,6 +182,8 @@ def _parser():
                       help="print the ledger and write nothing")
     mode.add_argument("--flags", action="store_true",
                       help="print the flag-only findings (e.g. passive voice) and write nothing")
+    mode.add_argument("--report", action="store_true",
+                      help="print sentence and passive statistics against advisory thresholds and write nothing")
     return p
 
 
@@ -194,6 +198,9 @@ def main(argv=None):
     text = read_prose(source)
     if args.flags:
         sys.stdout.write(flags.render(flags.find_flags(text)))
+        return 0
+    if args.report:
+        sys.stdout.write(report.build(text))
         return 0
     crlf = _is_crlf(source)
     try:

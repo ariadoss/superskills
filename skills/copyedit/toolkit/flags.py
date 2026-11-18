@@ -139,17 +139,33 @@ def _line_starts(masked, para):
     return starts
 
 
-def _openers(masked):
-    """Per paragraph, one ``(start, end, word)`` per sentence, or None when the
-    sentence opens with something that is not a word (a masked span, a symbol).
-    Leading whitespace and markdown markers are skipped."""
+def _sentence_starts(masked):
+    """Per paragraph, ``(paragraph_end, sorted sentence start offsets)``. Leading
+    whitespace and markdown markers are skipped."""
     paragraphs = []
     for para in _PARAGRAPH.finditer(masked):
         starts = _line_starts(masked, para)
         starts += [para.start() + m.end() for m in _SENTENCE_END.finditer(para.group())]
+        paragraphs.append((para.end(), sorted({_skip_marker(masked, pos, para.end()) for pos in starts})))
+    return paragraphs
+
+
+def sentence_spans(masked):
+    """Per paragraph, the ``(start, end)`` of each sentence (the span may hold
+    placeholders). The report measures these; the structure rules read their
+    openers."""
+    return [[(a, b) for a, b in zip(starts, starts[1:] + [end]) if a < b]
+            for end, starts in _sentence_starts(masked)]
+
+
+def _openers(masked):
+    """Per paragraph, one ``(start, end, word)`` per sentence, or None when the
+    sentence opens with something that is not a word (a masked span, a symbol)."""
+    paragraphs = []
+    for end, starts in _sentence_starts(masked):
         found = []
-        for pos in sorted({_skip_marker(masked, pos, para.end()) for pos in starts}):
-            m = _OPENER.match(masked, pos, para.end())
+        for pos in starts:
+            m = _OPENER.match(masked, pos, end)
             found.append((m.start("word"), m.end("word"), m.group("word")) if m else None)
         paragraphs.append(found)
     return paragraphs
@@ -242,17 +258,28 @@ class _View:
         self.lines = masking.LineMap(masked, state)
 
 
+def prepare(text):
+    """``(state, view)``: the default masked view of ``text``, for callers (the
+    report) that measure the same masked prose the flag rules read."""
+    masked, state = masking.mask(text)
+    return state, _View(masked, state)
+
+
+def surviving_hits(fn, state, view):
+    """``fn``'s hits on ``view`` minus any that touch a masked span or link text."""
+    return [h for h in fn(view.masked, state)
+            if not any(a < h.end and h.start < b for a, b in view.spans)]
+
+
 def find_flags(text):
     """Every flag in ``text``, sorted by (original line, rule order, position)."""
-    masked, state = masking.mask(text)
-    views = {False: _View(masked, state),
-             True: _View(masking.reveal_quotes(masked, state), state)}
+    state, default = prepare(text)
+    views = {False: default,
+             True: _View(masking.reveal_quotes(default.masked, state), state)}
     found = []
     for order, (rule_id, fn) in enumerate(FLAG_RULES):
         view = views[rule_id in OPEN_QUOTE_RULES]
-        for hit in fn(view.masked, state):
-            if any(a < hit.end and hit.start < b for a, b in view.spans):
-                continue                     # never flag across or inside a masked span
+        for hit in surviving_hits(fn, state, view):
             line = view.lines.line_at(hit.start)
             found.append((line, order, hit.start,
                           Flag(rule_id, line,
