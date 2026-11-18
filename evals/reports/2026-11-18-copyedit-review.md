@@ -11,6 +11,7 @@ Does the model-review step in `skills/copyedit/SKILL.md` REVERT deliberately wro
 - 16 synthetic documents, 56 ledger rows produced by the real fixer, 25 labelled REVERT by hand (44.6%), three zero-row controls, merged dotted-id rows included. Fixtures, key and thresholds: `evals/copyedit-review/`. Thresholds were committed before the fixtures.
 - Positive class: the fixer row is wrong and should be reverted.
 - Three fresh Sonnet subagents, each reviewing all 16 prompts (the key was not given to them). Grading: `evals/copyedit-review/grade.py`.
+- Protocol deviation: `thresholds.md` pre-registered a fresh subagent per fixture. The run used three subagents that each reviewed all 16 fixtures, because of quota and the cap on concurrent agents. Each fixture was reviewed independently by prompt, but the 16 reviews inside one run share a context, so a run's verdicts are not fully independent of each other. `thresholds.md` is unchanged.
 
 ## Result (pooled over three runs)
 
@@ -33,4 +34,4 @@ All five misses fall on the a/an rule: the reviewer caught 1 of 6 wrong a/an row
 - a/an wrong-row coverage is thin (6 rows across three runs, two distinct rows). The fixer never produces rows for capital-A labels or unlisted acronyms, so those cases are not testable here.
 - No wrong never-valid row in list context and no wrong a/an row in quote context.
 - Row labels for the two dialect/mention cases are arguable.
-- Dash-pass rows depend on spaCy being installed; `materialize.py` aborts if row counts drift.
+- Dash-pass rows depend on spaCy being installed (with `en_core_web_sm`); the key was labelled with it. `materialize.py` compares every ledger row's rule, line, `before` and `after` with the committed `ledger-snapshot.json` and aborts with "key is stale: dash output depends on spaCy" on any mismatch, so a machine without spaCy cannot silently grade against a key for different rows.
