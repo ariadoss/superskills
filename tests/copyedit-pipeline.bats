@@ -345,3 +345,38 @@ for t in texts:
   [ "$status" -eq 0 ]
 }
 
+@test "mixed line endings are kept byte for byte while fixes apply within lines" {
+  printf 'the the cat\r\nis is here\nmixed\r' > "$BATS_TEST_TMPDIR/m.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/m.md"
+  [ "$status" -eq 0 ]
+  printf 'the cat\r\nis here\nmixed\r' | cmp - "$BATS_TEST_TMPDIR/m_copyedited.md"
+  run python3 -B -I "$CLI" --ledger-only "$BATS_TEST_TMPDIR/m.md"
+  has "$output" '| doubled-word | 1 |'
+  has "$output" '| doubled-word | 2 |'
+}
+
+@test "a lone CR line ending is kept, and fixes still apply" {
+  printf 'the the cat\rIs is here\r' > "$BATS_TEST_TMPDIR/cr.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/cr.md"
+  [ "$status" -eq 0 ]
+  printf 'the cat\rIs here\r' | cmp - "$BATS_TEST_TMPDIR/cr_copyedited.md"
+}
+
+@test "pure CRLF stays CRLF, pure LF stays LF, with a dash fix in the file" {
+  printf 'The the cat.\r\nPack all — tents, ropes, lanterns.\r\nDone.' > "$BATS_TEST_TMPDIR/c.md"
+  python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/c.md" >/dev/null
+  printf 'The cat.\r\nPack all: tents, ropes, lanterns.\r\nDone.' | cmp - "$BATS_TEST_TMPDIR/c_copyedited.md"
+  printf 'The the cat.\nPack all — tents, ropes, lanterns.\nDone.\n' > "$BATS_TEST_TMPDIR/l.md"
+  python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/l.md" >/dev/null
+  printf 'The cat.\nPack all: tents, ropes, lanterns.\nDone.\n' | cmp - "$BATS_TEST_TMPDIR/l_copyedited.md"
+}
+
+@test "mixed endings: --stdout keeps them and a second run makes zero fixes" {
+  printf 'the the cat\r\nis is here\nmixed\r' > "$BATS_TEST_TMPDIR/m.md"
+  python3 -B -I "$CLI" --stdout "$BATS_TEST_TMPDIR/m.md" > "$BATS_TEST_TMPDIR/m.out"
+  printf 'the cat\r\nis here\nmixed\r' | cmp - "$BATS_TEST_TMPDIR/m.out"
+  python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/m.md" >/dev/null
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/m_copyedited.md"
+  has "$output" "0 fixes"
+}
+

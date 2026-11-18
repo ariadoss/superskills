@@ -16,9 +16,17 @@ The dash pass is humanize's ``fix_text`` over the masked text, so front matter,
 code and quoted dialogue stay byte for byte. Its rows are derived by diffing the
 text line by line, so it must keep the line count; if it joins lines (a dash
 ending a wrapped line) those lines are left unchanged and reported on stderr.
+
+Line endings are kept exactly. The file is read without newline translation; the
+fixers see LF only, and each line gets back its own ending (CRLF, LF or a lone
+CR), so a file with mixed endings keeps every line's ending byte for byte. A fix
+works inside a line and never changes the line count, which is what makes that
+possible. A rule that breaks the masking contract (``engine.apply_rule`` raising
+``ValueError``) is a clean exit 1 with a message on stderr, never a traceback.
 """
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -154,7 +162,26 @@ def _merge_rows(rows, original, final):
     return out
 
 
+_LINE_END = re.compile(r"\r\n|\r|\n")
+
+
+def _split_endings(text):
+    """``(text_with_LF_only, endings)``: ``endings[k]`` is the exact ending (CRLF, LF
+    or lone CR) of line ``k + 1``."""
+    parts = re.split(f"({_LINE_END.pattern})", text)
+    return "\n".join(parts[0::2]), parts[1::2]
+
+
+def _join_endings(text, endings):
+    """Inverse of ``_split_endings``; the fixers never change the line count."""
+    lines = text.split("\n")
+    if len(lines) != len(endings) + 1:
+        raise PipelineError("the line count changed while fixing")
+    return "".join(a + b for a, b in zip(lines, endings + [""]))
+
+
 def _run(text):
+    text, endings = _split_endings(text)
     masked, state = masking.mask(text)
     order = {rule_id: i for i, (rule_id, _) in enumerate(rules.RULES)}
     order[DASH_RULE] = len(order)
@@ -170,8 +197,8 @@ def _run(text):
         if not changed:
             rows.sort(key=lambda r: (r.line, order.get(r.rule_id, len(order))))
             result = masking.unmask(masked, state)
-            norm = (lambda t: t.replace("\r\n", "\n")) if state.crlf else (lambda t: t)
-            return result, _merge_rows(rows, norm(text), norm(result)), sorted(skipped)
+            rows = _merge_rows(rows, text, result)
+            return _join_endings(result, endings), rows, sorted(skipped)
     raise PipelineError(f"the fixes did not settle after {MAX_PASSES} passes")
 
 
@@ -183,10 +210,13 @@ def run(text):
     return result, rows
 
 
-def _is_crlf(path):
-    """True when every newline in the file is CRLF (read_prose folds them to LF)."""
-    raw = Path(path).read_bytes()
-    return b"\n" in raw and raw.count(b"\r\n") == raw.count(b"\n")
+def _read_raw(path):
+    """The file's text with its line endings untouched (``read_prose`` folds them to
+    LF). An unreadable or non-UTF-8 file goes to ``read_prose`` for its exit-2 message."""
+    try:
+        return Path(path).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return read_prose(path)
 
 
 def _out_paths(source):
@@ -219,23 +249,20 @@ def _fail(message):
 def main(argv=None):
     args = _parser().parse_args(argv)
     source = Path(args.file)
-    text = read_prose(source)
+    raw = _read_raw(source)
     if args.flags:
-        sys.stdout.write(flags.render(flags.find_flags(text)))
+        sys.stdout.write(flags.render(flags.find_flags(_split_endings(raw)[0])))
         return 0
     if args.report:
-        sys.stdout.write(report.build(text))
+        sys.stdout.write(report.build(_split_endings(raw)[0]))
         return 0
-    crlf = _is_crlf(source)
     try:
-        out, rows, skipped = _run(text)
+        out, rows, skipped = _run(raw)
     except PipelineError as e:
         return _fail(str(e))
     if skipped:
         print("copyedit.py: warning: dash fix skipped on lines "
               f"{', '.join(map(str, skipped))}: line wraps at a dash", file=sys.stderr)
-    if crlf:
-        out = out.replace("\n", "\r\n")
     if args.stdout:
         sys.stdout.write(out)
         return 0
