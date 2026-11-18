@@ -68,3 +68,61 @@ assert fix("doubled-word", t) == (t, [])
 '
   [ "$status" -eq 0 ]
 }
+
+# ---- a-an -------------------------------------------------------------------
+
+@test "a-an data file lists at least 30 words each way and no word twice" {
+  run py '
+import json, pathlib
+d = json.loads((pathlib.Path(masking.__file__).parent / "data" / "a_an_words.json").read_text())
+assert set(d) == {"an", "a"}, set(d)
+assert len(d["an"]) >= 30 and len(d["a"]) >= 30, (len(d["an"]), len(d["a"]))
+allw = d["an"] + d["a"]
+assert len(set(allw)) == len(allw)
+assert all(w == w.lower() and w.isalpha() for w in allw)
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "a-an fixes both directions for listed words" {
+  run py '
+assert fix("a-an", "Eat a apple daily.") == ("Eat an apple daily.", [(1, "a apple", "an apple")])
+assert fix("a-an", "He is an user of it.")[0] == "He is a user of it."
+assert fix("a-an", "Wait a hour.")[0] == "Wait an hour."
+assert fix("a-an", "It was an unique find.")[0] == "It was a unique find."
+assert fix("a-an", "a honest man and an European trip")[0] == "an honest man and a European trip"
+assert fix("a-an", "a one-time fee")[0] == "a one-time fee"
+assert fix("a-an", "an one-time fee")[0] == "a one-time fee"
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "a-an preserves the case of the article and ignores the next word's case" {
+  run py '
+assert fix("a-an", "A apple fell.")[0] == "An apple fell."
+assert fix("a-an", "An user logs in.")[0] == "A user logs in."
+assert fix("a-an", "Pick a Apple.")[0] == "Pick an Apple."
+assert fix("a-an", "AN user")[0] == "AN user"
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "a-an leaves correct pairs, unknown words and acronyms alone" {
+  run py '
+for t in ["an hour", "a unique day", "an apple", "a user", "a banana", "an MBA", "a MBA",
+          "an FAQ", "a FAQ", "an xyzzy", "a zork", "a an", "an a", "a\napple", "a  apple",
+          "a UNIT", "extra apple", "banana apple", "a 5 apple"]:
+    assert fix("a-an", t) == (t, []), t
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "a-an skips masked spans and reports the original line" {
+  run py '
+t = "```\na apple\n```\n\nSee `a apple` and \"a apple\" then:\n\nlast a apple here\n"
+out, rows = fix("a-an", t)
+assert out == t.replace("last a apple", "last an apple"), repr(out)
+assert rows == [(7, "a apple", "an apple")], rows
+'
+  [ "$status" -eq 0 ]
+}

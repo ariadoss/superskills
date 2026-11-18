@@ -6,7 +6,9 @@ every change is recorded as a ledger row with its original line number.
 
 ``RULES`` is the ordered registry the pipeline runs: ``[(rule_id, fn), ...]``.
 """
+import json
 import re
+from pathlib import Path
 
 from engine import apply_rule
 
@@ -30,6 +32,32 @@ def doubled_word(masked, state):
     return apply_rule(masked, state, "doubled-word", _DOUBLED, repl)
 
 
+def _load(name):
+    return json.loads((Path(__file__).parent / "data" / name).read_text(encoding="utf-8"))
+
+
+_AN_WORDS = _load("a_an_words.json")
+# Next word (lowercased) -> the article it takes. Only listed words are fixed;
+# acronyms and unknown words stay flag-only.
+_ARTICLE_FOR = {**{w: "a" for w in _AN_WORDS["a"]}, **{w: "an" for w in _AN_WORDS["an"]}}
+
+_A_AN = re.compile(_BEFORE + r"(an?|An?) ([A-Za-z]+)(?![A-Za-z])")
+
+
+def a_an(masked, state):
+    """``a apple`` -> ``an apple`` and ``an user`` -> ``a user`` for listed words."""
+    def repl(m):
+        article, word = m.group(1), m.group(2)
+        want = _ARTICLE_FOR.get(word.lower())
+        if want is None or want == article.lower():
+            return None
+        if article[0] == "A":
+            want = want.capitalize()
+        return f"{want} {word}"
+    return apply_rule(masked, state, "a-an", _A_AN, repl)
+
+
 RULES = [
     ("doubled-word", doubled_word),
+    ("a-an", a_an),
 ]
