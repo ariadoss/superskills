@@ -54,6 +54,7 @@ _AN_WORDS = _load("a_an_words.json")
 # acronyms and unknown words stay flag-only.
 _ARTICLE_FOR = {**{w: "a" for w in _AN_WORDS["a"]}, **{w: "an" for w in _AN_WORDS["an"]}}
 
+_SENTENCE_START = re.compile(r"(?:^|\n|[.!?] +)\Z")
 _A_AN = re.compile(_BEFORE + r"(an?|An?) ([A-Za-z]+)(?![A-Za-z])")
 
 
@@ -65,6 +66,9 @@ def a_an(masked, state):
         if want is None or want == article.lower():
             return None
         if article[0] == "A":
+            # A capital article mid-sentence is usually a label ("Exhibit A item").
+            if not _SENTENCE_START.search(m.string[: m.start()]):
+                return None
             want = want.capitalize()
         return f"{want} {word}"
     return apply_rule(masked, state, "a-an", _A_AN, repl)
@@ -130,6 +134,15 @@ _NEVER_VALID_RE = re.compile(
 )
 
 
+# "might" and "must" are also nouns ("the might of Rome", "a must of any trip"); after
+# one of these cue words they are left alone.
+_NOUN_MODALS = frozenset({"might of", "must of"})
+_NOUN_CUE = re.compile(
+    r"(?<![\w'\u2019-])(?:the|a|an|his|her|their|its|our|my|your|with|all|great|sheer|full|whole) +\Z",
+    re.IGNORECASE,
+)
+
+
 def _match_case(found, fixed):
     if found.isupper():
         return fixed.upper()
@@ -141,7 +154,10 @@ def _match_case(found, fixed):
 def never_valid(masked, state):
     """``could of`` -> ``could have``, ``alot`` -> ``a lot``: forms that are never right."""
     def repl(m):
-        return _match_case(m.group(1), _NEVER_VALID[m.group(1).lower()])
+        found = m.group(1).lower()
+        if found in _NOUN_MODALS and _NOUN_CUE.search(m.string[: m.start()]):
+            return None
+        return _match_case(m.group(1), _NEVER_VALID[found])
     return apply_rule(masked, state, "never-valid", _NEVER_VALID_RE, repl)
 
 

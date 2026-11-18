@@ -246,3 +246,31 @@ assert fix("never-valid", "See [alot](http://x.y/alot)")[0] == "See [a lot](http
 '
   [ "$status" -eq 0 ]
 }
+
+# ---- fix round 1 ------------------------------------------------------------
+
+@test "a-an leaves a capital A or An mid-sentence (labels) but fixes it at a sentence start" {
+  run py '
+for t in ["Vitamin A apple.", "Exhibit A item", "Appendix A example", "Plan A orange", "Vitamin An user"]:
+    assert fix("a-an", t) == (t, []), t
+assert fix("a-an", "A apple fell.")[0] == "An apple fell."
+assert fix("a-an", "He left. A apple fell.")[0] == "He left. An apple fell."
+assert fix("a-an", "ok\nAn user came.")[0] == "ok\nA user came."
+assert fix("a-an", "Is it? An user came.")[0] == "Is it? A user came."
+assert fix("a-an", "Eat a apple, then a hour.")[0] == "Eat an apple, then an hour."
+'
+  [ "$status" -eq 0 ]
+}
+
+@test "never-valid leaves might of and must of used as nouns, still fixes them after a pronoun" {
+  run py '
+for t in ["The might of Rome.", "a must of any trip", "with all the might of the army",
+          "his might of will", "Its must of course", "great might of arms", "A must of every list"]:
+    assert fix("never-valid", t) == (t, []), t
+assert fix("never-valid", "he might of left")[0] == "he might have left"
+assert fix("never-valid", "They must of known.")[0] == "They must have known."
+assert fix("never-valid", "It might of been.")[0] == "It might have been."
+assert fix("never-valid", "she could of left, they would of")[0] == "she could have left, they would have"
+'
+  [ "$status" -eq 0 ]
+}
