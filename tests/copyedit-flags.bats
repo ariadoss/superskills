@@ -172,7 +172,7 @@ for name in ('irregular_participles.json', 'participle_adjectives.json'):
     assert words == sorted(words), name + ' not sorted'
     assert len(words) == len(set(words)), name + ' has duplicates'
     seen[name] = set(words)
-assert 90 <= len(seen['irregular_participles.json']) <= 160
+assert 90 <= len(seen['irregular_participles.json']) <= 170
 assert not seen['irregular_participles.json'] & seen['participle_adjectives.json']
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -243,6 +243,42 @@ assert flags.render([]) == '| rule | line | text | note |\n| --- | ---: | --- | 
 text = 'The cup was broken by the the dog.\n'
 out, rows = copyedit.run(text)
 assert out == 'The cup was broken by the dog.\n', repr(out)
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "-ed nouns and adjectives are not passives (hundred, kindred, hatred, aged, -dred/-tred words)" {
+  run py "
+for s in ['It was hundred.', 'It was kindred.', 'She is hatred.', 'He was aged 40.',
+          'It was shred.', 'It was sacred.']:
+    assert found(s) == [], (s, found(s))
+assert found('The wall was covered.') == [('passive', 1, 'was covered')]
+assert found('It was hired.') == [('passive', 1, 'was hired')]
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "common irregular participles flag: heard, sung, sunk, drunk, lit, spun, swung, stood, felt, lain, gotten" {
+  run py "
+for w in ['heard', 'sung', 'sunk', 'drunk', 'lit', 'spun', 'swung', 'stood', 'felt', 'lain', 'gotten']:
+    s = 'It was ' + w + ' there.'
+    assert found(s) == [('passive', 1, 'was ' + w)], (w, found(s))
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "'fed up' is not a passive but 'was fed' alone is not flagged either" {
+  run py "
+assert found('He was fed up.') == []
+assert found('He was fed.') == []
+"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "text of a [text][ref] reference link is not flagged" {
+  run py "
+text = 'See [it was taken][r] now.\n\n[r]: http://x.example/\nThe cup was broken.\n'
+assert found(text) == [('passive', 4, 'was broken')], found(text)
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }

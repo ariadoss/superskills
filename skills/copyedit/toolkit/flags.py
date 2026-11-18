@@ -5,9 +5,10 @@ never edit it.
     print(render(flags))            # the markdown table copyedit.py --flags prints
 
 Detection runs on MASKED text (front matter, code, links, paired double quotes
-and anything else ``masking.mask`` protects, plus the text of markdown links), so protected text is never flagged
-and a flag's ``text`` is always a span of the original with no placeholder in it.
-``line`` is the ORIGINAL 1-based line of the first character of the span.
+and anything else ``masking.mask`` protects), plus the text of markdown links,
+so protected text is never flagged and a flag's ``text`` is always a span of
+the original with no placeholder in it. ``line`` is the ORIGINAL 1-based line
+of the first character of the span.
 
 ``FLAG_RULES`` is the ordered registry ``[(rule_id, fn), ...]``. Each
 ``fn(masked, state)`` returns a list of ``Hit(start, end, note)`` offsets into
@@ -17,13 +18,17 @@ rest to original lines and text, and sorts by (line, rule order, start).
 passive: a be-verb, then any adverbs (``-ly`` words, also, not, never, always,
 often, still, just) or ``being``, then a past participle: a regular ``-ed`` word
 or a word in ``data/irregular_participles.json``. Words in
-``data/participle_adjectives.json`` (tired, married, excited, lost, ...) are
-adjectives after a be-verb and never flag, and neither does ``used to``. The
-detector is deliberately conservative: flags are advice, a false positive wastes
-a person's attention, and a missed passive costs nothing, so each ambiguous
-participle (``stuck``, ``bound``, ``hurt``) went on the adjective list, ``-ed``
-words must be four or more letters and not end in ``eed`` (need, feed), and only be-verb plus
+``data/participle_adjectives.json`` (tired, married, excited, lost, fed, ...)
+are adjectives after a be-verb and never flag, and neither does ``used to``.
+The detector is deliberately conservative: flags are advice, a false positive
+wastes a person's attention, and a missed passive costs nothing. So each
+ambiguous participle (``stuck``, ``bound``, ``hurt``) went on the adjective
+list, ``-ed`` words must be four or more letters and not end in ``eed`` (need,
+feed) or in consonant + ``red`` (hundred, hatred), and only be-verb plus
 participle is matched (no ``get``-passives, no passives with a long gap).
+Irregular entries such as set, left, cut, read, hit and shed can still flag
+adjectival uses ("the door was left open"); the cost is accepted for a
+flag-only rule.
 """
 import re
 import sys
@@ -67,6 +72,7 @@ _ADJECTIVES = frozenset(load_data("participle_adjectives.json"))
 _PASSIVE = re.compile(
     _EDGE_BEFORE + _BE + _EDGE_AFTER + rf"(?:{_GAP}{_ADVERB}{_EDGE_AFTER})*{_GAP}"
     r"(?P<word>[^\W\d_]+)" + _EDGE_AFTER, re.IGNORECASE)
+_RED_NOUN = re.compile(r"[^aeiour]red\Z")   # hundred, hatred, shred: not verb forms
 _USED_TO = re.compile(r"[ \t]+to\b")
 _PASSIVE_NOTE = "passive voice: consider naming who or what acts"
 
@@ -77,7 +83,8 @@ def _is_participle(word):
         return False
     if w in _IRREGULAR:
         return True
-    return w.endswith("ed") and len(w) >= 4 and not w.endswith("eed")
+    return (w.endswith("ed") and len(w) >= 4 and not w.endswith("eed")
+            and not _RED_NOUN.search(w))
 
 
 def passive(masked, state):
