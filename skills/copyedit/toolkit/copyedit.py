@@ -13,7 +13,7 @@ article fix), capped at ``MAX_PASSES``; a text still changing at the cap raises
 The dash pass is humanize's ``fix_text`` over the masked text, so front matter,
 code and quoted dialogue stay byte for byte. Its rows are derived by diffing the
 text line by line, so it must keep the line count; if it joins lines (a dash
-ending a wrapped line) the run stops with an error rather than guess.
+ending a wrapped line) those lines are left unchanged and reported on stderr.
 """
 import argparse
 import os
@@ -37,23 +37,65 @@ class PipelineError(Exception):
     """The pipeline cannot produce a safe result; the message says why."""
 
 
-def _dash_pass(masked, state):
-    """``(new_masked, rows)``: one ``dash`` row per line fix_text changed."""
+_FROZEN = "\ue030"  # stands in for a line the dash pass must leave alone
+
+
+def _fix_chunk(lines):
+    """fix_text over consecutive prose lines, keeping the line count. A line that
+    fix_text would join with the next (a dash ending a wrapped line) is frozen, with
+    that next line, behind a sentinel so neither is touched. Returns
+    ``(new_lines, frozen_indexes)``."""
+    frozen = set()
+    while True:
+        sub = [_FROZEN if i in frozen else line for i, line in enumerate(lines)]
+        res = fix_text("\n".join(sub)).split("\n")
+        if len(res) == len(lines):
+            if any(res[i] != _FROZEN for i in frozen):
+                raise PipelineError("the dash pass altered a line it was told to skip")
+            return [lines[i] if i in frozen else line for i, line in enumerate(res)], frozen
+        for k in range(2, len(lines) + 1):
+            if len(fix_text("\n".join(sub[:k])).split("\n")) != k:
+                frozen |= {k - 2, k - 1}
+                break
+        else:
+            raise PipelineError("the dash pass changed the line count and the cause was not found")
+
+
+def _fix_keeping_lines(masked):
+    """``(new_masked, frozen_line_indexes)`` with the line count unchanged."""
     new = fix_text(masked)
-    if new == masked:
-        return masked, []
+    if new.count("\n") == masked.count("\n"):
+        return new, set()
+    lines = masked.split("\n")
+    out, frozen, i = [], set(), 0
+    while i < len(lines):
+        if not lines[i].strip():
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i
+        while j < len(lines) and lines[j].strip():
+            j += 1
+        fixed, fr = _fix_chunk(lines[i:j])
+        out += fixed
+        frozen |= {i + f for f in fr}
+        i = j
+    return "\n".join(out), frozen
+
+
+def _dash_pass(masked, state, skipped=None):
+    """``(new_masked, rows)``: one ``dash`` row per line fix_text changed. Original
+    line numbers of lines left alone because they wrap at a dash go into ``skipped``."""
+    new, frozen = _fix_keeping_lines(masked)
     before_lines, after_lines = masked.split("\n"), new.split("\n")
-    if len(before_lines) != len(after_lines):
-        raise PipelineError(
-            "the dash pass joined or split lines (a dash ending a wrapped line?), "
-            "so its fixes cannot be listed by line; fix those dashes by hand first")
-    if masking.token_spans(masked) and sorted(
-            new[a:b] for a, b in masking.token_spans(new)) != sorted(
-            masked[a:b] for a, b in masking.token_spans(masked)):
+    if sorted(masking.expand(masked[a:b], state) for a, b in masking.token_spans(masked)) != sorted(
+            masking.expand(new[a:b], state) for a, b in masking.token_spans(new)):
         raise PipelineError("the dash pass altered a protected span")
     lines = masking.LineMap(masked, state)
     rows, offset = [], 0
-    for before, after in zip(before_lines, after_lines):
+    for i, (before, after) in enumerate(zip(before_lines, after_lines)):
+        if i in frozen and skipped is not None:
+            skipped.add(lines.line_at(offset))
         if before != after:
             rows.append(Row(DASH_RULE, lines.line_at(offset),
                             masking.expand(before, state), masking.expand(after, state)))
@@ -61,13 +103,35 @@ def _dash_pass(masked, state):
     return new, rows
 
 
-def run(text):
-    """Correct ``text``; return ``(new_text, rows)`` with rows sorted by
-    (original line, rule order). Raises ``PipelineError`` if it does not settle."""
+def _merge_rows(rows, original, final):
+    """Make every row's ``before`` text that is in the ORIGINAL source. A line whose
+    rows include text an earlier fix produced gets one row: the whole original line
+    to the whole final line, rule ids joined with '.' in the order they ran."""
+    orig_lines, final_lines = original.split("\n"), final.split("\n")
+    out, i = [], 0
+    while i < len(rows):
+        j = i
+        while j < len(rows) and rows[j].line == rows[i].line:
+            j += 1
+        group, n = rows[i:j], rows[i].line
+        window = [orig_lines[n - 1] if "\n" not in r.before else "\n".join(orig_lines[n - 1:])
+                  for r in group]
+        if all(r.before in w for r, w in zip(group, window)):
+            out += group
+        else:
+            ids = list(dict.fromkeys(r.rule_id for r in group))
+            if orig_lines[n - 1] != final_lines[n - 1]:
+                out.append(Row(".".join(ids), n, orig_lines[n - 1], final_lines[n - 1]))
+        i = j
+    return out
+
+
+def _run(text):
     masked, state = masking.mask(text)
     order = {rule_id: i for i, (rule_id, _) in enumerate(rules.RULES)}
     order[DASH_RULE] = len(order)
-    steps = list(rules.RULES) + [(DASH_RULE, _dash_pass)]
+    skipped = set()
+    steps = list(rules.RULES) + [(DASH_RULE, lambda m, s: _dash_pass(m, s, skipped))]
     rows = []
     for _ in range(MAX_PASSES):
         changed = False
@@ -77,8 +141,18 @@ def run(text):
             changed = changed or bool(found)
         if not changed:
             rows.sort(key=lambda r: (r.line, order.get(r.rule_id, len(order))))
-            return masking.unmask(masked, state), rows
+            result = masking.unmask(masked, state)
+            norm = (lambda t: t.replace("\r\n", "\n")) if state.crlf else (lambda t: t)
+            return result, _merge_rows(rows, norm(text), norm(result)), sorted(skipped)
     raise PipelineError(f"the fixes did not settle after {MAX_PASSES} passes")
+
+
+def run(text):
+    """Correct ``text``; return ``(new_text, rows)`` with rows sorted by
+    (original line, rule order). Every row's ``before`` is text from the original
+    source. Raises ``PipelineError`` if it does not settle."""
+    result, rows, _ = _run(text)
+    return result, rows
 
 
 def _is_crlf(path):
@@ -116,9 +190,12 @@ def main(argv=None):
     text = read_prose(source)
     crlf = _is_crlf(source)
     try:
-        out, rows = run(text)
+        out, rows, skipped = _run(text)
     except PipelineError as e:
         return _fail(str(e))
+    if skipped:
+        print("copyedit.py: warning: dash fix skipped on lines "
+              f"{', '.join(map(str, skipped))}: line wraps at a dash", file=sys.stderr)
     if crlf:
         out = out.replace("\n", "\r\n")
     if args.stdout:

@@ -98,7 +98,7 @@ assert rows2 == [] and out2 == out
   run py "
 out, rows = copyedit.run('I could of have gone.')
 assert out == 'I could have gone.', out
-assert [r.rule_id for r in rows] == ['doubled-word', 'never-valid'], rows
+assert [r.before for r in rows] == ['I could of have gone.'], rows
 assert copyedit.run(out) == (out, [])
 "
   [ "$status" -eq 0 ]
@@ -135,17 +135,65 @@ assert copyedit.run(out) == (out, [])
   [ "$status" -eq 0 ]
 }
 
-@test "a dash fix that changes the line count is a clear error, not silent damage" {
+@test "every row's before is original text: a dash on an already-fixed line merges into one row" {
   run py "
-try:
-    copyedit.run('Left behind —\ncontinues here.\n')
-except copyedit.PipelineError as e:
-    assert 'line' in str(e)
-else:
-    raise SystemExit('no error')
+t = 'The the cat — tents, ropes, lanterns and a apple.\n'
+out, rows = copyedit.run(t)
+assert out == 'The cat: tents, ropes, lanterns and an apple.\n', repr(out)
+got = [(r.rule_id, r.line, r.before, r.after) for r in rows]
+assert got == [('doubled-word.a-an.dash', 1, 'The the cat — tents, ropes, lanterns and a apple.',
+                'The cat: tents, ropes, lanterns and an apple.')], got
+assert copyedit.run(out) == (out, [])
 "
   echo "$output"
   [ "$status" -eq 0 ]
+}
+
+@test "a fix made on text an earlier fix produced keeps the original before" {
+  run py "
+out, rows = copyedit.run('I could of have gone.')
+assert out == 'I could have gone.', out
+got = [(r.rule_id, r.line, r.before, r.after) for r in rows]
+assert got == [('doubled-word.never-valid', 1, 'I could of have gone.', 'I could have gone.')], got
+assert copyedit.run(out) == (out, [])
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "independent fixes on one line keep their own span rows" {
+  run py "
+out, rows = copyedit.run('The the cat found a apple.\n')
+got = [(r.rule_id, r.before, r.after) for r in rows]
+assert got == [('doubled-word', 'The the', 'The'), ('a-an', 'a apple', 'an apple')], got
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "a dash ending a wrapped line is left alone, reported, and the rest is still fixed" {
+  printf 'The the cat.\nWrapped sentence goes on —\nand continues here.\nPack all — tents, ropes, lanterns.\n' > "$BATS_TEST_TMPDIR/wrap.md"
+  run py "
+t = open('$BATS_TEST_TMPDIR/wrap.md', encoding='utf-8').read()
+out, rows = copyedit.run(t)
+assert out == 'The cat.\nWrapped sentence goes on —\nand continues here.\nPack all: tents, ropes, lanterns.\n', repr(out)
+assert [(r.rule_id, r.line) for r in rows] == [('doubled-word', 1), ('dash', 4)], rows
+assert copyedit.run(out) == (out, [])
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/wrap.md"
+  [ "$status" -eq 0 ]
+  has "$output" "dash fix skipped on lines 2, 3: line wraps at a dash"
+  has "$output" "2 fixes"
+  [ "$(cat "$BATS_TEST_TMPDIR/wrap_copyedited.md")" = "$(printf 'The cat.\nWrapped sentence goes on —\nand continues here.\nPack all: tents, ropes, lanterns.')" ]
+  ! grep -q '^| dash | [23] |' "$BATS_TEST_TMPDIR/wrap_copyedited.ledger.md"
+}
+
+@test "a file that is only a wrapped dash still succeeds unchanged" {
+  printf 'Wrapped sentence goes on —\nand continues here.\n' > "$BATS_TEST_TMPDIR/only.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/only.md"
+  [ "$status" -eq 0 ]
+  cmp "$BATS_TEST_TMPDIR/only.md" "$BATS_TEST_TMPDIR/only_copyedited.md"
 }
 
 @test "the pass cap: an always-changing rule raises PipelineError after 5 passes" {
