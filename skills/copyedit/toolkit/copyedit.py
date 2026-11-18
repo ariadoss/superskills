@@ -107,10 +107,32 @@ def _dash_pass(masked, state, skipped=None):
     return new, rows
 
 
+def _revertible(group, original_line, final_line):
+    """True when swapping each row's ``after`` back to its ``before`` in the final
+    line, one row after another in ledger order, gives the original line. Every
+    place an ``after`` could sit is tried, so independent fixes always pass. A
+    later fix that rewrote an earlier fix's output fails (its ``after`` is gone),
+    and the SKILL.md revert procedure could not run on those rows."""
+    if not group:
+        return final_line == original_line
+    row, rest = group[0], group[1:]
+    start = final_line.find(row.after)
+    while start != -1 and row.after:
+        end = start + len(row.after)
+        if _revertible(rest, original_line, final_line[:start] + row.before + final_line[end:]):
+            return True
+        start = final_line.find(row.after, start + 1)
+    return False
+
+
 def _merge_rows(rows, original, final):
-    """Make every row's ``before`` text that is in the ORIGINAL source. A line whose
-    rows include text an earlier fix produced gets one row: the whole original line
-    to the whole final line, rule ids joined with '.' in the order they ran."""
+    """Make every row's ``before`` text that is in the ORIGINAL source, and every
+    row revertible. The rows of one line stay separate only when each ``before`` is
+    in the original line and swapping every ``after`` back (``_revertible``)
+    restores that line. Otherwise (a fix worked on text an earlier fix produced)
+    the line gets one row: the whole original line to the whole final line, rule
+    ids joined with '.' in the order they ran. A row that spans lines is judged on
+    ``before`` alone."""
     orig_lines, final_lines = original.split("\n"), final.split("\n")
     out, i = [], 0
     while i < len(rows):
@@ -120,7 +142,9 @@ def _merge_rows(rows, original, final):
         group, n = rows[i:j], rows[i].line
         window = [orig_lines[n - 1] if "\n" not in r.before else "\n".join(orig_lines[n - 1:])
                   for r in group]
-        if all(r.before in w for r, w in zip(group, window)):
+        single = all("\n" not in r.before for r in group)
+        if all(r.before in w for r, w in zip(group, window)) and (
+                not single or _revertible(group, orig_lines[n - 1], final_lines[n - 1])):
             out += group
         else:
             ids = list(dict.fromkeys(r.rule_id for r in group))

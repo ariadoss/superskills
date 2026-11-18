@@ -299,3 +299,49 @@ sys.exit(copyedit.main(['$BATS_TEST_TMPDIR/f.md']))
   has "$output" "did not settle"
   [ ! -e "$BATS_TEST_TMPDIR/f_copyedited.md" ]
 }
+
+@test "chained fixes merge: the revert of the merged row gives back the original line" {
+  run py "
+t = 'They could of of gone. She saw an an user.\n'
+out, rows = copyedit.run(t)
+assert out == 'They could have gone. She saw a user.\n', repr(out)
+assert len(rows) == 1, rows
+r = rows[0]
+assert r.line == 1 and r.before == 'They could of of gone. She saw an an user.', r
+assert r.after == 'They could have gone. She saw a user.', r
+assert r.rule_id == 'doubled-word.a-an.never-valid', r.rule_id
+assert out.split('\n')[r.line - 1].replace(r.after, r.before) == t.split('\n')[0]
+assert copyedit.run(out) == (out, [])
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "every unmerged row's after is in the final line and reverting all of them restores the line" {
+  run py "
+import itertools
+texts = ['They could of of gone. She saw an an user.\n',
+         'The the cat found a apple and a definately good idea .\n',
+         'I could of have gone to a university and a hour later.\n']
+for t in texts:
+    out, rows = copyedit.run(t)
+    final = out.split('\n')
+    for n in {r.line for r in rows}:
+        mine = [r for r in rows if r.line == n]
+        line = final[n - 1]
+        if len(mine) > 1:
+            for r in mine:
+                assert r.after in line, (r, line)
+            for order in itertools.permutations(mine):
+                cur = line
+                for r in order:
+                    cur = cur.replace(r.after, r.before, 1)
+                if cur == t.split('\n')[n - 1]:
+                    break
+            else:
+                raise AssertionError(('unrevertible', mine, line))
+"
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
