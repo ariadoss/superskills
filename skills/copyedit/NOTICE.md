@@ -10,6 +10,10 @@ own wording:
 - `toolkit/data/a_an_words.json`: words known to take "a" or "an".
 - `toolkit/data/never_valid.json`: phrases that are never correct.
 
+The flag-only phrase lists (`toolkit/data/weasel.json`, `wordy.json`,
+`cliche.json`, `turkey-city.json`) are also our own wording; none is copied from
+another project.
+
 No third-party rule lists are bundled yet. When lists from write-good
 (MIT, <https://github.com/btford/write-good>) or proselint (BSD-3-Clause,
 <https://github.com/amperser/proselint>) are added in a later slice, each

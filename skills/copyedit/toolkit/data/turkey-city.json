@@ -1,0 +1,19 @@
+{
+  "rule_id": "turkey-city",
+  "note": "possible workshop-lore failure: check whether it is a real failure here before changing it",
+  "phrases": [
+    "as we both know",
+    "as you know,",
+    "little did he know",
+    "little did she know",
+    "little did they know",
+    "looked at herself in the mirror",
+    "looked at himself in the mirror",
+    "opened her eyes and",
+    "opened his eyes and",
+    "woke up and",
+    "woke up to find",
+    "you remember that",
+    "you will recall that"
+  ]
+}

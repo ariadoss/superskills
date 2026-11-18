@@ -1,19 +1,7 @@
 #!/usr/bin/env bats
 # Tests for skills/copyedit/toolkit/flags.py: flag-only detectors and copyedit.py --flags.
 
-setup() {
-  export PYTHONDONTWRITEBYTECODE=1
-  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
-  TK="$REPO_ROOT/skills/copyedit/toolkit"
-  CLI="$TK/copyedit.py"
-}
-
-# py <script>: python with the toolkit importable.
-py() { python3 -B -I -c "import sys; sys.path.insert(0, '$TK')
-import flags, masking, copyedit, ledger
-def found(text):
-    return [(f.rule_id, f.line, f.text) for f in flags.find_flags(text)]
-$1"; }
+load helpers/copyedit-flags
 
 @test "true passives are flagged with the original span" {
   run py "
