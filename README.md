@@ -2,7 +2,7 @@
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-44 in-repo skills + 54 gstack skills + 174 marketing skills + 36 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+45 in-repo skills + 54 gstack skills + 174 marketing skills + 36 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -115,7 +115,7 @@ The plugin `version` is driven by the repo's `VERSION` file via
 watch. The `./setup` install above remains the way to get a chosen pack
 selection across every supported tool.
 
-## Skills (44)
+## Skills (45)
 
 ### Dev Methodology (from [superpowers](https://github.com/obra/superpowers))
 | Command | Description |
@@ -172,6 +172,7 @@ selection across every supported tool.
 | `/kb-advisor` | Search and synthesize from your knowledge bases |
 | `/content-writer` | Content creation backed by knowledge base research |
 | `/humanize` | Clean text real users read, in any language or stack: READMEs and docs, blog posts, HTML and template engines, locale strings, UI copy, and the pages Go/Rust/PHP/Python/Node generators write. Code, comments, log text, prompts, and agent instructions are out of scope |
+| `/copyedit` | Mechanical copyedit of markdown prose: doubled words, a/an for known-safe words, space before punctuation, never-valid forms like "could of", and a dash pass. Writes a corrected copy plus a ledger, then the model confirms or reverts each fix (three review rounds at most). Voice, structure and other editorial judgment are out of scope |
 | `/handoff` | Write a per-session handoff-<session-id>.md for the session that resumes this work: in-progress state, exact next steps, this session's reference. Manual or auto-triggered at 90% of the context window, 90% of the 5-hour usage window, or 95% of the weekly window |
 
 ### Testing
