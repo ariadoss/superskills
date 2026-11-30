@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<title>Beacon - Team</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6); padding: 37px 13px 19px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.nav a { color: #fff; margin: 0 9px; font-size: 13px; }
+.b { background: #ec4899; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #8b5cf6; }
+.b3 { background: #dc2626; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #f97316; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 980px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🔦 Beacon</h1><p>Project tracking for small studios</p>
+<div class="nav"><a href="#">Projects</a><a href="#">Timeline</a><a href="#">Reports</a><a href="#">Settings</a></div></div>
+<h2>👥 Team and permissions</h2>
+<p>Northlight Studio workspace. 7 of 10 seats used on the Studio plan.</p>
+<div class="b" onclick="invite()">➕ Invite a teammate</div><div class="b b2" onclick="seats()">Add seats</div>
+<table>
+<tr><th>Name</th><th>Email</th><th>Role</th><th>Projects</th><th>Can invite</th><th>Can see billing</th><th>Last active</th><th>Status</th><th></th></tr>
+<tr><td>Ines Carvalho</td><td>ines@northlight.example</td><td>Owner</td><td>All 14</td><td>Yes</td><td>Yes</td><td>Today, 9:12am</td><td>Active</td><td>-</td></tr>
+<tr><td>Tomasz Wrona</td><td>tomasz@northlight.example</td><td>Admin</td><td>All 14</td><td>Yes</td><td>Yes</td><td>Today, 8:47am</td><td>Active</td><td><a href="#">Edit</a> <a href="#">Remove</a></td></tr>
+<tr><td>Priya Raman</td><td>priya@northlight.example</td><td>Member</td><td>6</td><td>No</td><td>No</td><td>Yesterday</td><td>Active</td><td><a href="#">Edit</a> <a href="#">Remove</a></td></tr>
+<tr><td>Callum Reid</td><td>callum@northlight.example</td><td>Member</td><td>4</td><td>No</td><td>No</td><td>3 days ago</td><td>Active</td><td><a href="#">Edit</a> <a href="#">Remove</a></td></tr>
+<tr><td>Mei Tanaka</td><td>mei@northlight.example</td><td>Member</td><td>9</td><td>Yes</td><td>No</td><td>Today, 7:30am</td><td>Active</td><td><a href="#">Edit</a> <a href="#">Remove</a></td></tr>
+<tr><td>Joss Okafor</td><td>joss@freelance.example</td><td>Guest</td><td>1</td><td>No</td><td>No</td><td>12 days ago</td><td>Active</td><td><a href="#">Edit</a> <a href="#">Remove</a></td></tr>
+<tr><td>-</td><td>sam@northlight.example</td><td>Member</td><td>2</td><td>No</td><td>No</td><td>Never</td><td>Invite sent 4 days ago</td><td><a href="#">Resend</a> <a href="#">Cancel</a></td></tr>
+</table>
+<h2>🔐 What each role can do</h2>
+<div class="card"><b>Owner</b><br>Everything, including billing and deleting the workspace. One per workspace.</div>
+<div class="card"><b>Admin</b><br>Manage people, projects and billing. Cannot delete the workspace.</div>
+<div class="card"><b>Member</b><br>Create and edit tasks in the projects they are added to.</div>
+<div class="card"><b>Guest</b><br>View and comment on one project. Free, does not use a seat.</div>
+<h2>✉️ Invite a teammate</h2>
+<form><input placeholder="Work email"><select><option>Role</option><option>Admin</option><option>Member</option><option>Guest</option></select><br>
+<select><option>Add to project</option><option>All projects</option><option>Harbour rebrand</option><option>Spring catalogue</option></select><br>
+<div class="b" onclick="send()">Send invite</div></form>
+<h2>⚠️ Danger zone</h2>
+<p>Transfer ownership to another admin, or delete this workspace and all 14 projects. Deleting cannot be undone.</p>
+<div class="b b2" onclick="transfer()">Transfer ownership</div><div class="b b3" onclick="del()">Delete workspace</div>
+</body>
+</html>

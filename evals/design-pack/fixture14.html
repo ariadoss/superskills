@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<title>Parcelhop - Notifications</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #6366f1, #ec4899); padding: 37px 12px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #ec4899; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #6366f1; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #ec4899; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #e0e7ff; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>📦 Parcelhop</h1><p>Dashboard | Shipments | Returns | <b>Notifications</b> | Team | Billing</p></div>
+<h2>🔔 Notification settings</h2>
+<p>Choose what Parcelhop tells you and your customers, and how. Changes apply to new shipments.</p>
+<table>
+<tr><th>Event</th><th>Who is told</th><th>Email</th><th>SMS</th><th>Webhook</th><th>Sent last 30 days</th><th>Template</th><th>Status</th></tr>
+<tr class="sec"><td colspan="8">🚚 Customer updates</td></tr>
+<tr><td>Label created</td><td>Customer</td><td>On</td><td>Off</td><td>On</td><td>1,204</td><td>Default</td><td>Active</td></tr>
+<tr><td>Out for delivery</td><td>Customer</td><td>On</td><td>On</td><td>On</td><td>1,117</td><td>Custom, edited 3 Mar</td><td>Active</td></tr>
+<tr><td>Delivered</td><td>Customer</td><td>On</td><td>Off</td><td>On</td><td>1,098</td><td>Default</td><td>Active</td></tr>
+<tr><td>Delivery failed</td><td>Customer</td><td>On</td><td>On</td><td>On</td><td>41</td><td>Custom, edited 3 Mar</td><td>Active</td></tr>
+<tr class="sec"><td colspan="8">🧑‍💼 Team alerts</td></tr>
+<tr><td>Parcel stuck over 48 hours</td><td>Operations team</td><td>On</td><td>Off</td><td>On</td><td>17</td><td>Default</td><td>Active</td></tr>
+<tr><td>Return requested</td><td>Support team</td><td>On</td><td>Off</td><td>Off</td><td>63</td><td>Default</td><td>Active</td></tr>
+<tr><td>Carrier outage</td><td>Everyone on the team</td><td>On</td><td>On</td><td>On</td><td>2</td><td>Default</td><td>Active</td></tr>
+<tr><td>Monthly SMS limit at 80%</td><td>Account owner</td><td>On</td><td>Off</td><td>Off</td><td>1</td><td>Default</td><td>Paused</td></tr>
+</table>
+<p style="font-size:11px;color:#999">SMS used this month: 1,163 of 1,500 on the Growth plan. Extra messages cost $0.04 each.</p>
+<h2>📮 Sender details</h2>
+<div class="card"><b>Email sender</b><br>updates@kestrelgoods.example, verified 12 Jan</div>
+<div class="card"><b>SMS sender name</b><br>KESTREL, approved in 3 of 4 countries. Pending: Canada</div>
+<h2>🪝 Webhook</h2>
+<form><input placeholder="Endpoint URL" value="https://api.kestrelgoods.example/hooks/parcelhop"><br>
+<select><option>Signing: HMAC SHA-256</option><option>None</option></select><input placeholder="Retry attempts" value="5"><br>
+<div class="b" onclick="test()">Send test event</div><div class="b b2" onclick="save()">Save changes</div></form>
+<p style="font-size:11px;color:#999">Last delivery: 200 OK, 2 minutes ago. 3 failures in the last 7 days.</p>
+<h2>⚠️ Danger</h2>
+<div class="b" onclick="pause()">Pause all customer notifications</div>
+</body>
+</html>

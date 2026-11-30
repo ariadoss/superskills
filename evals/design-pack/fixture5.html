@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<title>Sprout Analytics Billing</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #22c55e, #06b6d4, #6366f1, #d946ef); padding: 31px 13px 17px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #22c55e; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #6366f1; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.row { display: flex; justify-content: center; gap: 13px; }
+.card { border-left: 4px solid #22c55e; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 230px; }
+.card b { font-size: 16px; }
+input, textarea { padding: 7px; outline: none; margin: 3px; width: 260px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 880px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🌱 Sprout Analytics</h1><p>Account: Harlow &amp; Finch Studio / Billing</p></div>
+<h2>📦 Current plan</h2>
+<div class="row">
+<div class="card"><b>Team plan</b><p>$24 per seat / month, billed annually</p><p>Renews 14 Feb 2027</p><div class="b" onclick="chg()">Change plan</div></div>
+<div class="card"><b>Usage this period</b><p>👥 17 of 20 seats</p><p>📈 3.2M of 5M tracked events</p><p>💾 11 of 24 months retention</p></div>
+</div>
+<h2>🧾 Invoices</h2>
+<table>
+<tr><th>Invoice</th><th>Date</th><th>Period</th><th>Seats</th><th>Amount</th><th>Tax</th><th>Total</th><th>Status</th><th>Download</th></tr>
+<tr><td>INV-2026-0412</td><td>14 Nov 2026</td><td>Nov 2026</td><td>17</td><td>$408.00</td><td>$32.64</td><td>$440.64</td><td>Paid</td><td>📄 PDF</td></tr>
+<tr><td>INV-2026-0371</td><td>14 Oct 2026</td><td>Oct 2026</td><td>17</td><td>$408.00</td><td>$32.64</td><td>$440.64</td><td>Paid</td><td>📄 PDF</td></tr>
+<tr><td>INV-2026-0330</td><td>14 Sep 2026</td><td>Sep 2026</td><td>16</td><td>$384.00</td><td>$30.72</td><td>$414.72</td><td>Paid</td><td>📄 PDF</td></tr>
+<tr><td>INV-2026-0289</td><td>14 Aug 2026</td><td>Aug 2026</td><td>16</td><td>$384.00</td><td>$30.72</td><td>$414.72</td><td>Refunded</td><td>📄 PDF</td></tr>
+<tr><td>INV-2026-0247</td><td>14 Jul 2026</td><td>Jul 2026</td><td>14</td><td>$336.00</td><td>$26.88</td><td>$362.88</td><td>Paid</td><td>📄 PDF</td></tr>
+<tr><td>INV-2026-0203</td><td>14 Jun 2026</td><td>Jun 2026</td><td>14</td><td>$336.00</td><td>$26.88</td><td>$362.88</td><td>Failed</td><td>📄 PDF</td></tr>
+<tr><td>INV-2026-0161</td><td>14 May 2026</td><td>May 2026</td><td>12</td><td>$288.00</td><td>$23.04</td><td>$311.04</td><td>Paid</td><td>📄 PDF</td></tr>
+</table>
+<h2>💳 Payment method</h2>
+<div class="row"><div class="card"><b>Visa ending 4821</b><p>Expires 09/2028</p><p>Cardholder: R. Whitcombe</p><div class="b b2" onclick="card()">Replace card</div></div></div>
+<h2>✉️ Billing details</h2>
+<form><input placeholder="Billing email" value="accounts@harlowfinch.example"><br>
+<input placeholder="Company name" value="Harlow &amp; Finch Studio Ltd"><br>
+<textarea rows="3" placeholder="Company address">42 Tanner's Row, Unit 3
+Leeds LS2 7PN, United Kingdom</textarea><br>
+<input placeholder="VAT number" value="GB 318 4402 76"><br>
+<div class="b" onclick="save()">Save changes</div></form>
+<p style="font-size:11px;color:#999">Invoices are emailed on the 14th of each month.</p>
+</body>
+</html>

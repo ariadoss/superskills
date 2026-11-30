@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<title>Millrace Pool</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #22d3ee, #84cc16, #f43f5e); padding: 39px 12px 22px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.nav a { color: #fff; margin: 0 9px; font-size: 13px; }
+.b { background: #f43f5e; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #84cc16; }
+h2 { font-size: 18px; margin: 28px 0 11px; }
+.card { border-left: 5px solid #f43f5e; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #a5f3fc; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🏊 Millrace Pool</h1><p>The town's community swimming pool, run by a charity since 2009. A 25 metre main pool, a warm teaching pool, and lessons for every age.</p>
+<div class="b" onclick="times()">🕒 Today's sessions</div><div class="b b2" onclick="lessons()">Join a lesson</div></div>
+<h2>🗓 Weekly timetable</h2>
+<table>
+<tr><th>Session</th><th>Days</th><th>Time</th><th>Pool</th><th>Who it is for</th><th>Adult</th><th>Child or concession</th><th>Book?</th></tr>
+<tr class="sec"><td colspan="8">🏊 Swimming</td></tr>
+<tr><td>Early lanes</td><td>Mon to Fri</td><td>6:30am to 8:30am</td><td>Main</td><td>16 and over, three lane speeds</td><td>$6.50</td><td>$4.50</td><td>No</td></tr>
+<tr><td>Public swim</td><td>Every day</td><td>12:00pm to 2:00pm</td><td>Main and teaching</td><td>Everyone; under 8s with an adult in the water</td><td>$6.50</td><td>$4.00</td><td>No</td></tr>
+<tr><td>Family splash</td><td>Sat, Sun</td><td>2:30pm to 4:30pm</td><td>Main, with floats</td><td>Families</td><td>$6.50</td><td>$4.00</td><td>Yes, busy at weekends</td></tr>
+<tr><td>Quiet swim</td><td>Tue, Thu</td><td>7:30pm to 8:30pm</td><td>Main, lights low, no music</td><td>Anyone who prefers a calm pool</td><td>$6.50</td><td>$4.50</td><td>No</td></tr>
+<tr class="sec"><td colspan="8">🎓 Lessons and classes</td></tr>
+<tr><td>Children's lessons, stages 1 to 7</td><td>Mon to Thu</td><td>4:00pm to 6:30pm</td><td>Teaching, then main</td><td>Ages 4 to 12</td><td>-</td><td>$96 for a 12 week term</td><td>Yes</td></tr>
+<tr><td>Adult beginners</td><td>Wed</td><td>7:00pm to 7:45pm</td><td>Teaching</td><td>Adults who cannot swim yet</td><td>$11 a lesson</td><td>$8</td><td>Yes</td></tr>
+<tr><td>Aqua fit</td><td>Mon, Fri</td><td>10:00am to 10:45am</td><td>Main, shallow end</td><td>All fitness levels</td><td>$8.00</td><td>$6.00</td><td>Yes</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Last entry 30 minutes before a session ends. Pool hoist, ramp and a changing places room are available; ask at the desk.</p>
+<h2>🎟 Passes</h2>
+<div class="card"><b>Monthly swim pass</b><br>$38 adult, $26 child or concession. Any public session.</div>
+<div class="card"><b>Ten swims</b><br>$55 adult, $34 child or concession. Lasts a year.</div>
+<h2>🙋 Join a lesson</h2>
+<p>Tell us who is learning and we will find the right stage.</p>
+<form><input placeholder="Your name"><input placeholder="Email or phone"><br>
+<input placeholder="Swimmer's name"><input placeholder="Swimmer's age"><br>
+<select><option>Which lesson</option><option>Children's lessons</option><option>Adult beginners</option><option>Aqua fit</option></select><br>
+<textarea rows="3" placeholder="Anything we should know? Nervous swimmers are welcome."></textarea><br>
+<div class="b" onclick="send()">Send request</div></form>
+</body>
+</html>

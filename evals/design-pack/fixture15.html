@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<title>Comb & Kettle</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #f472b6, #facc15, #34d399); padding: 37px 12px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #f472b6; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #34d399; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #f472b6; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #fce7f3; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>💇 Comb & Kettle</h1><p>A hair salon on Tanner Street with six chairs and a pot of tea always on. Cuts, colour and curls, for everyone.</p>
+<div class="b" onclick="book()">Book an appointment</div><div class="b b2" onclick="call()">📞 555 0177</div></div>
+<h2>✂️ Price list</h2>
+<table>
+<tr><th>Service</th><th>What you get</th><th>Time</th><th>Stylist</th><th>Senior stylist</th><th>Owner (Ines)</th><th>Patch test?</th><th>Notes</th></tr>
+<tr class="sec"><td colspan="8">✂️ Cuts</td></tr>
+<tr><td>Cut and finish</td><td>Consultation, wash, cut, blow-dry</td><td>45 to 60 min</td><td>$48</td><td>$58</td><td>$72</td><td>No</td><td>Long or very thick hair may need 75 min</td></tr>
+<tr><td>Clipper cut</td><td>Clippers, tidy, wash</td><td>30 min</td><td>$26</td><td>$32</td><td>$40</td><td>No</td><td>-</td></tr>
+<tr><td>Fringe trim</td><td>Between cuts</td><td>10 min</td><td>Free</td><td>Free</td><td>Free</td><td>No</td><td>For regular clients, walk in</td></tr>
+<tr><td>Children, under 12</td><td>Cut and dry</td><td>30 min</td><td>$22</td><td>$26</td><td>-</td><td>No</td><td>-</td></tr>
+<tr class="sec"><td colspan="8">🎨 Colour</td></tr>
+<tr><td>Root tint</td><td>Regrowth up to 2cm, with blow-dry</td><td>90 min</td><td>$68</td><td>$78</td><td>$92</td><td>Yes, 48 hours before</td><td>-</td></tr>
+<tr><td>Half head foils</td><td>Highlights or lowlights, toner, blow-dry</td><td>2 hours</td><td>$105</td><td>$120</td><td>$140</td><td>Yes, 48 hours before</td><td>-</td></tr>
+<tr><td>Balayage</td><td>Hand-painted colour, toner, treatment, blow-dry</td><td>3 to 4 hours</td><td>$160</td><td>$185</td><td>$215</td><td>Yes, 48 hours before</td><td>Consultation first, free</td></tr>
+<tr class="sec"><td colspan="8">🌀 Curls and care</td></tr>
+<tr><td>Curly cut</td><td>Cut dry curl by curl, wash, diffuse</td><td>75 min</td><td>-</td><td>$74</td><td>$88</td><td>No</td><td>Come with hair dry and detangled</td></tr>
+<tr><td>Deep treatment</td><td>Mask under heat, added to any service</td><td>20 min</td><td>$18</td><td>$18</td><td>$18</td><td>No</td><td>-</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Prices from 1 March. Students and over 65s get 15% off Tuesday to Thursday. We ask for 24 hours' notice to cancel.</p>
+<h2>🕰 Opening hours</h2>
+<div class="card"><b>Tue to Fri</b><br>9am to 7pm (Thursday until 9pm)</div>
+<div class="card"><b>Saturday</b><br>8:30am to 5pm. Closed Sunday and Monday</div>
+<h2>📅 Book an appointment</h2>
+<p>Tell us what you would like and we will confirm a time by text.</p>
+<form><input placeholder="Your name"><input placeholder="Mobile number"><br>
+<select><option>Service</option><option>Cut and finish</option><option>Colour</option><option>Curly cut</option><option>Not sure, I'd like a consultation</option></select><select><option>Who with</option><option>Anyone</option><option>A senior stylist</option><option>Ines</option></select><br>
+<textarea rows="3" placeholder="Days and times that suit you"></textarea><br>
+<div class="b" onclick="send()">Request appointment</div></form>
+</body>
+</html>

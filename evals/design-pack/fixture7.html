@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<title>Larchfield Dental</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #06b6d4, #3b82f6, #a855f7); padding: 41px 11px 23px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #3b82f6; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #a855f7; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #06b6d4; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 960px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #bae6fd; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🦷 Larchfield Dental</h1><p>A family dental practice on Larchfield Road. Four dentists, two hygienists, and appointments before work and after school.</p>
+<div class="b" onclick="book()">📅 Book a check-up</div><div class="b b2" onclick="fees()">See our fees</div></div>
+<h2>💷 Treatments and fees</h2>
+<table>
+<tr><th>Treatment</th><th>What it involves</th><th>Visits</th><th>Time</th><th>Fee</th><th>With practice plan</th><th>Under 18</th></tr>
+<tr class="sec"><td colspan="7">🔍 Check-ups and hygiene</td></tr>
+<tr><td>New patient check-up</td><td>Full examination, two X-rays, written treatment plan</td><td>1</td><td>40 min</td><td>$85</td><td>Included</td><td>Free</td></tr>
+<tr><td>Routine check-up</td><td>Examination, gum check, mouth cancer screening</td><td>1</td><td>20 min</td><td>$58</td><td>Included</td><td>Free</td></tr>
+<tr><td>Hygienist visit</td><td>Scale and polish, advice on brushing and cleaning between teeth</td><td>1</td><td>30 min</td><td>$74</td><td>2 a year included</td><td>$45</td></tr>
+<tr class="sec"><td colspan="7">🛠 Repairs</td></tr>
+<tr><td>White filling</td><td>Tooth-coloured composite, one surface</td><td>1</td><td>30 min</td><td>$120</td><td>$96</td><td>$70</td></tr>
+<tr><td>Root canal, front tooth</td><td>Cleaning and sealing of the root, under local anaesthetic</td><td>2</td><td>60 min each</td><td>$410</td><td>$328</td><td>-</td></tr>
+<tr><td>Porcelain crown</td><td>Impressions, temporary crown, fitting of the final crown</td><td>2</td><td>45 min each</td><td>$690</td><td>$552</td><td>-</td></tr>
+<tr><td>Extraction</td><td>Simple removal under local anaesthetic, aftercare pack</td><td>1</td><td>30 min</td><td>$135</td><td>$108</td><td>$80</td></tr>
+<tr class="sec"><td colspan="7">✨ Cosmetic</td></tr>
+<tr><td>Home whitening</td><td>Custom trays and two weeks of gel</td><td>2</td><td>20 min each</td><td>$320</td><td>$288</td><td>-</td></tr>
+<tr><td>Clear aligners</td><td>Scan, plan, aligners and retainers</td><td>6 to 10</td><td>20 min each</td><td>from $2,400</td><td>from $2,160</td><td>-</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Fees from 1 September. The practice plan is $19 a month. We will always give you a written estimate before treatment.</p>
+<h2>🕒 Opening hours</h2>
+<div class="card">Mon to Thu: 7:30am to 6:30pm<br>Fri: 7:30am to 4:00pm<br>Sat: 9:00am to 1:00pm<br>Closed Sunday</div>
+<div class="card">In pain today? Call (555) 013-4471 before 10am and we will see you the same day.</div>
+<h2>📞 Book a check-up</h2>
+<form><input placeholder="Your name"><input placeholder="Phone"><br>
+<select><option>I am</option><option>A new patient</option><option>An existing patient</option></select><input type="date"><br>
+<select><option>Preferred time</option><option>Before 9am</option><option>Daytime</option><option>After 4pm</option></select><br>
+<textarea rows="3" placeholder="Anything we should know? Nervous patients are welcome."></textarea><br>
+<div class="b" onclick="send()">Request appointment</div></form>
+</body>
+</html>
