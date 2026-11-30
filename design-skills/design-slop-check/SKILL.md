@@ -5,7 +5,7 @@ description: Detect and fix the visual tropes that make UI look AI-generated or 
 
 # Design slop check
 
-Slop is anything that reads as default rather than chosen: a templated look, or a page too thin and vague to belong to anyone. Read the file and its CSS so you see real values, and look at a render if you can. Report every hit with confidence and severity; fix directly. Removing a trope is half the fix: put something chosen in its place.
+Slop is anything that reads as default rather than chosen: a templated look, or a page too thin and vague to belong to anyone. Read the file and its CSS so you see real values. Report every hit with confidence and severity; fix directly. Removing a trope is half the fix: put something chosen in its place.
 
 | # | Reach for | Detect and replace |
 |---|---|---|
@@ -25,4 +25,6 @@ Slop is anything that reads as default rather than chosen: a templated look, or 
 
 When fixing an existing page, rows 10 to 13 count as much as rows 1 to 9: a clean stylesheet around empty content is still an empty page. Keep the page's facts and intent, and write what is missing.
 
-Finish with: hits by rule, fixes made, content you wrote and defaults you picked (so the user can override), open questions.
+After fixing, render the page and look at it at desktop width and at 375px. Any headless browser will do, for example `chrome --headless --screenshot=d.png --window-size=1280,900 file:///path/page.html`. Headless Chrome will not go narrower than about 500px, so for the phone, screenshot a small wrapper file that holds `<iframe src="page.html" width="375" height="800">`. Open both images and read them. The render is part of the fix: a report that says a width was not checked describes an unfinished job.
+
+Finish with: what each of the two renders showed, hits by rule, fixes made, content you wrote and defaults you picked (so the user can override), open questions.
