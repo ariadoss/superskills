@@ -44,7 +44,7 @@ setup() {
 @test "exports every design-* skill the repo ships, and only those" {
   bash "$EXPORT" "$OUT" >/dev/null
   want="$(cd "$REPO_ROOT/design-skills" && ls -d design-*/ | tr -d / | grep -Ev '^design-(sprint|motion)$' | LC_ALL=C sort)"
-  got="$(cd "$OUT" && ls -d */ | tr -d / | LC_ALL=C sort)"
+  got="$(cd "$OUT" && ls -d */ | tr -d / | grep -v '^assets$' | LC_ALL=C sort)"
   [ "$want" = "$got" ] || { echo "want: $want"; echo "got: $got"; return 1; }
 }
 
@@ -53,6 +53,25 @@ setup() {
   for n in "${SKILLS[@]}"; do
     grep -q "/$n" "$OUT/README.md" || { echo "README does not mention /$n"; return 1; }
   done
+}
+
+@test "exports the README's images byte-identical, and every image the README shows" {
+  bash "$EXPORT" "$OUT" >/dev/null
+  for f in "$REPO_ROOT"/scripts/design-dist/assets/*; do
+    cmp "$f" "$OUT/assets/$(basename "$f")" || { echo "differs or missing: $(basename "$f")"; return 1; }
+  done
+  shown="$(grep -o 'assets/[A-Za-z0-9._-]*' "$OUT/README.md" | LC_ALL=C sort -u)"
+  [ -n "$shown" ] || { echo "README shows no image"; return 1; }
+  for rel in $shown; do
+    [ -f "$OUT/$rel" ] || { echo "README shows $rel, which is not exported"; return 1; }
+  done
+}
+
+@test "a stale image is removed on re-export" {
+  bash "$EXPORT" "$OUT" >/dev/null
+  echo stale > "$OUT/assets/old.png"
+  bash "$EXPORT" "$OUT" >/dev/null
+  [ ! -e "$OUT/assets/old.png" ]
 }
 
 @test "re-running is idempotent" {

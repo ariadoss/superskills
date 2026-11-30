@@ -23,6 +23,22 @@ Start with `/design-principles`. The others build on it.
 
 A typical new page: `/design-principles`, then `/design-direction`, build, then `/design-polish`.
 
+## Before and after
+
+The same brief, given to the same model twice. Three of the eleven tasks from the last test round.
+
+A tenants' rights law firm:
+
+![Law firm landing page built with no skill, beside the page built with these skills](assets/before-after-law-firm.png)
+
+A small-animal vet clinic with online booking:
+
+![Vet clinic page built with no skill, beside the page built with these skills](assets/before-after-vet-clinic.png)
+
+Registration for a children's summer camp:
+
+![Summer camp registration page built with no skill, beside the page built with these skills](assets/before-after-summer-camp.png)
+
 ## Install
 
 These skills install through [superskills](https://github.com/ariadoss/superskills), which keeps them up to date and brings the review skills they hand off to. In Claude Code:
@@ -44,7 +60,7 @@ Some steps hand off to `/design-review` (checks the running app in a browser) an
 
 Each skill change is measured on rendered pages: the same brief is built with no skill, with the earlier skills and with these, and the pages are screenshotted at desktop and phone width and compared blind by a person. The protocol and results, including what still fails, are in superskills under `evals/reports/`.
 
-Known gaps: agents often pick the same display font across unrelated briefs, and often skip the phone-width check unless reminded.
+Known gaps, as last measured on eleven fresh tasks: the phone-width check now happens (eleven of eleven runs rendered the page at 375px, up from none), and no page scrolled sideways on a phone. Font sameness is reduced, not gone: the most common headline font fell from six pages of eleven to four, and seven of the eleven headlines were still a heavy or condensed sans.
 
 ## Provenance
 

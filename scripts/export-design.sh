@@ -3,7 +3,8 @@
 # from this repo, which is the single source of truth for the ten design-*
 # skills. A pure copy, like the other exports: each design-skills/<name>/
 # lands as <name>/SKILL.md, byte-identical. The export owns those ten
-# directories plus README.md, LICENSE and .gitignore; everything else in a
+# directories plus README.md, LICENSE, .gitignore and assets/ (the images the
+# README shows, from scripts/design-dist/assets/); everything else in a
 # real checkout (.git included) is left alone.
 set -euo pipefail
 SRC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,7 +26,7 @@ export_refuse_source_overlap || exit 1
 
 # A symlinked destination would redirect the delete and the copy outside the
 # guarded OUT tree; refuse rather than follow.
-for dest in "${SKILLS[@]}" README.md LICENSE .gitignore; do
+for dest in "${SKILLS[@]}" README.md LICENSE .gitignore assets; do
   [ ! -L "$OUT/$dest" ] || { echo "refusing symlinked export destination: $OUT/$dest" >&2; exit 1; }
 done
 
@@ -34,6 +35,8 @@ for n in "${SKILLS[@]}"; do
   mkdir -p "$OUT/$n"
   cp "$SRC_ROOT/design-skills/$n/SKILL.md" "$OUT/$n/SKILL.md"
 done
+rm -rf "${OUT:?}/assets"
+cp -R "$DIST/assets" "$OUT/assets"
 cp "$DIST/README.md"  "$OUT/README.md"
 cp "$DIST/.gitignore" "$OUT/.gitignore"
 cp "$SRC_ROOT/LICENSE" "$OUT/LICENSE"

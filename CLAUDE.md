@@ -181,8 +181,8 @@ repo. After changing any of them, regenerate and publish the standalone tree:
 ```
 
 A pure copy: each skill lands as `<name>/SKILL.md`, byte-identical. The export
-owns those ten directories plus README.md (from `scripts/design-dist/`), LICENSE
-and .gitignore; `tests/export-design.bats` asserts byte-identity. Never edit
+owns those ten directories plus README.md and `assets/` (the README's images,
+both from `scripts/design-dist/`), LICENSE and .gitignore; `tests/export-design.bats` asserts byte-identity. Never edit
 the public repo directly. Measure a wording change on rendered pages first
 (`evals/design-pack/EVAL.md`).
 
