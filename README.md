@@ -1,8 +1,8 @@
-# Superskills `v2.52.0`
+# Superskills `v2.56.0`
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-45 in-repo skills + 54 gstack skills + 174 marketing skills + 36 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+49 in-repo skills + 54 gstack skills + 174 marketing skills + 37 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -25,7 +25,7 @@ Setup will:
 ### Packs: choose what gets installed
 
 Every skill belongs to exactly one pack. `./setup` installs the **coding pack
-by default** (43 skills: 36 in-repo + 7 via gstack when a clone exists). It includes the
+by default** (47 skills: 40 in-repo + 7 via gstack when a clone exists). It includes the
 spec → plan → TDD → QA → ship spine **plus the security, database, and
 web/QA skills**, because most builds are web apps and a default install with
 `/qa-full`'s domain checks disarmed would be a trap, not a smaller install.
@@ -36,11 +36,11 @@ pack is always on: no pack list excludes it.
 
 | Pack | Contents |
 |------|----------|
-| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the seven gstack skills the QA gate executes through (`/review`, `/qa`, `/cso`, `/design-review`, `/ship`, `/browse`, `/setup-browser-cookies`) |
-| `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer`, `/copyedit` |
+| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the seven gstack skills the QA gate executes through (`/review`, `/qa`, `/cso`, `/design-review`, `/ship`, `/browse`, `/setup-browser-cookies`) |
+| `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer` |
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
-| `design` | the 36 design skills (UX, typography, SwiftUI, Vercel) |
+| `design` | the 37 design skills (UX, typography, SwiftUI, Vercel) |
 | `marketing` | the 174 marketing skills (SEO, content, pages, ads) |
 | `media` | the video-editing subtree |
 | `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the seven coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/qa`, `/cso`, `/design-review`, `/ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
@@ -68,6 +68,25 @@ actually shrinks your context; switching back re-links on the next run.
 ./setup --packs all                # everything
 ```
 
+#### Install any pack
+
+Name the packs you want, separated by commas. The coding pack always comes along, and the choice is remembered for later upgrades.
+
+| You want | From a checkout | As a Claude Code plugin |
+|----------|-----------------|-------------------------|
+| Design | `./setup --packs design` | `/plugin install superskills-design@superskills` |
+| Marketing | `./setup --packs marketing` | `/plugin install superskills-marketing@superskills` |
+| Content | `./setup --packs content` | included in `superskills` |
+| Startup | `./setup --packs startup` | included in `superskills` |
+| Video editing | `./setup --packs media` | checkout only |
+| All of gstack | `./setup --packs gstack` | checkout only |
+| Several at once | `./setup --packs design,marketing,content` | install each plugin |
+| Everything | `./setup --packs all` | install all three plugins |
+
+To use the design or marketing skills without installing them, type `/superskills design` or `/superskills marketing` in a session. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill.
+
+The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
+
 **Project-level installs** (run from your project root):
 ```bash
 ~/.claude/skills/superskills/setup --cursor   # Cursor (.cursor/rules/)
@@ -81,7 +100,7 @@ gives you a native "updated" notification when a new version ships, no manual
 `git pull` needed.
 
 **Claude Code**: three plugins from one marketplace: `superskills` (the coding
-skills), `superskills-design` (the 36 design skills) and `superskills-marketing`
+skills), `superskills-design` (the 37 design skills) and `superskills-marketing`
 (the 174 marketing skills under their usual names, e.g.
 `/superskills-marketing:meta-description`):
 ```bash
@@ -115,7 +134,7 @@ The plugin `version` is driven by the repo's `VERSION` file via
 watch. The `./setup` install above remains the way to get a chosen pack
 selection across every supported tool.
 
-## Skills (45)
+## Skills (49)
 
 ### Dev Methodology (from [superpowers](https://github.com/obra/superpowers))
 | Command | Description |
@@ -136,6 +155,8 @@ selection across every supported tool.
 | `/deep-interview` | Clarify vague requirements one question at a time and save a spec for approval before planning |
 | `/write-plan` | Detailed implementation planning |
 | `/skillify` | Turn a hard-won procedure from a finished session into a reusable skill after a quality gate |
+| `/debrief` | Take the current session apart and route each lesson to a skill edit, rule, memory, script or hook, after checking whether a skill already covers it. Proposes only. |
+| `/prune-skills` | Find redundant or superseded skills using overlap, real usage counts and context cost. Proposes only; never deletes without a yes. |
 | `/plan-eng-review` | Engineering review of a plan: architecture, edge cases, failure modes, test plan. A local copy, because gstack 1.97 stopped registering it (`/autoplan` still loads its method) |
 | `/subagent-driven-development` | Execute a plan in-session via fresh subagent per task + review loop |
 | `/executing-plans` | Execute a plan in a separate session with review checkpoints |
@@ -152,6 +173,7 @@ selection across every supported tool.
 | Command | Description |
 |---------|-------------|
 | `/pentest` | Authorized security testing — in-harness pipeline by default (tiered hunt → adversarial verification → variant loop → patch oracle, on the session's model); with clearwing installed, its full pipeline can run agent-driven on the session via the bundled bridge (no provider spend — session tokens only) or its MCP network machinery; against a live authorized web app, vendored Shannon attacks it agent-driven on the session (Mode 5 — PoC-proven findings only); provider-driven runs bill its LLM provider, ask-first |
+| `/vet-skill` | Vets a third-party skill, plugin or MCP server before install: a read-only scanner plus a reviewer pass that ends in a block, caution or clean verdict with cited lines; not for your own diff (use `/defense` or `/code-review`) or a running app (use `/pentest`) |
 | `/fuzz` | Web fuzzing via [ffuf](https://github.com/ffuf/ffuf) |
 | `/defense` | Defense-in-depth: OWASP Top 10, secrets, auth, encryption |
 | `/iac-scan` | Infrastructure-as-Code security scan: Dockerfiles, Terraform, Kubernetes/Helm, CI/CD workflows |
@@ -172,7 +194,7 @@ selection across every supported tool.
 | `/kb-advisor` | Search and synthesize from your knowledge bases |
 | `/content-writer` | Content creation backed by knowledge base research |
 | `/humanize` | Clean text real users read, in any language or stack: READMEs and docs, blog posts, HTML and template engines, locale strings, UI copy, and the pages Go/Rust/PHP/Python/Node generators write. Code, comments, log text, prompts, and agent instructions are out of scope |
-| `/copyedit` | Mechanical copyedit of markdown prose: doubled words, a/an for known-safe words, space before punctuation, never-valid forms like "could of", and a dash pass. Writes a corrected copy plus a ledger, then the model confirms or reverts each fix (three review rounds at most). Voice, structure and other editorial judgment are out of scope |
+| `/copyedit` | Mechanical copyedit of markdown prose: doubled words, a/an for known-safe words, space before punctuation, never-valid forms like "could of", and a dash pass. Writes a corrected copy plus a ledger; the model then confirms or reverts each fix. Voice and structure are out of scope |
 | `/handoff` | Write a per-session handoff-<session-id>.md for the session that resumes this work: in-progress state, exact next steps, this session's reference. Manual or auto-triggered at 90% of the context window, 90% of the 5-hour usage window, or 95% of the weekly window |
 
 ### Testing
@@ -193,6 +215,7 @@ selection across every supported tool.
 |---------|-------------|
 | `/superskills-doctor` | Read-only health check of the install: linked skills, versions vs manifests, gstack, optional tools |
 | `/superskills-upgrade` | Pull the latest superskills, re-run setup, show the version change |
+| `/superskills` | Load a pack index (`design`, `marketing`) or one skill's full text into context on demand; read-only |
 
 ## Knowledge Bases
 
@@ -421,14 +444,14 @@ From [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills), 
 | **Platforms** | `/linkedin-posts`, `/twitter-x-posts`, `/reddit-posts`, `/tiktok-captions`, `/youtube-seo` |
 | **Analytics** | `/google-search-console`, `/seo-monitoring`, `/traffic-analysis`, `/analytics-tracking` |
 
-## Design Skills (36)
+## Design Skills (37)
 
 
 | Category | Skills |
 |----------|--------|
 | **UX Frameworks** | `/ux-heuristics`, `/hooked-ux`, `/design-sprint` |
-| **Visual Design** | `/high-end-visual-design`, `/minimalist-ui`, `/design-taste-frontend`, `/redesign-existing-projects`, `/ui-refactor`, `/interface-design` |
-| **Design Process** | `/design-audit`, `/design-drift`, `/ux-designer`, `/emil-design-eng` |
+| **Design Build** | `/design-principles`, `/design-brief`, `/design-direction`, `/design-variations`, `/design-prototype`, `/design-system-extract` |
+| **Design Review** | `/design-slop-check`, `/design-hierarchy`, `/design-states`, `/design-polish`, `/emil-design-eng` |
 | **Typography** | `/typography` |
 | **React / Next.js** | `/vercel-react-best-practices`, `/vercel-react-view-transitions`, `/vercel-composition-patterns`, `/vercel-react-native-skills` |
 | **Vercel** | `/deploy-to-vercel`, `/vercel-cli-with-tokens`, `/web-design-guidelines` |
@@ -443,7 +466,9 @@ From [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills), 
 Written by [Danilo Stern-Sapad](https://danilosapad.com):
 - [`/dbmap`](https://github.com/ariadoss/dbmap) and its auto-off toggle (also a standalone repo; `/dbmap-auto-on` was folded into `/dbmap`'s final step in 2.49.0). `/repomap` was removed in 2.39.0: five eval-gated experiments (2026-10) measured no agent-context utility for static repo maps against tool-using agents; the tool itself lives on in the standalone repo.
 - [`/humanize`](https://github.com/ariadoss/humanize) (also a standalone repo)
-- `/qa-full`, `/daily-qa`, `/clean-code`, `/test-coverage`, `/a11y`, `/iac-scan`, `/db-optimize`, `/perf-profile`, `/cache-strategy`, `/superskills-doctor`, `/superskills-upgrade`
+- [`/eval`](https://github.com/ariadoss/eval) (also a standalone repo)
+- the ten [`design-*` skills](https://github.com/ariadoss/design-skills) (also a standalone repo): `/design-principles`, `/design-brief`, `/design-direction`, `/design-variations`, `/design-prototype`, `/design-system-extract`, `/design-slop-check`, `/design-hierarchy`, `/design-states`, `/design-polish`
+- `/qa-full`, `/daily-qa`, `/clean-code`, `/test-coverage`, `/a11y`, `/iac-scan`, `/db-optimize`, `/perf-profile`, `/cache-strategy`, `/basic-review`, `/handoff`, `/quota-resilience`, `/debrief`, `/prune-skills`, `/vet-skill`, `/pentest`, `/defense`, `/fuzz`, `/playwright`, `/kb-advisor`, `/content-writer`, `/superskills`, `/superskills-doctor`, `/superskills-upgrade`
 - the statusline (`scripts/statusline.sh`)
 
 Skills curated from:
@@ -459,10 +484,7 @@ Skills curated from:
 - [emilkowalski/skill](https://github.com/emilkowalski/skill): design engineering philosophy
 - [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills): React, Next.js, Vercel deployment
 - [rshankras/claude-code-apple-skills](https://github.com/rshankras/claude-code-apple-skills): Swift/iOS/SwiftUI
-- [bencium/bencium-marketplace](https://github.com/bencium/bencium-marketplace): design audit, typography, architecture
-- [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill): premium UI design systems
-- [LovroPodobnik/refactoring-ui-skill](https://github.com/LovroPodobnik/refactoring-ui-skill): UI refactoring
-- [Dammyjay93/interface-design](https://github.com/Dammyjay93/interface-design): interface design craft
+- [bencium/bencium-marketplace](https://github.com/bencium/bencium-marketplace): typography, architecture
 - [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots): app store screenshot generator
 - [browser-use/video-use](https://github.com/browser-use/video-use): conversation-driven video editor (cut, grade, subtitle, animate)
 
