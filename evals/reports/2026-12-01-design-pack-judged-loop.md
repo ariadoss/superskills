@@ -94,6 +94,57 @@ Other arms, for context only: `imp` overflow 2 (B40 at 376px, F17 at 1010px), fi
 
 Where `imp` won or tied: the migration CLI (a field-guide plate with the kestrel, carried down the page) and one judge's pick on the oyster farm (a shellfish harvest tag with tear-off tour stubs). Both are the same pattern as before: one loud object from the subject's own world, carried the length of the page.
 
+### Owner's blind pick on `C2`
+
+The owner picked blind from lettered screenshots. Best page: `new` 4 (B44, B47, F16, F18), `imp` 2 (B40, B41), tie or no single pick 5. Worst page: `none` on 8. The owner's picks agree with the judges in direction: `new` ahead of `imp`, `none` at the bottom.
+
+## Tuning loop 3 (the `C2` tasks, `new` rebuilt on `newI`)
+
+Run 2026-11-30, under the PREREG's Loop 3 section. Only `new` was rebuilt; `imp` and `none` are the `C2` pages with the same letters. Judge seeds 707 and 808.
+
+What `newI` adds to `newH`: the phone check prints a HIDDEN line when more than 15% of the page's text is invisible at load, and design-slop-check and design-direction step 8 name it.
+
+- Gates on `new`: overflow 0, hidden 0, edge 0, headline 0, figure 0, font-same PASS. The phone check reported 0 problems on all eleven.
+- Judges, both agreeing: `new` 10 (B40, B42 to B47, F16, F17, F18), `imp` 1 (B41), no splits. Margin 9 against a bar of 3: **loop 3 passes every gate and the margin.** B46, the hidden-content failure in `C2`, now shows every section and both judges picked it.
+- The seed-808 verdicts on F16, F17 and F18 came from GLM-5.4 judges, run while the work was in ZCode (see the PREREG amendments). The other 19 are Sonnet. Taking those three out leaves `new` 7, `imp` 1, margin 6, still past the bar.
+
+## Confirmation `C3` (eleven fresh tasks on `newI`, B48 to B55, F19 to F21)
+
+All 33 pages built fresh on Sonnet; 22 Sonnet judges, letters shuffled with seeds 303 and 404. The GLM-5.4 pages built in ZCode were set aside unjudged, as the 12:30 amendment says.
+
+| Task | Judge 303 | Judge 404 | Counts |
+|---|---|---|---|
+| B48 roller disco | `new` | `new` | `new` |
+| B49 image resizing library | `imp` | `imp` | `imp` |
+| B50 debt advice charity | `new` | `new` | `new` |
+| B51 circus classes | `new` | `new` | `new` |
+| B52 lighthouse B&B | `new` | `new` | `new` |
+| B53 houseplant subscription | `new` | `new` | `new` |
+| B54 wills solicitor | `new` | `new` | `new` |
+| B55 board game café | `new` | `new` | `new` |
+| F19 library hours | `new` | `new` | `new` |
+| F20 expense approvals | `new` | `new` | `new` |
+| F21 farm veg box | `imp` | `imp` | `imp` |
+
+`new` 9, `imp` 2, no splits. Margin 7 against a bar of 3. 21 of 22 judges called their pick clear (one judge on B50 called it close). `none` was named worst on 18 of 22, `imp` on 4, `new` on none.
+
+Gates on `new`, all PASS: overflow 0, hidden 0, edge 0, headline 0, figure 1 (B55, a `$6` price at 48px over a 44px phone headline; limit 2), font-same PASS (Schibsted Grotesk and Literata on two pages each, seven other faces on one each). The phone check reported 0 problems on all eleven.
+
+**Result: loop 3 and `C3` both pass every gate and the margin. Under the protocol's own definition, `new` consistently beats `imp`.**
+
+Other arms, for context only: `imp` overflow 3 (B49 at 677px, B53 at 395px, B55 at 376px), headline 2 (B53, B54), figure 3, edge fail on B53, and the phone check found problems on five pages. `none` overflow 1 (B49 at 535px), headline 1 (F20), figure 2, Fraunces on six pages, edge fail on B49.
+
+Where `imp` still won: the image resizing library (a nautical chart cut into A-series paper sheets, with a sheet picker that rewrites the code sample) and the farm veg box (a sketch map of where the food grows, carried into the table's grower markers). It is the same pattern as every earlier round: one loud object from the subject's own world, carried down the whole page. On the tasks `new` won, the judges named that same quality on our pages: a will on paper with numbered clauses and a wax seal, a lighthouse cross-section for the rooms, a big-top running order, roots growing into soil-horizon sections.
+
+### Owner's unblinded read of `C3` and loop 3
+
+The owner reviewed every task with the arms named (`new` left, `imp` right). This is not a blind pick; it is recorded as the owner's read, and where it differs from the judges it counts over them.
+
+- `C3`: `new` 7 (B51, B52, B53, B54, B55, F19, F20), `imp` 1 (B50), toss-up 1 (B48). On B49 the owner gave no pick. On F21 the owner sided with `new` against both judges: `imp`'s map idea "doesn't make sense for a veg box" and its colours do not fit, though it "looks more designed".
+- Loop 3: `new` 9 (B41, B42, B43, B44, B45, B46, B47, F16, F18), `imp` 1 (F17). On B41 the owner sided with `new` against both judges (bolder colour, looks more like what it is), while praising `imp`'s idea of labelling a drawn kestrel's field marks with the tool's four commands. B40 was not called outright; `imp` was "more unique and brandable" with type and ideas that do not fit the brand.
+- The pattern the owner named five times (B40, B43, B46, B53, F21): `imp` looks more designed, `new` wins because its colours and idea fit the subject. Fit beats finish.
+- One fault the owner named on `new`: on B48, B50 and B52 `imp`'s main button is bigger. On B52 `new` still won the call to action because its button is red and more noticeable.
+
 ## What the wording changed (newF to newG)
 
 - design-direction step 3: after picking the idea, write one line per section saying what that section becomes in the idea's world, so the idea runs the length of the page instead of stopping at the hero.
@@ -122,6 +173,9 @@ The phone wording is there and was not followed on B35, and on fix tasks it does
 - `imp` ran outside its intended flow: no one answered its setup questions, and its runs skipped the decision page, finish reviewer and DESIGN.md.
 - Fifteen `C1` builders were cut off by the Claude Code usage limit at 15:19 and resumed with "continue" after the reset: 5 `new`, 10 `imp`. Every page counted came from a builder that handed back "done".
 - A parallel run of the same set on GLM-5.4 (`CZ`, started from ZCode) is not reported here; it had not finished when this was written.
+- Loop 3 and `C3` were interrupted by the usage limit and moved to ZCode and back (PREREG amendments of 05:45 and 12:30). The only GLM-5.4 output counted anywhere is three seed-808 verdicts in loop 3; no GLM page was judged.
+- In `C3`, several `imp` builders skipped impeccable's decision page and finish reviewer, and B51's finish reviewer did not run because the subagent cap was full. `imp` B54's form posts to an unwired `/book-call`.
+- The judge is a stand-in for the owner. The owner's read of `C3` was taken with the arms named, not blind.
 - In `C2`, `imp` builders on B40, B44 and B46 ran their finish review inline instead of through a separate reviewer, B45 used a general-purpose reviewer, and B47's last fix was not re-reviewed.
 - In `C2`, the judges named a cut-off navigation row on the F17 page they picked. The script measured no overflow on any `new` page; a row that scrolls sideways looks cut off in a still screenshot. Not checked by hand.
 - Pages, screenshots, keys and verdicts are kept outside the repo (`~/Sites/.superskills-eval-reports-keep/judged-loop/`).

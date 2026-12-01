@@ -196,3 +196,16 @@ Rules for finishing, fixed now:
 - **Set-aside pages** (Sonnet `new` B51, `imp` B51) are kept outside the repo for reference only; nothing from them is measured or judged.
 - Builders and judges are fresh subagents. At most ten at once. A build the plan's usage limit cuts off is resumed once with a bare "continue"; if it cannot continue, its page is cleared and it is rebuilt from scratch. A page counts only when its builder hands back "done".
 - Gates, margin, judge seeds, briefs and the rubric are unchanged. "Consistently" is reported across the two builder-and-judge pairs as it falls. No further wording after this loop either way.
+
+## The run returns to Claude Code (written 2026-11-30 12:30 EST, before any C3 verdict exists and before any page below is built)
+
+The owner handed the run back to Claude Code at 12:25 ET. The ZCode amendment above rested on a miscount: F19, F20 and F21 were never built on any arm (all nine files are byte-identical to `fixture19-21.html`). In seven hours the GLM-5.4 subagents finished `new`, `none` and `imp` B51 and `new` and `none` B52, and no C3 verdict was written. Nobody has looked at those GLM pages.
+
+Rules for finishing, fixed now:
+
+- **C3 goes back to one builder model and one judge model, Sonnet, as written for C3 above.** The GLM-5.4 C3 pages (B51 on three arms, B52 on two) are set aside unjudged and kept outside the repo for reference only; nothing from them is measured or judged.
+- **B51** uses the Sonnet `new` and `imp` pages the ZCode amendment set aside (both builders had handed back "done"); `none` B51 is built now on Sonnet.
+- **B52 to B55 and F19 to F21** are built now on Sonnet on all three arms, from the prompts already on disk (`C3/<arm>/<task>.prompt`), pasted exactly.
+- **All 22 C3 verdicts are Sonnet**, seeds 303 and 404, as in C1 and C2. Sonnet is the judge calibrated at 11 of 13 on the owner's sole picks.
+- L3 stands as decided: its seed-808 F16, F17 and F18 verdicts are GLM-5.4, and the report says so.
+- Everything else (gates, margin, briefs, rubric, ten subagents at once, the "continue once" resume rule, a page counts only when its builder hands back "done") is unchanged.

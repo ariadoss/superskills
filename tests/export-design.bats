@@ -35,6 +35,14 @@ setup() {
   cmp "$OUT/LICENSE" "$REPO_ROOT/LICENSE"
 }
 
+@test "every file a skill folder holds is exported byte-identical (design-slop-check ships phone-check.html)" {
+  bash "$EXPORT" "$OUT" >/dev/null
+  [ -f "$REPO_ROOT/design-skills/design-slop-check/phone-check.html" ]
+  for n in "${SKILLS[@]}"; do
+    diff -r "$REPO_ROOT/design-skills/$n" "$OUT/$n" || { echo "differs: $n"; return 1; }
+  done
+}
+
 @test "the script verifies byte-identity itself and says so" {
   run bash "$EXPORT" "$OUT"
   [ "$status" -eq 0 ]

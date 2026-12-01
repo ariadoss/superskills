@@ -2,7 +2,8 @@
 # export-design.sh [OUTDIR]: assemble the standalone `design-skills` repo tree
 # from this repo, which is the single source of truth for the ten design-*
 # skills. A pure copy, like the other exports: each design-skills/<name>/
-# lands as <name>/SKILL.md, byte-identical. The export owns those ten
+# lands as <name>/ (SKILL.md plus any helper file, such as
+# design-slop-check/phone-check.html), byte-identical. The export owns those ten
 # directories plus README.md, LICENSE, .gitignore and assets/ (the images the
 # README shows, from scripts/design-dist/assets/); everything else in a
 # real checkout (.git included) is left alone.
@@ -33,7 +34,7 @@ done
 for n in "${SKILLS[@]}"; do
   rm -rf "${OUT:?}/$n"
   mkdir -p "$OUT/$n"
-  cp "$SRC_ROOT/design-skills/$n/SKILL.md" "$OUT/$n/SKILL.md"
+  cp -R "$SRC_ROOT/design-skills/$n/." "$OUT/$n/"
 done
 rm -rf "${OUT:?}/assets"
 cp -R "$DIST/assets" "$OUT/assets"
@@ -42,8 +43,8 @@ cp "$DIST/.gitignore" "$OUT/.gitignore"
 cp "$SRC_ROOT/LICENSE" "$OUT/LICENSE"
 
 for n in "${SKILLS[@]}"; do
-  cmp -s "$OUT/$n/SKILL.md" "$SRC_ROOT/design-skills/$n/SKILL.md" \
-    || { echo "export FAILED: $n/SKILL.md differs from its source" >&2; exit 1; }
+  diff -rq "$SRC_ROOT/design-skills/$n" "$OUT/$n" >/dev/null \
+    || { echo "export FAILED: $n/ differs from its source" >&2; exit 1; }
 done
 
 printf 'exported to %s (%s skills, byte-identical to design-skills/)\n' "$OUT" "${#SKILLS[@]}"
