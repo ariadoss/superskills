@@ -568,3 +568,22 @@ mention_path() {
   run qfl_report_path "$PROJ" "$T"
   [ "$(basename "$output")" = newer.md ] || { echo "got: $output"; return 1; }
 }
+
+@test "report_path: a longer sibling path does not count as naming the worktree" {
+  # /x/proj-wt-other names neither /x/proj-wt nor its reports.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  mention_path "$WT-other"
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ -z "$output" ] || { echo "prefix match adopted: $output"; return 1; }
+}
+
+@test "report_path: a worktree seen only in tool output (git worktree list) does not count" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  printf '{"type":"user","message":{"content":[{"type":"tool_result","content":"worktree %s"}]}}\n' "$WT" >> "$T"
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ -z "$output" ] || { echo "tool output counted: $output"; return 1; }
+}

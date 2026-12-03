@@ -234,16 +234,24 @@ qfl_worktree_report() {
   return 0
 }
 
-# _qfl_mentions_path <path> <transcript...> — whether any transcript names the
-# path: as git prints it, without macOS's /private prefix, or with ~ for $HOME.
+# _qfl_mentions_path <path> <transcript...> — whether the session's own tool
+# calls name the path: as git prints it, without macOS's /private prefix, or
+# with ~ for $HOME. Tool output is not searched (a `git worktree list` result
+# names every worktree), and the path must end at a boundary, so /repo is not
+# named by /repo-feature.
 _qfl_mentions_path() {
-  local p="$1" q forms=() args=()
+  local p="$1" q b forms=() args=()
   shift
+  [ $# -gt 0 ] || return 1
   forms=("$p")
   case "$p" in /private/*) forms+=("${p#/private}") ;; esac
   for q in "${forms[@]}"; do
     case "$q" in "$HOME"/*) forms+=("~${q#"$HOME"}") ;; esac
   done
-  for q in "${forms[@]}"; do args+=(-e "$q"); done
-  grep -qsF "${args[@]}" -- "$@"
+  # Each input is one compact JSON line, so the path always ends before some
+  # character: a separator, a quote, or the backslash of an escape.
+  for q in "${forms[@]}"; do
+    for b in / '"' ' ' "'" ';' '&' '|' ')' "\\"; do args+=(-e "$q$b"); done
+  done
+  _qfl_tool_uses "$@" | jq -c '.input' 2>/dev/null | grep -qF "${args[@]}"
 }
