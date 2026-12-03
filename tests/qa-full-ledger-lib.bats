@@ -481,3 +481,40 @@ R
   [[ "$output" != *$'\033'* ]] || { echo "escape interpreted"; return 1; }
   [[ "$output" == *'x\033[2J.md'* ]] || { echo "$output"; return 1; }
 }
+
+# make_worktree_pair — a git repo at $PROJ with a linked worktree at $WT, so a
+# session started in $PROJ can run /qa-full in $WT (a sibling working copy).
+make_worktree_pair() {
+  WT="$BATS_TEST_TMPDIR/proj-wt"
+  git -C "$PROJ" init -q
+  git -C "$PROJ" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  git -C "$PROJ" worktree add -q -b wt "$WT"
+  mkdir -p "$WT/qa-full-reports"
+}
+
+@test "report_path: finds a heredoc report in another worktree of the cwd's repo" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  : > "$WT/qa-full-reports/main-2026-12-03.md"
+  run qfl_report_path "$PROJ" "$T"
+  # git prints the resolved path (macOS: /private/var for /var), so compare real paths.
+  [ "$(cd "$(dirname "$output")" && pwd -P)" = "$(cd "$WT/qa-full-reports" && pwd -P)" ] \
+    && [ "$(basename "$output")" = main-2026-12-03.md ] || { echo "got: $output"; return 1; }
+}
+
+@test "report_path: a stale report in another worktree is not used" {
+  make_worktree_pair
+  : > "$WT/qa-full-reports/old.md"; touch -t 202609190000 "$WT/qa-full-reports/old.md"
+  stamped_call "2026-09-25T18:23:04.353Z" qa-full
+  run qfl_report_path "$PROJ" "$T"
+  [ -z "$output" ] || { echo "stale report accepted: $output"; return 1; }
+}
+
+@test "report_path: the cwd's own fresh report wins over another worktree's" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  : > "$WT/qa-full-reports/wt.md"
+  : > "$PROJ/qa-full-reports/own.md"; touch -t 202101010000 "$PROJ/qa-full-reports/own.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$output" = "$PROJ/qa-full-reports/own.md" ] || { echo "got: $output"; return 1; }
+}

@@ -196,10 +196,33 @@ qfl_written_report() {
 # was sent back to justify a days-old ledger it never wrote. A report is now
 # rejected only when the transcript's own timestamps prove it predates the
 # session; a transcript without timestamps keeps the old behaviour.
+#
+# When the cwd has no fresh report, the repo's other git worktrees are tried and
+# the newest fresh report among them wins: a session started in the main
+# checkout often runs /qa-full in a sibling worktree to keep the owner's local
+# changes untouched, and a heredoc report there is otherwise never seen.
 qfl_report_path() {
   local cwd="$1"; shift
-  local written
+  local written start found
   written="$(qfl_written_report "$@")"
   if [ -n "$written" ]; then printf '%s\n' "$written"; return 0; fi
-  qfl_latest_report "$cwd" "$(qfl_session_start "$@")"
+  start="$(qfl_session_start "$@")"
+  found="$(qfl_latest_report "$cwd" "$start")"
+  if [ -n "$found" ]; then printf '%s\n' "$found"; return 0; fi
+  qfl_worktree_report "$cwd" "$start"
+}
+
+# qfl_worktree_report <cwd> [min-epoch] — the newest fresh report across the
+# other git worktrees of the cwd's repo, or nothing (also when cwd is no repo).
+qfl_worktree_report() {
+  local cwd="$1" min="${2:-}" wt f m best="" best_m=-1
+  while IFS= read -r wt; do
+    [ -n "$wt" ] || continue
+    f="$(qfl_latest_report "$wt" "$min")"
+    [ -n "$f" ] || continue
+    m="$(_qfl_mtime "$f")" || continue
+    [ "$m" -gt "$best_m" ] && { best="$f"; best_m="$m"; }
+  done < <(git -C "$cwd" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+  [ -n "$best" ] && printf '%s\n' "$best"
+  return 0
 }
