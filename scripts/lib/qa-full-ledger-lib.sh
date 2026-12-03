@@ -200,7 +200,10 @@ qfl_written_report() {
 # When the cwd has no fresh report, the repo's other git worktrees are tried and
 # the newest fresh report among them wins: a session started in the main
 # checkout often runs /qa-full in a sibling worktree to keep the owner's local
-# changes untouched, and a heredoc report there is otherwise never seen.
+# changes untouched, and a heredoc report there is otherwise never seen. Only
+# worktrees the transcript names count, so a parallel session's report in its
+# own worktree is never checked against this session; and with no session
+# start time there is no freshness floor, so the worktree search is skipped.
 qfl_report_path() {
   local cwd="$1"; shift
   local written start found
@@ -209,15 +212,19 @@ qfl_report_path() {
   start="$(qfl_session_start "$@")"
   found="$(qfl_latest_report "$cwd" "$start")"
   if [ -n "$found" ]; then printf '%s\n' "$found"; return 0; fi
-  qfl_worktree_report "$cwd" "$start"
+  [ -n "$start" ] || return 0
+  qfl_worktree_report "$cwd" "$start" "$@"
 }
 
-# qfl_worktree_report <cwd> [min-epoch] — the newest fresh report across the
-# other git worktrees of the cwd's repo, or nothing (also when cwd is no repo).
+# qfl_worktree_report <cwd> <min-epoch> <transcript...> — the newest fresh
+# report across the git worktrees of the cwd's repo that the transcripts name,
+# or nothing (also when cwd is no repo).
 qfl_worktree_report() {
-  local cwd="$1" min="${2:-}" wt f m best="" best_m=-1
+  local cwd="$1" min="$2" wt f m best="" best_m=-1
+  shift 2
   while IFS= read -r wt; do
     [ -n "$wt" ] || continue
+    _qfl_mentions_path "$wt" "$@" || continue
     f="$(qfl_latest_report "$wt" "$min")"
     [ -n "$f" ] || continue
     m="$(_qfl_mtime "$f")" || continue
@@ -225,4 +232,18 @@ qfl_worktree_report() {
   done < <(git -C "$cwd" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
   [ -n "$best" ] && printf '%s\n' "$best"
   return 0
+}
+
+# _qfl_mentions_path <path> <transcript...> — whether any transcript names the
+# path: as git prints it, without macOS's /private prefix, or with ~ for $HOME.
+_qfl_mentions_path() {
+  local p="$1" q forms=() args=()
+  shift
+  forms=("$p")
+  case "$p" in /private/*) forms+=("${p#/private}") ;; esac
+  for q in "${forms[@]}"; do
+    case "$q" in "$HOME"/*) forms+=("~${q#"$HOME"}") ;; esac
+  done
+  for q in "${forms[@]}"; do args+=(-e "$q"); done
+  grep -qsF "${args[@]}" -- "$@"
 }

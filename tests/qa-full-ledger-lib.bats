@@ -492,9 +492,16 @@ make_worktree_pair() {
   mkdir -p "$WT/qa-full-reports"
 }
 
+# mention_path <path> — a Bash call in the transcript that names <path>, the way
+# a session that works in a worktree does.
+mention_path() {
+  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cd %s && ls"}}]}}\n' "$1" >> "$T"
+}
+
 @test "report_path: finds a heredoc report in another worktree of the cwd's repo" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  mention_path "$WT"
   : > "$WT/qa-full-reports/main-2026-12-03.md"
   run qfl_report_path "$PROJ" "$T"
   # git prints the resolved path (macOS: /private/var for /var), so compare real paths.
@@ -517,4 +524,47 @@ make_worktree_pair() {
   : > "$PROJ/qa-full-reports/own.md"; touch -t 202101010000 "$PROJ/qa-full-reports/own.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$output" = "$PROJ/qa-full-reports/own.md" ] || { echo "got: $output"; return 1; }
+}
+
+@test "report_path: another worktree's report is ignored when this session never touched that worktree" {
+  # A parallel session's report in a sibling worktree is not this session's report.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  : > "$WT/qa-full-reports/other-session.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { echo "foreign report adopted: $output"; return 1; }
+}
+
+@test "report_path: a worktree named with ~ in the transcript counts as touched" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  : > "$WT/qa-full-reports/r.md"
+  HOME="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
+  # shellcheck disable=SC2088 # the literal ~ is the point: sessions write paths that way
+  mention_path "~/proj-wt"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = r.md ] || { echo "got: $output"; return 1; }
+}
+
+@test "report_path: without a session start time, other worktrees are not searched" {
+  make_worktree_pair
+  skill_call "qa-full"
+  mention_path "$WT"
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { echo "got: $output"; return 1; }
+}
+
+@test "report_path: the newest touched worktree report wins across several worktrees" {
+  make_worktree_pair
+  WT2="$BATS_TEST_TMPDIR/proj-wt2"
+  git -C "$PROJ" worktree add -q -b wt2 "$WT2"; mkdir -p "$WT2/qa-full-reports"
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  mention_path "$WT"; mention_path "$WT2"
+  : > "$WT/qa-full-reports/older.md"; touch -t 202101010000 "$WT/qa-full-reports/older.md"
+  : > "$WT2/qa-full-reports/newer.md"; touch -t 202201010000 "$WT2/qa-full-reports/newer.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = newer.md ] || { echo "got: $output"; return 1; }
 }
