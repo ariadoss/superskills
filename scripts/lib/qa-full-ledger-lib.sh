@@ -197,13 +197,9 @@ qfl_written_report() {
 # rejected only when the transcript's own timestamps prove it predates the
 # session; a transcript without timestamps keeps the old behaviour.
 #
-# When the cwd has no fresh report, the repo's other git worktrees are tried and
-# the newest fresh report among them wins: a session started in the main
-# checkout often runs /qa-full in a sibling worktree to keep the owner's local
-# changes untouched, and a heredoc report there is otherwise never seen. Only
-# worktrees the transcript names count, so a parallel session's report in its
-# own worktree is never checked against this session; and with no session
-# start time there is no freshness floor, so the worktree search is skipped.
+# When the cwd has no fresh report, the repo's worktrees are tried next (see
+# qfl_worktree_report); with no session start time there is no freshness
+# floor, so that search is skipped.
 qfl_report_path() {
   local cwd="$1"; shift
   local written start found
@@ -218,7 +214,11 @@ qfl_report_path() {
 
 # qfl_worktree_report <cwd> <min-epoch> <transcript...> — the newest fresh
 # report across the git worktrees of the cwd's repo that the transcripts name,
-# or nothing (also when cwd is no repo).
+# or nothing. A session started in the main checkout often runs /qa-full in a
+# sibling worktree to keep the owner's local changes untouched, and a heredoc
+# report there is otherwise never seen. Only worktrees the session's own tool
+# calls name count, so a parallel session's report in its own worktree is never
+# checked against this session.
 qfl_worktree_report() {
   local cwd="$1" min="$2" wt f m best="" best_m=-1
   shift 2
@@ -245,6 +245,8 @@ _qfl_mentions_path() {
   [ $# -gt 0 ] || return 1
   forms=("$p")
   case "$p" in /private/*) forms+=("${p#/private}") ;; esac
+  # The list expands once before the loop, so the ~ forms added here are not
+  # revisited.
   for q in "${forms[@]}"; do
     case "$q" in "$HOME"/*) forms+=("~${q#"$HOME"}") ;; esac
   done
