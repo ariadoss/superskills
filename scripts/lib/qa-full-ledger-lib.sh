@@ -253,5 +253,7 @@ _qfl_mentions_path() {
   for q in "${forms[@]}"; do
     for b in / '"' ' ' "'" ';' '&' '|' ')' "\\"; do args+=(-e "$q$b"); done
   done
-  _qfl_tool_uses "$@" | jq -c '.input' 2>/dev/null | grep -qF "${args[@]}"
+  # Not grep -q: it exits at the first match, and under a caller's pipefail the
+  # writer's SIGPIPE would turn that match into a miss on any large transcript.
+  _qfl_tool_uses "$@" | jq -c '.input' 2>/dev/null | grep -F "${args[@]}" >/dev/null
 }

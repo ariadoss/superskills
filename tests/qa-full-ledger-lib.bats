@@ -587,3 +587,16 @@ mention_path() {
   run qfl_report_path "$PROJ" "$T"
   [ -z "$output" ] || { echo "tool output counted: $output"; return 1; }
 }
+
+@test "report_path: a worktree named early in a large transcript is found under pipefail" {
+  # grep -q stops reading at the first match; under the hook's pipefail the
+  # upstream writer's SIGPIPE used to turn that match into a miss.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  mention_path "$WT"
+  for i in $(seq 1 3000); do mention_path "/elsewhere/padding-$i"; done
+  : > "$WT/qa-full-reports/r.md"
+  run bash -c 'set -uo pipefail; source "$1"; qfl_report_path "$2" "$3"' _ \
+    "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh" "$PROJ" "$T"
+  [ "$(basename "$output")" = r.md ] || { echo "got: [$output] status $status"; return 1; }
+}
