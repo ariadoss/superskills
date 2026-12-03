@@ -513,6 +513,7 @@ mention_path() {
   make_worktree_pair
   : > "$WT/qa-full-reports/old.md"; touch -t 202609190000 "$WT/qa-full-reports/old.md"
   stamped_call "2026-09-25T18:23:04.353Z" qa-full
+  mention_path "$WT"
   run qfl_report_path "$PROJ" "$T"
   [ -z "$output" ] || { echo "stale report accepted: $output"; return 1; }
 }
@@ -520,6 +521,7 @@ mention_path() {
 @test "report_path: the cwd's own fresh report wins over another worktree's" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  mention_path "$WT"
   : > "$WT/qa-full-reports/wt.md"
   : > "$PROJ/qa-full-reports/own.md"; touch -t 202101010000 "$PROJ/qa-full-reports/own.md"
   run qfl_report_path "$PROJ" "$T"
@@ -563,8 +565,8 @@ mention_path() {
   git -C "$PROJ" worktree add -q -b wt2 "$WT2"; mkdir -p "$WT2/qa-full-reports"
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
   mention_path "$WT"; mention_path "$WT2"
-  : > "$WT/qa-full-reports/older.md"; touch -t 202101010000 "$WT/qa-full-reports/older.md"
-  : > "$WT2/qa-full-reports/newer.md"; touch -t 202201010000 "$WT2/qa-full-reports/newer.md"
+  : > "$WT/qa-full-reports/newer.md"; touch -t 202201010000 "$WT/qa-full-reports/newer.md"
+  : > "$WT2/qa-full-reports/older.md"; touch -t 202101010000 "$WT2/qa-full-reports/older.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$(basename "$output")" = newer.md ] || { echo "got: $output"; return 1; }
 }
@@ -599,4 +601,25 @@ mention_path() {
   run bash -c 'set -uo pipefail; source "$1"; qfl_report_path "$2" "$3"' _ \
     "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh" "$PROJ" "$T"
   [ "$(basename "$output")" = r.md ] || { echo "got: [$output] status $status"; return 1; }
+}
+
+@test "report_path: a worktree path at the end of a command string counts as named" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls %s"}}]}}\n' "$WT" >> "$T"
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = r.md ] || { echo "got: $output"; return 1; }
+}
+
+@test "report_path: a cwd outside any git repo finds nothing and succeeds" {
+  NOREPO="$BATS_TEST_TMPDIR/norepo"; mkdir -p "$NOREPO"
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  run qfl_report_path "$NOREPO" "$T"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status got: $output"; return 1; }
+}
+
+@test "mentions_path: no transcripts means no match, without reading stdin" {
+  run bash -c 'source "$1"; echo "/x/wt" | _qfl_mentions_path /x/wt' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
+  [ "$status" -ne 0 ]
 }
