@@ -623,3 +623,11 @@ mention_path() {
   run bash -c 'source "$1"; echo "/x/wt" | _qfl_mentions_path /x/wt' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
   [ "$status" -ne 0 ]
 }
+
+@test "mentions_path: a /private path counts when the session named it without /private" {
+  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cd /var/x/wt && ls"}}]}}\n' >> "$T"
+  run _qfl_mentions_path /private/var/x/wt "$T"
+  [ "$status" -eq 0 ]
+  run _qfl_mentions_path /private/var/x/other "$T"
+  [ "$status" -ne 0 ]
+}
