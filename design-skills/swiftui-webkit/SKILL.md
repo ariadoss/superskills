@@ -3,6 +3,9 @@ name: swiftui-webkit
 description: Embed and control web content in SwiftUI apps using WebView and WebPage. Use when displaying URLs or HTML in a SwiftUI app, implementing JavaScript interop, controlling web navigation, capturing snapshots, or handling custom URL schemes. Core APIs require iOS/macOS 26+.
 metadata:
   author: rshankras
+  upstream: https://github.com/rshankras/claude-code-apple-skills/tree/f9589828e222113d49c7bff417c33038802856ff/skills/swiftui/webkit
+  upstream_sync: body imported from an earlier upstream revision and not re-synced to the pinned commit; the pin records source and path
+  license: MIT (see LICENSE in this directory)
 ---
 
 # WebKit Integration for SwiftUI
