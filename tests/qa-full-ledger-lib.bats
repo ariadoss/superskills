@@ -567,6 +567,26 @@ same_file() {
   same_file "$output" "$WT/qa-full-reports/q.md"
 }
 
+@test "report_path: a report name with regex characters is matched literally" {
+  # A branch like fix/c++ gives fix-c++-<date>.md; + and . must not act as regex.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  write_report "$WT" "fix-c++-2026.md"
+  : > "$WT/qa-full-reports/fix-c++-2026.md"
+  run qfl_report_path "$PROJ" "$T"
+  same_file "$output" "$WT/qa-full-reports/fix-c++-2026.md"
+}
+
+@test "report_path: a dot in the report name does not match any character" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cat > $WT/qa-full-reports/aXb.md <<EOF"
+  : > "$WT/qa-full-reports/a.b.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { echo "dot matched as wildcard: $output"; return 1; }
+}
+
 @test "report_path: a stale named report does not hide a fresher named one in the same worktree" {
   make_worktree_pair
   stamped_call "2021-06-01T00:00:00.000Z" qa-full
