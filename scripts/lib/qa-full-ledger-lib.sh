@@ -14,8 +14,8 @@
 
 # _qfl_tool_uses <transcript...> — one compact JSON object per tool_use block.
 # Always succeeds: a malformed transcript (a subagent killed mid-write) yields
-# every record but its bad lines (jq -R 'fromjson?' skips them). Returning the last jq's status instead
-# made every caller's pipeline fail under the hook's pipefail whenever the LAST
+# every record but its bad lines (jq -R 'fromjson?' skips them). Returning the
+# last jq's status instead made every caller's pipeline fail under the hook's pipefail whenever the LAST
 # transcript was truncated, so the hook silently skipped the whole check.
 _qfl_tool_uses() {
   local f
