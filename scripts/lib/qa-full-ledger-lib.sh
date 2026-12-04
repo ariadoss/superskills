@@ -14,14 +14,14 @@
 
 # _qfl_tool_uses <transcript...> — one compact JSON object per tool_use block.
 # Always succeeds: a malformed transcript (a subagent killed mid-write) yields
-# only the records before its bad line. Returning the last jq's status instead
+# every record but its bad lines (jq -R 'fromjson?' skips them). Returning the last jq's status instead
 # made every caller's pipeline fail under the hook's pipefail whenever the LAST
 # transcript was truncated, so the hook silently skipped the whole check.
 _qfl_tool_uses() {
   local f
   for f in "$@"; do
     [ -f "$f" ] || continue
-    jq -c 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use")' "$f" 2>/dev/null
+    jq -Rc 'fromjson? | select(type=="object" and .type=="assistant") | .message.content[]? | select(.type=="tool_use")' "$f" 2>/dev/null
   done
   return 0
 }
@@ -141,8 +141,9 @@ _qfl_mtime() {
 }
 
 # A jq definition: an ISO-8601 record timestamp as epoch seconds, or nothing.
-# jq's fromdateiso8601 rejects fractional seconds, so they are stripped first.
-_QFL_JQ_EPOCH='def epoch: sub("\\.[0-9]+Z$"; "Z") | try fromdateiso8601 catch empty;'
+# jq's fromdateiso8601 rejects fractional seconds and a +00:00 offset, so both
+# are normalized first.
+_QFL_JQ_EPOCH='def epoch: sub("[+-]00:?00$"; "Z") | sub("\\.[0-9]+Z$"; "Z") | try fromdateiso8601 catch empty;'
 
 # qfl_session_start <transcript...> — the earliest record timestamp across the
 # transcripts, as epoch seconds; nothing when no record carries one.
@@ -325,23 +326,30 @@ qfl_worktree_report() {
   return 0
 }
 
-# qfl_unadopted_reports <cwd> <transcript...> — the file names of fresh reports
-# in the cwd repo's worktrees, one per line, for the hook's "wrote no report"
-# message when qfl_report_path found none of them (a computed name, or a
-# parallel session). Names only, cut to [A-Za-z0-9._-] and 80 characters: the
-# repo controls them and the agent reads the message, so a name must not be
-# able to carry a sentence. A name holding a newline is skipped.
+# _qfl_safe_name <name> <max> — name cut to [A-Za-z0-9._-] and max characters.
+_qfl_safe_name() {
+  printf '%s' "$1" | LC_ALL=C tr -cd 'A-Za-z0-9._-' | cut -c1-"$2"
+}
+
+# qfl_unadopted_reports <cwd> <transcript...> — fresh reports in the cwd repo's
+# worktrees, one "<worktree-dir>/qa-full-reports/<name>" per line, unique, for
+# the hook's "wrote no report" message when qfl_report_path found none of them
+# (a computed name, or a parallel session). Both parts are cut to
+# [A-Za-z0-9._-] (a name stem to 70 characters, then .md): the repo controls
+# them and the agent reads the message, so a name must not be able to carry a
+# sentence. A path holding a newline is skipped.
 qfl_unadopted_reports() {
-  local cwd="$1" start f b
+  local cwd="$1" start f b w
   shift
   start="$(qfl_run_start "$@")"
   [ -n "$start" ] || return 0
   _qfl_fresh_worktree_reports "$cwd" "$start"
   for f in ${_QFL_RF[@]+"${_QFL_RF[@]}"}; do
-    b="${f##*/}"
-    case "$b" in *$'\n'*) continue ;; esac
-    b="$(printf '%s' "$b" | LC_ALL=C tr -cd 'A-Za-z0-9._-' | cut -c1-80)"
-    [ -n "$b" ] && printf '%s\n' "$b"
-  done
+    case "$f" in *$'\n'*) continue ;; esac
+    b="$(_qfl_safe_name "${f##*/}" 1000)"; b="${b%.md}"
+    b="$(_qfl_safe_name "$b" 70)"
+    w="${f%/qa-full-reports/*}"; w="$(_qfl_safe_name "${w##*/}" 60)"
+    [ -n "$b" ] && printf '%s/qa-full-reports/%s.md\n' "${w:-.}" "$b"
+  done | LC_ALL=C sort -u
   return 0
 }
