@@ -546,6 +546,37 @@ same_file() {
   [ -z "$output" ] || { echo "foreign report adopted: $output"; return 1; }
 }
 
+@test "report_path: a longer name that only starts with the report's name does not adopt it" {
+  # Writing x.md.bak or x.mdx does not name x.md, a parallel session's report.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cat > $WT/qa-full-reports/x.md.bak <<EOF"
+  bash_line "cat > $WT/qa-full-reports/y.mdx <<EOF"
+  : > "$WT/qa-full-reports/x.md"; : > "$WT/qa-full-reports/y.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { echo "prefix match adopted: $output"; return 1; }
+}
+
+@test "report_path: a name followed by a quote or a semicolon still counts" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cd $WT && cat > 'qa-full-reports/q.md'; echo done"
+  : > "$WT/qa-full-reports/q.md"
+  run qfl_report_path "$PROJ" "$T"
+  same_file "$output" "$WT/qa-full-reports/q.md"
+}
+
+@test "report_path: a stale named report does not hide a fresher named one in the same worktree" {
+  make_worktree_pair
+  stamped_call "2021-06-01T00:00:00.000Z" qa-full
+  write_report "$WT" fresh.md; write_report "$WT" stale.md
+  : > "$WT/qa-full-reports/fresh.md"; touch -t 202201010000 "$WT/qa-full-reports/fresh.md"
+  : > "$WT/qa-full-reports/stale.md"; touch -t 202001010000 "$WT/qa-full-reports/stale.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = fresh.md ] || { echo "got: $output"; return 1; }
+}
+
 @test "report_path: without a session start time, other worktrees are not searched" {
   make_worktree_pair
   skill_call "qa-full"

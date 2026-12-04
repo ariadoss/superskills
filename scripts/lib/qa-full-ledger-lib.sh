@@ -38,7 +38,7 @@ qfl_invoked_qafull() {
   # Here-strings and `grep >/dev/null`, never `producer | grep -q`: grep -q exits
   # at the first match, the producer dies of SIGPIPE if it still has output, and
   # under the hook's pipefail that turns the match into a miss.
-  grep -qx 'qa-full' <<<"$(qfl_invoked_skills "$@")" && return 0
+  qfl_invoked_skills "$@" | grep -x 'qa-full' >/dev/null && return 0
   local f
   for f in "$@"; do
     [ -f "$f" ] || continue
@@ -123,7 +123,7 @@ qfl_missing() {
     [ -n "$row" ] || continue
     hit=""
     for name in $row; do
-      grep -qx -- "$name" <<<"$invoked" && { hit=1; break; }
+      printf '%s\n' "$invoked" | grep -x -- "$name" >/dev/null && { hit=1; break; }
     done
     [ -n "$hit" ] || printf '%s\n' "$row"
   done < <(qfl_ran_rows "$report")
@@ -230,7 +230,7 @@ qfl_report_path() {
 # and file contents are not searched. Known miss: a name the shell computes
 # (`$(date +%F)`); the hook then blocks once and fails open on the next stop.
 qfl_worktree_report() {
-  local cwd="$1" min="$2" wt f m cmds="" best="" best_m=-1 candidates=""
+  local cwd="$1" min="$2" wt f m re cmds="" best="" best_m=-1 candidates=""
   shift 2
   # Freshness first: most sessions have no fresh report in any worktree, and
   # then the transcripts are never parsed.
@@ -239,7 +239,7 @@ qfl_worktree_report() {
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       m="$(_qfl_mtime "$f")" || continue
-      [ "$m" -lt "$min" ] && continue
+      [ "$m" -lt "$min" ] && break # ls -t lists newest first: the rest are older
       candidates+="$m $f"$'\n'
     done < <(ls -t "$wt"/qa-full-reports/*.md 2>/dev/null)
   done < <(git -C "$cwd" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
@@ -248,7 +248,9 @@ qfl_worktree_report() {
   [ -n "$cmds" ] || return 0
   while read -r m f; do
     [ -n "$f" ] || continue
-    grep -F -- "qa-full-reports/${f##*/}" <<<"$cmds" >/dev/null || continue
+    # The name must end there: writing x.md.bak or x.mdx does not name x.md.
+    re="$(printf '%s' "${f##*/}" | sed 's/[][\\.*^$+?(){}|/]/\\&/g')"
+    printf '%s\n' "$cmds" | grep -E -- "qa-full-reports/${re}([^A-Za-z0-9._-]|\$)" >/dev/null || continue
     [ "$m" -gt "$best_m" ] && { best="$f"; best_m="$m"; }
   done <<<"$candidates"
   [ -n "$best" ] && printf '%s\n' "$best"
