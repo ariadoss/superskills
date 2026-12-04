@@ -36,6 +36,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import humanize_link  # noqa: E402,F401  (resolves the humanize toolkit first)
 except ImportError as _e:
+    if __name__ != "__main__":
+        raise
     sys.exit(f"copyedit.py: {_e}")
 
 import flags  # noqa: E402
