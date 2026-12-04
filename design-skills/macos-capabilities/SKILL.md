@@ -41,7 +41,7 @@ Guide developers through implementing macOS platform capabilities correctly, wit
 | Share content to other apps | Share Extension | extensions.md |
 | Utility that lives in the menu bar | MenuBarExtra | menubar.md |
 | App launches at login | Login Item (ServiceManagement) | background.md |
-| Long-running background work | BackgroundTask / DispatchSource | background.md |
+| Periodic / long-running background work | NSBackgroundActivityScheduler / ProcessInfo activity / DispatchSource | background.md |
 | Custom Finder integration | Finder Sync Extension | extensions.md |
 | Network filtering/proxy | System Extension | extensions.md |
 | Inter-process communication | XPC Service | extensions.md |
@@ -85,7 +85,7 @@ For each issue found:
 <!-- Apple Events (automation) -->
 <key>com.apple.security.automation.apple-events</key><true/>
 
-<!-- Keychain sharing -->
+<!-- App Groups (shared containers/defaults; keychain sharing uses keychain-access-groups) -->
 <key>com.apple.security.application-groups</key>
 <array><string>$(TeamIdentifierPrefix)com.example.shared</string></array>
 ```

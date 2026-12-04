@@ -116,55 +116,7 @@ Place in the helper's bundle or the app's `Contents/Library/LaunchAgents/`:
 
 ## Background Tasks in Sandboxed Apps
 
-### BGTaskScheduler (macOS 13+)
-
-Schedule background work that the system manages:
-
-```swift
-import BackgroundTasks
-
-// Register in App init or applicationDidFinishLaunching
-BGTaskScheduler.shared.register(
-    forTaskWithIdentifier: "com.example.myapp.refresh",
-    using: nil
-) { task in
-    handleRefresh(task as! BGAppRefreshTask)
-}
-
-// Schedule
-func scheduleRefresh() {
-    let request = BGAppRefreshTaskRequest(identifier: "com.example.myapp.refresh")
-    request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60) // 15 min
-    try? BGTaskScheduler.shared.submit(request)
-}
-
-// Handle
-func handleRefresh(_ task: BGAppRefreshTask) {
-    let refreshTask = Task {
-        do {
-            try await performDataRefresh()
-            task.setTaskCompleted(success: true)
-        } catch {
-            task.setTaskCompleted(success: false)
-        }
-    }
-
-    task.expirationHandler = {
-        refreshTask.cancel()
-    }
-
-    // Schedule next refresh
-    scheduleRefresh()
-}
-```
-
-**Info.plist requirement:**
-```xml
-<key>BGTaskSchedulerPermittedIdentifiers</key>
-<array>
-    <string>com.example.myapp.refresh</string>
-</array>
-```
+> `BGTaskScheduler` (BackgroundTasks) is unavailable on macOS (iOS/tvOS only). On macOS, use `NSBackgroundActivityScheduler` (below) for system-managed periodic work.
 
 ### ProcessInfo for Extended Runtime
 
@@ -297,7 +249,7 @@ class DirectoryWatcher {
             FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents)
         )
 
-        FSEventStreamScheduleWithRunLoop(stream!, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+        FSEventStreamSetDispatchQueue(stream!, DispatchQueue.main)
         FSEventStreamStart(stream!)
     }
 
@@ -351,8 +303,8 @@ class SleepPreventer {
 ## Best Practices
 
 1. **Use SMAppService for login items** - Not the deprecated `SMLoginItemSetEnabled`
-2. **Use BGTaskScheduler for periodic work** - System-managed, power efficient
+2. **Use NSBackgroundActivityScheduler for periodic work** - System-managed, power efficient (BGTaskScheduler is not available on macOS)
 3. **Use ProcessInfo activities for critical work** - Prevents suspension during exports
 4. **Always clean up watchers and timers** - Cancel in deinit or when no longer needed
 5. **Be power-conscious** - Use appropriate QoS levels, respect system power state
-6. **Test background behavior** - Simulate a BGTaskScheduler launch in the debugger rather than waiting on the real schedule
+6. **Test background behavior** - Use `NSBackgroundActivityScheduler`'s `shouldDefer` and short intervals while debugging rather than waiting on the real schedule

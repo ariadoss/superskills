@@ -36,16 +36,16 @@ grep -r "platform" Package.swift 2>/dev/null || true
 grep -r "IPHONEOS_DEPLOYMENT_TARGET\|MACOSX_DEPLOYMENT_TARGET" --include="*.pbxproj" | head -3
 
 # Find existing CloudKit implementations
-rg -l "CKSyncEngine\|CKContainer\|CKRecord\|CKOperation" --type swift | head -10
+rg -l "CKSyncEngine|CKContainer|CKRecord|CKOperation" --type swift | head -10
 
 # Check for existing entitlements
 find . -name "*.entitlements" -exec cat {} \; 2>/dev/null | grep -i "icloud"
 
 # Check existing persistence layer
-rg -l "@Model\|NSManagedObject\|PersistentModel" --type swift | head -5
+rg -l "@Model|NSManagedObject|PersistentModel" --type swift | head -5
 
 # Check for existing sync infrastructure
-rg "CKSyncEngineDelegate\|CKSubscription\|CKFetchRecordZoneChanges" --type swift | head -5
+rg "CKSyncEngineDelegate|CKSubscription|CKFetchRecordZoneChanges" --type swift | head -5
 ```
 
 ### 2. Compatibility Verification
@@ -217,7 +217,7 @@ struct MyApp: App {
 ```swift
 // After saving a local model
 let recordID = CKRecord.ID(recordName: item.id.uuidString, zoneID: SyncConfiguration.zoneID)
-syncEngine.addPendingChange(.saveRecord(recordID))
+syncEngine.addPendingSave(recordID)
 ```
 
 **3. Handle incoming changes in your model layer:**
@@ -281,7 +281,7 @@ func serverWinsConflictResolution() {
     let clientRecord = makeCKRecord(title: "Client Version", modifiedAt: .distantPast)
 
     let resolved = resolver.resolve(server: serverRecord, client: clientRecord)
-    #expect(resolved["title"] == "Server Version")
+    #expect(resolved == nil) // server-wins: nil means accept the server record as-is
 }
 ```
 

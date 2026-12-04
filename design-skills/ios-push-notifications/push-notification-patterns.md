@@ -30,7 +30,7 @@ final class NotificationManager {
             .alert,
             .badge,
             .sound,
-            .providesAppNotificationSettings  // iOS 15.4+
+            .providesAppNotificationSettings  // iOS 12+
         ]
 
         let granted = try await center.requestAuthorization(options: options)

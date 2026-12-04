@@ -20,7 +20,7 @@
                                │
                     ┌──────────▼───────────────┐
                     │     GRACE PERIOD          │
-                    │  (6 or 16 days)           │──── User still has access
+                    │  (3, 16 or 28 days)       │──── User still has access
                     │  Apple shows payment UI   │──── Payment succeeds → ACTIVE
                     └──────────┬───────────────┘
                                │
@@ -69,7 +69,7 @@
 
 ### Grace Period
 
-- **Duration:** 6 or 16 days (you choose in App Store Connect)
+- **Duration:** 3, 16, or 28 days (you choose in App Store Connect)
 - **Configuration:** App Store Connect > App > Subscriptions > Subscription Group > Billing Grace Period
 - **Apple behavior:** Apple shows payment failure messaging to the user automatically
 - **User access:** Apple expects you to grant full access during this period
@@ -90,10 +90,10 @@
 ```
 Payment Fails
     │
-    ├── Day 0-6/16: GRACE PERIOD (if enabled)
+    ├── Day 0-3/16/28: GRACE PERIOD (if enabled)
     │   └── Full access, Apple shows payment UI
     │
-    ├── Day 6/16 - Day 60: BILLING RETRY
+    ├── End of grace - Day 60: BILLING RETRY
     │   └── Access recommended, Apple retries billing
     │
     └── Day 60+: EXPIRED
@@ -212,7 +212,7 @@ try await AppStore.presentOfferCodeRedeemSheet(in: windowScene)
 - **What:** Special offers for users whose subscription has expired
 - **Eligibility:** Apple determines automatically based on subscription history
 - **Configuration:** App Store Connect > Subscriptions > Win-Back Offers
-- **Detection:** Available through `Product.SubscriptionOffer` on the product
+- **Detection:** `product.subscription?.winBackOffers` lists configured offers (iOS 18+); the subscriber's eligible ones are in `renewalInfo.eligibleWinBackOfferIDs`. Apply with `.winBackOffer(_:)` as a purchase option
 - **Apple behavior:** Apple may show offers in the App Store automatically
 - **Use cases:** Re-engaging lapsed subscribers
 
@@ -437,8 +437,8 @@ if status.state != .subscribed {
 switch status.state {
 case .subscribed, .inGracePeriod, .inBillingRetryPeriod:
     grantAccess()
-case .expired, .revoked:
-    revokeAccess()
+default:
+    revokeAccess()  // .expired, .revoked
 }
 ```
 

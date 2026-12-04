@@ -102,7 +102,7 @@ class BookmarkManager {
     }
 
     /// Access a bookmarked resource (must be balanced with stopAccessingSecurityScopedResource)
-    func accessResource(at url: URL, work: (URL) throws -> Void) rethrows {
+    func accessResource(at url: URL, work: (URL) throws -> Void) throws {
         guard url.startAccessingSecurityScopedResource() else {
             throw SandboxError.accessDenied
         }
@@ -175,14 +175,18 @@ func listFiles(in folderURL: URL) throws -> [URL] {
 Access files related to a user-selected file (e.g., .srt subtitle for a .mp4 video):
 
 ```xml
-<!-- Info.plist - declare related file types -->
-<key>NSServices</key>
+<!-- Info.plist - declare the related file type as a document type -->
+<key>CFBundleDocumentTypes</key>
 <array>
     <dict>
-        <key>NSRelatedItemsContentTypes</key>
+        <key>CFBundleTypeName</key>
+        <string>Subtitle</string>
+        <key>LSItemContentTypes</key>
         <array>
-            <string>public.plain-text</string>
+            <string>org.matroska.subtitle</string> <!-- example UTI; use your related type's UTI -->
         </array>
+        <key>NSIsRelatedItemType</key>
+        <true/>
     </dict>
 </array>
 ```

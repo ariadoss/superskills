@@ -340,7 +340,7 @@ The App Store wants to show its own payment-update sheet on next launch after a 
 ```swift
 for await message in Message.messages where message.reason == .billingIssue {
     await deferUntilSafeMoment()
-    try? message.display(in: windowScene)
+    try? await message.display(in: windowScene)  // MainActor-isolated, throws
 }
 ```
 

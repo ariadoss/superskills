@@ -63,7 +63,7 @@ func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
 }
 ```
 
-## Subscription Status (iOS 18.4+)
+## Subscription Status (iOS 17+ / macOS 14+)
 
 ### Using subscriptionStatusTask
 
@@ -76,8 +76,8 @@ struct MyApp: App {
         WindowGroup {
             ContentView()
                 .environment(\.subscriptionStatus, status)
-                .subscriptionStatusTask(for: "your.group.id") { statuses in
-                    status = determineStatus(from: statuses)
+                .subscriptionStatusTask(for: "your.group.id") { taskState in
+                    status = determineStatus(from: taskState.value ?? [])
                 }
         }
     }
@@ -104,7 +104,7 @@ func determineStatus(from statuses: [Product.SubscriptionInfo.Status]) -> Subscr
 }
 ```
 
-### Transaction.currentEntitlements (iOS 18.4+)
+### Transaction.currentEntitlements(for:) (iOS 18.4+ / macOS 15.4+)
 
 ```swift
 // New API for checking entitlements
@@ -116,23 +116,23 @@ for await result in Transaction.currentEntitlements(for: productID) {
 }
 ```
 
-## SubscriptionOfferView (iOS 18.4+)
+## SubscriptionOfferView (iOS 26+, not on macOS)
 
 ### Basic Usage
 
 ```swift
 // Simple subscription merchandising
-SubscriptionOfferView(productID: "com.app.monthly")
+SubscriptionOfferView(id: "com.app.monthly")
 
 // With custom icon
-SubscriptionOfferView(productID: "com.app.monthly") {
+SubscriptionOfferView(id: "com.app.monthly") {
     Image("premium_icon")
         .resizable()
         .frame(width: 40, height: 40)
 }
 
 // With detail action
-SubscriptionOfferView(productID: "com.app.monthly")
+SubscriptionOfferView(id: "com.app.monthly")
     .subscriptionOfferViewDetailAction {
         showFullPaywall = true
     }
@@ -152,7 +152,7 @@ SubscriptionOfferView(groupID: "your.group.id", visibleRelationship: .upgrade)
 // .all - All plans
 ```
 
-## RenewalInfo (iOS 18.4+)
+## RenewalInfo (iOS 15+)
 
 ### Expiration Reasons
 
@@ -246,17 +246,15 @@ struct SubscriptionButton: View {
 ### Savings Calculation
 
 ```swift
-func calculateSavings(monthly: Product, yearly: Product) -> Int? {
-    guard let monthlyPrice = monthly.subscription?.price,
-          let yearlyPrice = yearly.subscription?.price else {
-        return nil
-    }
+func calculateSavings(monthly: Product, yearly: Product) -> Int {
+    let monthlyPrice = monthly.price   // Decimal
+    let yearlyPrice = yearly.price
 
     let yearlyIfMonthly = monthlyPrice * 12
     let savings = yearlyIfMonthly - yearlyPrice
     let percentage = (savings / yearlyIfMonthly) * 100
 
-    return Int(percentage.rounded())
+    return Int((percentage as NSDecimalNumber).doubleValue.rounded())
 }
 ```
 
@@ -318,15 +316,24 @@ func listenForTransactions() -> Task<Void, Error> {
 ### StoreKit Configuration
 
 ```json
-// Products.storekit
+// Products.storekit (abridged; create it via File > New > StoreKit Configuration File
+// rather than by hand, the full schema has more required fields)
 {
-    "products": [
+    "products": [],
+    "subscriptionGroups": [
         {
-            "id": "com.app.monthly",
-            "type": "auto-renewable",
-            "displayName": "Monthly",
-            "price": 4.99,
-            "subscriptionPeriod": "P1M"
+            "name": "Pro",
+            "subscriptions": [
+                {
+                    "productID": "com.app.monthly",
+                    "referenceName": "Monthly",
+                    "displayPrice": "4.99",
+                    "recurringSubscriptionPeriod": "P1M",
+                    "localizations": [
+                        { "locale": "en_US", "displayName": "Monthly", "description": "Monthly Pro" }
+                    ]
+                }
+            ]
         }
     ]
 }

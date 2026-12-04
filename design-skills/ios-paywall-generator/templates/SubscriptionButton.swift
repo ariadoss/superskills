@@ -40,7 +40,7 @@ struct SubscriptionButton: View {
             HStack {
                 // Selection indicator
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? .accentColor : .secondary)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                     .font(.title2)
 
                 // Plan details
@@ -60,8 +60,8 @@ struct SubscriptionButton: View {
                         }
                     }
 
-                    if let description = product.description, !description.isEmpty {
-                        Text(description)
+                    if !product.description.isEmpty {
+                        Text(product.description)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

@@ -1,6 +1,6 @@
 # Subscription Lifecycle Code Templates
 
-Production-ready Swift templates for StoreKit 2 subscription lifecycle management. All code targets iOS 15+ (iOS 17+ / macOS 14+ for @Observable) and uses modern Swift concurrency.
+Production-ready Swift templates for StoreKit 2 subscription lifecycle management. All code targets iOS 15+ (iOS 17+ for @Observable) and uses modern Swift concurrency. The templates use UIKit (`UIApplication`, `UIWindowScene`) for the manage-subscriptions and offer-code sheets, so they are iOS-only as written; on macOS `AppStore.showManageSubscriptions(in:)` and `AppStore.presentOfferCodeRedeemSheet(in:)` are unavailable and need a different path.
 
 ## SubscriptionState.swift
 
@@ -232,7 +232,7 @@ final class SubscriptionMonitor {
                 return
 
             case .inGracePeriod:
-                let daysRemaining = daysUntil(transaction.expirationDate)
+                let daysRemaining = daysUntil(renewalInfo.gracePeriodExpirationDate ?? transaction.expirationDate)
                 state = .inGracePeriod(daysRemaining: max(daysRemaining, 0))
                 return
 
@@ -320,7 +320,7 @@ import SwiftUI
 /// Handles grace period detection and provides UI components
 /// for communicating payment issues to the user.
 ///
-/// Grace periods (6 or 16 days, configured in App Store Connect)
+/// Grace periods (3, 16, or 28 days, configured in App Store Connect)
 /// give users continued access while Apple resolves payment issues.
 /// This handler detects the state and provides appropriate messaging.
 ///
@@ -541,7 +541,15 @@ final class OfferManager {
             throw OfferError.productNotFound(offer.productID)
         }
 
-        let result = try await product.purchase()
+        // The win-back offer must be passed as a purchase option, or the
+        // standard price is charged.
+        var options: Set<Product.PurchaseOption> = []
+        if #available(iOS 18.0, macOS 15.0, *),
+           let storeOffer = product.subscription?.winBackOffers.first(where: { $0.id == offer.id }) {
+            options.insert(.winBackOffer(storeOffer))
+        }
+
+        let result = try await product.purchase(options: options)
 
         switch result {
         case .success(let verification):
@@ -622,10 +630,12 @@ final class OfferManager {
             for product in products {
                 guard let subscription = product.subscription else { continue }
 
-                // Check subscription offers for win-back type
-                for offer in subscription.promotionalOffers {
-                    // Win-back offers are a subset of promotional offers
-                    // Apple determines eligibility automatically
+                // Win-back offers live in `winBackOffers`, separate from
+                // `promotionalOffers`. This lists every configured offer; the
+                // subscriber's eligible offers are in
+                // `Product.SubscriptionInfo.RenewalInfo.eligibleWinBackOfferIDs`
+                // (read it from `status.renewalInfo` and filter by `offer.id`).
+                for offer in subscription.winBackOffers {
                     let winBack = WinBackOffer(
                         id: offer.id ?? "unknown",
                         productID: product.id,
@@ -817,7 +827,7 @@ struct SubscriptionDashboardView: View {
 
             LabeledContent("Auto-Renew") {
                 Text(monitor.isAutoRenewEnabled ? "On" : "Off")
-                    .foregroundStyle(monitor.isAutoRenewEnabled ? .primary : .red)
+                    .foregroundStyle(monitor.isAutoRenewEnabled ? Color.primary : Color.red)
             }
         } header: {
             Text("Status")

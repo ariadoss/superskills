@@ -163,10 +163,8 @@ final class SyncEngine {
     /// Save CKSyncEngine state serialization to UserDefaults.
     private func saveState(_ stateSerialization: CKSyncEngine.State.Serialization) {
         do {
-            let data = try NSKeyedArchiver.archivedData(
-                withRootObject: stateSerialization,
-                requiringSecureCoding: true
-            )
+            // CKSyncEngine.State.Serialization is Codable (not NSCoding)
+            let data = try JSONEncoder().encode(stateSerialization)
             UserDefaults.standard.set(data, forKey: configuration.stateSerializationKey)
             logger.debug("Saved sync engine state")
         } catch {
@@ -180,8 +178,8 @@ final class SyncEngine {
             return nil
         }
         do {
-            let state = try NSKeyedUnarchiver.unarchivedObject(
-                ofClass: CKSyncEngine.State.Serialization.self,
+            let state = try JSONDecoder().decode(
+                CKSyncEngine.State.Serialization.self,
                 from: data
             )
             return state
@@ -279,13 +277,18 @@ extension SyncEngine: CKSyncEngineDelegate {
 
         let pendingChanges = syncEngine.state.pendingRecordZoneChanges
 
+        // The record provider is a synchronous @Sendable closure, so it cannot touch
+        // main-actor state. Resolve the records up front and look them up inside it.
+        var records: [CKRecord.ID: CKRecord] = [:]
+        for case .saveRecord(let recordID) in pendingChanges where pendingSaves.contains(recordID) {
+            // Convert local model to CKRecord for saving
+            records[recordID] = recordMapper.record(for: recordID, zoneID: SyncConfiguration.zoneID)
+        }
+        let resolvedRecords = records
+
         // Build the batch from pending changes
         let batch = await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendingChanges) { recordID in
-            // Convert local model to CKRecord for saving
-            if self.pendingSaves.contains(recordID) {
-                return self.recordMapper.record(for: recordID, zoneID: SyncConfiguration.zoneID)
-            }
-            return nil
+            resolvedRecords[recordID]
         }
 
         return batch
@@ -905,6 +908,7 @@ Manages CKShare creation and participant management for collaborative features.
 ```swift
 import CloudKit
 import SwiftUI
+import os.log
 
 /// Manages CloudKit sharing (CKShare) for record collaboration.
 @Observable
@@ -990,15 +994,8 @@ final class ShareManager {
         permission: CKShare.ParticipantPermission = .readWrite
     ) async throws {
 
-        let lookupInfo = CKUserIdentity.LookupInfo(emailAddress: email)
-        let participants = try await container.shareParticipants(matching: [lookupInfo])
-
-        guard let participant = participants.first else {
-            throw CloudSyncError.underlying(
-                NSError(domain: "ShareManager", code: 1,
-                        userInfo: [NSLocalizedDescriptionKey: "No iCloud user found for \(email)"])
-            )
-        }
+        // Throws a CKError if no iCloud user matches the email address.
+        let participant = try await container.shareParticipant(forEmailAddress: email)
 
         participant.permission = permission
         participant.role = .privateUser
@@ -1111,10 +1108,11 @@ struct CloudSharingViewMac: NSViewRepresentable {
         container: CKContainer,
         from view: NSView
     ) {
-        let sharingService = NSSharingService(named: .cloudSharing)
-        let items: [Any] = [share]
+        // Register the existing CKShare with an item provider so the system share sheet can manage it.
+        let provider = NSItemProvider()
+        provider.registerCKShare(share, container: container)
 
-        let picker = NSSharingServicePicker(items: items)
+        let picker = NSSharingServicePicker(items: [provider])
         picker.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
     }
 }

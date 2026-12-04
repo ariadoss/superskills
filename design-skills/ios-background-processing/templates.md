@@ -45,7 +45,7 @@ final class BackgroundTaskManager: Sendable {
     /// Register all background tasks with the scheduler.
     ///
     /// **Must be called during `application(_:didFinishLaunchingWithOptions:)`**
-    /// before it returns. Calling later causes silent registration failure.
+    /// before it returns. Registering after launch has finished is an error.
     func registerTasks() {
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: TaskIdentifier.appRefresh.rawValue,

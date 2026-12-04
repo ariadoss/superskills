@@ -143,7 +143,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, @u
                     userInfo: payload.extra
                 )
 
-            case .unknown:
+            case .social, .promo, .unknown:
                 // Handle deep link if available
                 if let deepLink = payload.deepLink {
                     NotificationCenter.default.post(

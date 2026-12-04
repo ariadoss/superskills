@@ -37,7 +37,7 @@ final class StoreKitManager {
 
     // MARK: - Transaction Listener
 
-    private var transactionListener: Task<Void, Error>?
+    @ObservationIgnored private nonisolated(unsafe) var transactionListener: Task<Void, Error>?
 
     // MARK: - Initialization
 
@@ -144,7 +144,7 @@ final class StoreKitManager {
         }
     }
 
-    private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
+    private nonisolated func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
         switch result {
         case .verified(let safe):
             return safe
@@ -184,7 +184,7 @@ extension StoreKitManager {
         let savings = yearlyIfMonthly - yearly.price
         let percent = (savings / yearlyIfMonthly) * 100
 
-        return Int(percent.rounded())
+        return Int((percent as NSDecimalNumber).doubleValue.rounded())
     }
 }
 

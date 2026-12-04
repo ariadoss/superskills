@@ -82,8 +82,8 @@ extension EnvironmentValues {
          WindowGroup {
              ContentView()
                  .environment(\.subscriptionStatus, subscriptionStatus)
-                 .subscriptionStatusTask(for: Products.subscriptionGroupID) { statuses in
-                     subscriptionStatus = SubscriptionStatus.from(statuses)
+                 .subscriptionStatusTask(for: Products.subscriptionGroupID) { taskState in
+                     subscriptionStatus = SubscriptionStatus.from(taskState.value ?? [])
                  }
          }
      }

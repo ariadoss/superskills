@@ -242,7 +242,7 @@ request.requiresExternalPower = true
 ## Gotchas
 
 ### Registration Must Happen Before didFinishLaunching Returns
-`BGTaskScheduler.shared.register(forTaskWithIdentifier:)` must be called during `didFinishLaunchingWithOptions`. If called later, the registration silently fails. Always register in AppDelegate, never in a View.
+`BGTaskScheduler.shared.register(forTaskWithIdentifier:)` must be called during `didFinishLaunchingWithOptions`. Registering after launch has finished is an error. Always register in AppDelegate, never in a View.
 
 ### System Controls Scheduling
 The system decides when to run background tasks based on battery, network, user patterns, and frequency. You cannot guarantee exact timing. `earliestBeginDate` is a hint, not a guarantee.

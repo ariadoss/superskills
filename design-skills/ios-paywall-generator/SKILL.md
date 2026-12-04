@@ -55,11 +55,11 @@ If found, ask user:
 
 ## Apple Docs Reference
 
-**StoreKit subscription APIs (iOS 18.4+):**
-- `SubscriptionOfferView` - New SwiftUI view for merchandising subscriptions
-- `subscriptionStatusTask` modifier for tracking subscription state
+**StoreKit subscription APIs:**
+- `SubscriptionOfferView` (iOS 26+ / visionOS 26+; unavailable on macOS) - SwiftUI view for merchandising subscriptions
+- `subscriptionStatusTask(for:priority:action:)` modifier for tracking subscription state (iOS 17+ / macOS 14+); the closure receives an `EntitlementTaskState`, read `taskState.value`
 - `Transaction.currentEntitlements(for:)` - per-product entitlement check (iOS 18.4+)
-- `RenewalInfo` enhancements for expiration reasons
+- `RenewalInfo.expirationReason` (iOS 15+)
 
 ## Configuration Questions
 
@@ -133,7 +133,7 @@ Sources/Store/
 └── Views/
     ├── PaywallView.swift        # Full paywall screen
     ├── SubscriptionButton.swift # Plan selection button
-    └── SubscriptionOfferCard.swift # iOS 18.4+ view
+    └── SubscriptionOfferCard.swift # iOS 26+ view
 ```
 
 ### Integration Steps
@@ -148,8 +148,8 @@ struct MyApp: App {
         WindowGroup {
             ContentView()
                 .environment(\.subscriptionStatus, subscriptionStatus)
-                .subscriptionStatusTask(for: "your.group.id") { statuses in
-                    subscriptionStatus = SubscriptionStatus.from(statuses)
+                .subscriptionStatusTask(for: "your.group.id") { taskState in
+                    subscriptionStatus = SubscriptionStatus.from(taskState.value ?? [])
                 }
         }
     }
@@ -177,11 +177,10 @@ struct ContentView: View {
 }
 ```
 
-**SubscriptionOfferView (iOS 18.4+):**
+**SubscriptionOfferView (iOS 26+):**
 ```swift
 // Simple merchandising view
-SubscriptionOfferView(productID: "com.app.subscription.monthly")
-    .prefersPromotionalIcon(true)
+SubscriptionOfferView(id: "com.app.subscription.monthly", prefersPromotionalIcon: true)
     .subscriptionOfferViewDetailAction {
         showPaywall = true
     }
@@ -211,4 +210,4 @@ SubscriptionOfferView(productID: "com.app.subscription.monthly")
 
 - **storekit-patterns.md** - Best practices and patterns
 - **templates/** - All template files
-- Apple Docs: StoreKit Updates (iOS 18.4+)
+- Apple Docs: StoreKit Updates (iOS 18.4+ and iOS 26)
