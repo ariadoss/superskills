@@ -218,8 +218,8 @@ R
 @test "has_verdict: SHIP-READY and NOT READY count, a template placeholder or none does not" {
   printf '## VERDICT: SHIP-READY ✅\n' > "$BATS_TEST_TMPDIR/a.md"; qfl_has_verdict "$BATS_TEST_TMPDIR/a.md"
   printf '## VERDICT: NOT READY ⛔\n' > "$BATS_TEST_TMPDIR/b.md"; qfl_has_verdict "$BATS_TEST_TMPDIR/b.md"
-  printf '## VERDICT: SHIP-READY ✅ | NOT READY ⛔\n' > "$BATS_TEST_TMPDIR/c.md"; ! qfl_has_verdict "$BATS_TEST_TMPDIR/c.md"
-  printf 'no verdict here\n' > "$BATS_TEST_TMPDIR/d.md"; ! qfl_has_verdict "$BATS_TEST_TMPDIR/d.md"
+  printf '## VERDICT: SHIP-READY ✅ | NOT READY ⛔\n' > "$BATS_TEST_TMPDIR/c.md"; run qfl_has_verdict "$BATS_TEST_TMPDIR/c.md"; [ "$status" -ne 0 ]
+  printf 'no verdict here\n' > "$BATS_TEST_TMPDIR/d.md"; run qfl_has_verdict "$BATS_TEST_TMPDIR/d.md"; [ "$status" -ne 0 ]
 }
 
 @test "hook: never blocks twice in a row (stop_hook_active)" {
