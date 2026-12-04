@@ -35,7 +35,7 @@ qfl_invoked_skills() {
 # qfl_invoked_qafull <transcript...> — exit 0 when the session invoked /qa-full
 # through the Skill tool or as a typed slash command.
 qfl_invoked_qafull() {
-  # Here-strings and `grep >/dev/null`, never `producer | grep -q`: grep -q exits
+  # Pipe into `grep >/dev/null`, never `producer | grep -q`: grep -q exits
   # at the first match, the producer dies of SIGPIPE if it still has output, and
   # under the hook's pipefail that turns the match into a miss.
   qfl_invoked_skills "$@" | grep -x 'qa-full' >/dev/null && return 0
