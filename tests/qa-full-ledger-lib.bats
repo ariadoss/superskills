@@ -492,28 +492,35 @@ make_worktree_pair() {
   mkdir -p "$WT/qa-full-reports"
 }
 
-# mention_path <path> — a Bash call in the transcript that names <path>, the way
-# a session that works in a worktree does.
-mention_path() {
-  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cd %s && ls"}}]}}\n' "$1" >> "$T"
+# write_report <dir> <name> — a Bash call that cds into <dir> and writes
+# qa-full-reports/<name> with a heredoc, the way /qa-full writes its report.
+write_report() {
+  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cd %s && cat > qa-full-reports/%s <<EOF\\n# report\\nEOF"}}]}}\n' "$1" "$2" >> "$T"
+}
+# bash_line <command> — a Bash call with this exact command string.
+bash_line() {
+  jq -cn --arg c "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:"Bash",input:{command:$c}}]}}' >> "$T"
+}
+# same_file <a> <b> — both name the same file (git prints /private/var for macOS /var).
+same_file() {
+  [ "$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")" = "$(cd "$(dirname "$2")" && pwd -P)/$(basename "$2")" ] \
+    || { echo "got: $1 want: $2"; return 1; }
 }
 
 @test "report_path: finds a heredoc report in another worktree of the cwd's repo" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  mention_path "$WT"
+  write_report "$WT" main-2026-12-03.md
   : > "$WT/qa-full-reports/main-2026-12-03.md"
   run qfl_report_path "$PROJ" "$T"
-  # git prints the resolved path (macOS: /private/var for /var), so compare real paths.
-  [ "$(cd "$(dirname "$output")" && pwd -P)" = "$(cd "$WT/qa-full-reports" && pwd -P)" ] \
-    && [ "$(basename "$output")" = main-2026-12-03.md ] || { echo "got: $output"; return 1; }
+  same_file "$output" "$WT/qa-full-reports/main-2026-12-03.md"
 }
 
 @test "report_path: a stale report in another worktree is not used" {
   make_worktree_pair
   : > "$WT/qa-full-reports/old.md"; touch -t 202609190000 "$WT/qa-full-reports/old.md"
   stamped_call "2026-09-25T18:23:04.353Z" qa-full
-  mention_path "$WT"
+  write_report "$WT" old.md
   run qfl_report_path "$PROJ" "$T"
   [ -z "$output" ] || { echo "stale report accepted: $output"; return 1; }
 }
@@ -521,115 +528,150 @@ mention_path() {
 @test "report_path: the cwd's own fresh report wins over another worktree's" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  mention_path "$WT"
+  write_report "$WT" wt.md
   : > "$WT/qa-full-reports/wt.md"
   : > "$PROJ/qa-full-reports/own.md"; touch -t 202101010000 "$PROJ/qa-full-reports/own.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$output" = "$PROJ/qa-full-reports/own.md" ] || { echo "got: $output"; return 1; }
 }
 
-@test "report_path: another worktree's report is ignored when this session never touched that worktree" {
+@test "report_path: another worktree's report is ignored when this session never named it" {
   # A parallel session's report in a sibling worktree is not this session's report.
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cd $WT && git status"
   : > "$WT/qa-full-reports/other-session.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$status" -eq 0 ]
   [ -z "$output" ] || { echo "foreign report adopted: $output"; return 1; }
 }
 
-@test "report_path: a worktree named with ~ in the transcript counts as touched" {
-  make_worktree_pair
-  stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  : > "$WT/qa-full-reports/r.md"
-  HOME="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
-  # shellcheck disable=SC2088 # the literal ~ is the point: sessions write paths that way
-  mention_path "~/proj-wt"
-  run qfl_report_path "$PROJ" "$T"
-  [ "$(basename "$output")" = r.md ] || { echo "got: $output"; return 1; }
-}
-
 @test "report_path: without a session start time, other worktrees are not searched" {
   make_worktree_pair
   skill_call "qa-full"
-  mention_path "$WT"
+  write_report "$WT" r.md
   : > "$WT/qa-full-reports/r.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$status" -eq 0 ]
   [ -z "$output" ] || { echo "got: $output"; return 1; }
 }
 
-@test "report_path: the newest touched worktree report wins across several worktrees" {
+@test "report_path: the newest named report wins across several worktrees" {
   make_worktree_pair
   WT2="$BATS_TEST_TMPDIR/proj-wt2"
   git -C "$PROJ" worktree add -q -b wt2 "$WT2"; mkdir -p "$WT2/qa-full-reports"
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  mention_path "$WT"; mention_path "$WT2"
+  write_report "$WT2" older.md; write_report "$WT" newer.md
   : > "$WT/qa-full-reports/newer.md"; touch -t 202201010000 "$WT/qa-full-reports/newer.md"
   : > "$WT2/qa-full-reports/older.md"; touch -t 202101010000 "$WT2/qa-full-reports/older.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$(basename "$output")" = newer.md ] || { echo "got: $output"; return 1; }
 }
 
-@test "report_path: a longer sibling path does not count as naming the worktree" {
-  # /x/proj-wt-other names neither /x/proj-wt nor its reports.
+@test "report_path: within one worktree, the named report wins over a newer unnamed one" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  mention_path "$WT-other"
-  : > "$WT/qa-full-reports/r.md"
+  write_report "$WT" mine.md
+  : > "$WT/qa-full-reports/mine.md"; touch -t 202101010000 "$WT/qa-full-reports/mine.md"
+  : > "$WT/qa-full-reports/theirs.md"; touch -t 202201010000 "$WT/qa-full-reports/theirs.md"
   run qfl_report_path "$PROJ" "$T"
-  [ -z "$output" ] || { echo "prefix match adopted: $output"; return 1; }
+  [ "$(basename "$output")" = mine.md ] || { echo "got: $output"; return 1; }
 }
 
-@test "report_path: a worktree seen only in tool output (git worktree list) does not count" {
+@test "report_path: a report named only in tool output (ls) does not count" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  printf '{"type":"user","message":{"content":[{"type":"tool_result","content":"worktree %s"}]}}\n' "$WT" >> "$T"
+  printf '{"type":"user","message":{"content":[{"type":"tool_result","content":"qa-full-reports/r.md"}]}}\n' >> "$T"
   : > "$WT/qa-full-reports/r.md"
   run qfl_report_path "$PROJ" "$T"
   [ -z "$output" ] || { echo "tool output counted: $output"; return 1; }
 }
 
-@test "report_path: a worktree named early in a large transcript is found under pipefail" {
+@test "report_path: a report named only inside a Write tool's content does not count" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  jq -cn --arg c "see qa-full-reports/r.md" --arg f "$BATS_TEST_TMPDIR/notes.txt" \
+    '{type:"assistant",message:{content:[{type:"tool_use",name:"Write",input:{file_path:$f,content:$c}}]}}' >> "$T"
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ -z "$output" ] || { echo "file content counted: $output"; return 1; }
+}
+
+@test "report_path: a report named early in a large transcript is found under pipefail" {
   # grep -q stops reading at the first match; under the hook's pipefail the
   # upstream writer's SIGPIPE used to turn that match into a miss.
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  mention_path "$WT"
-  for i in $(seq 1 3000); do mention_path "/elsewhere/padding-$i"; done
+  write_report "$WT" r.md
+  for i in $(seq 1 3000); do bash_line "cd /elsewhere/padding-$i && ls"; done
   : > "$WT/qa-full-reports/r.md"
-  run bash -c 'set -uo pipefail; source "$1"; qfl_report_path "$2" "$3"' _ \
+  run /bin/bash -c 'set -uo pipefail; source "$1"; qfl_report_path "$2" "$3"' _ \
     "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh" "$PROJ" "$T"
   [ "$(basename "$output")" = r.md ] || { echo "got: [$output] status $status"; return 1; }
 }
 
-@test "report_path: a worktree path at the end of a command string counts as named" {
-  make_worktree_pair
+@test "report_path: a cwd outside any git repo finds nothing and succeeds under set -u" {
+  NOREPO="$BATS_TEST_TMPDIR/norepo"; mkdir -p "$NOREPO"
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls %s"}}]}}\n' "$WT" >> "$T"
+  run /bin/bash -c 'set -uo pipefail; source "$1"; qfl_report_path "$2" "$3"' _ \
+    "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh" "$NOREPO" "$T"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status got: $output"; return 1; }
+}
+
+@test "report_path: a worktree reached through a symlink is found" {
+  make_worktree_pair
+  ln -s "$WT" "$BATS_TEST_TMPDIR/link"
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  write_report "$BATS_TEST_TMPDIR/link" r.md
   : > "$WT/qa-full-reports/r.md"
   run qfl_report_path "$PROJ" "$T"
   [ "$(basename "$output")" = r.md ] || { echo "got: $output"; return 1; }
 }
 
-@test "report_path: a cwd outside any git repo finds nothing and succeeds" {
-  NOREPO="$BATS_TEST_TMPDIR/norepo"; mkdir -p "$NOREPO"
+@test "report_path: a worktree reached by a relative cd is found" {
+  make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
-  run qfl_report_path "$NOREPO" "$T"
-  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status got: $output"; return 1; }
+  write_report ../proj-wt r.md
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = r.md ] || { echo "got: $output"; return 1; }
 }
 
-@test "mentions_path: no transcripts means no match, without reading stdin" {
-  run bash -c 'source "$1"; echo "/x/wt" | _qfl_mentions_path /x/wt' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
-  [ "$status" -ne 0 ]
+@test "report_path: a report path after a colon is found" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "OUT=x:$WT/qa-full-reports/r.md; printf report > \"\${OUT#x:}\""
+  : > "$WT/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = r.md ] || { echo "got: $output"; return 1; }
 }
 
-@test "mentions_path: a /private path counts when the session named it without /private" {
-  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cd /var/x/wt && ls"}}]}}\n' >> "$T"
-  run _qfl_mentions_path /private/var/x/wt "$T"
-  [ "$status" -eq 0 ]
-  run _qfl_mentions_path /private/var/x/other "$T"
-  [ "$status" -ne 0 ]
+@test "report_path: naming the main checkout with git -C does not adopt a parallel session's report there" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "git -C $PROJ log --oneline -3"
+  : > "$PROJ/qa-full-reports/parallel.md"
+  run qfl_report_path "$WT" "$T"
+  [ -z "$output" ] || { echo "foreign report adopted: $output"; return 1; }
+}
+
+@test "report_path: a read-only cd into the main checkout does not adopt a parallel session's report there" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cd $PROJ && git log --oneline -3"
+  : > "$PROJ/qa-full-reports/parallel.md"
+  run qfl_report_path "$WT" "$T"
+  [ -z "$output" ] || { echo "foreign report adopted: $output"; return 1; }
+}
+
+@test "hook: checks the ledger of a report written in another worktree" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  write_report "$WT" feature-2026-12-04.md
+  report; mv "$PROJ/qa-full-reports/feature-2026-09-24.md" "$WT/qa-full-reports/feature-2026-12-04.md"
+  run /bin/bash -c "$(printf '%q' "$HOOK") <<< '$(hook_input)' 2>&1"
+  [ "$status" -eq 2 ] || { echo "status $status: $output"; return 1; }
+  [[ "$output" == *feature-2026-12-04.md* && "$output" == *"/review"* ]] || { echo "$output"; return 1; }
 }
 
 # The hook runs under pipefail. A `producer | grep -q` pipeline there loses a

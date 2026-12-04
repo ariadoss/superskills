@@ -216,49 +216,41 @@ qfl_report_path() {
 }
 
 # qfl_worktree_report <cwd> <min-epoch> <transcript...> — the newest fresh
-# report across the git worktrees of the cwd's repo that the transcripts name,
-# or nothing. A session started in the main checkout often runs /qa-full in a
-# sibling worktree to keep the owner's local changes untouched, and a heredoc
-# report there is otherwise never seen. Only worktrees the session's own tool
-# calls name count, so a parallel session's report in its own worktree is never
-# checked against this session.
+# report across the git worktrees of the cwd's repo whose file name this
+# session's own Bash commands name as qa-full-reports/<name>, or nothing. A
+# session started in the main checkout often runs /qa-full in a sibling
+# worktree to keep the owner's local changes untouched, and a heredoc report
+# there is otherwise never seen.
+#
+# Matching the report's name, not the worktree's path, means no path is
+# resolved: a worktree reached through a symlink, a relative cd or ~ is found
+# the same way. A parallel session's report is never adopted just because this
+# session ran `git -C <repo> log` or a read-only cd there, and two worktrees
+# cannot share a branch, so their <branch>-<date>.md names differ. Tool output
+# and file contents are not searched. Known miss: a name the shell computes
+# (`$(date +%F)`); the hook then blocks once and fails open on the next stop.
 qfl_worktree_report() {
-  local cwd="$1" min="$2" wt f m best="" best_m=-1
+  local cwd="$1" min="$2" wt f m cmds="" best="" best_m=-1 candidates=""
   shift 2
+  # Freshness first: most sessions have no fresh report in any worktree, and
+  # then the transcripts are never parsed.
   while IFS= read -r wt; do
     [ -n "$wt" ] || continue
-    _qfl_mentions_path "$wt" "$@" || continue
-    f="$(qfl_latest_report "$wt" "$min")"
-    [ -n "$f" ] || continue
-    m="$(_qfl_mtime "$f")" || continue
-    [ "$m" -gt "$best_m" ] && { best="$f"; best_m="$m"; }
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      m="$(_qfl_mtime "$f")" || continue
+      [ "$m" -lt "$min" ] && continue
+      candidates+="$m $f"$'\n'
+    done < <(ls -t "$wt"/qa-full-reports/*.md 2>/dev/null)
   done < <(git -C "$cwd" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+  [ -n "$candidates" ] || return 0
+  cmds="$(_qfl_tool_uses "$@" | jq -r 'select(.name=="Bash") | .input.command // empty' 2>/dev/null)"
+  [ -n "$cmds" ] || return 0
+  while read -r m f; do
+    [ -n "$f" ] || continue
+    grep -F -- "qa-full-reports/${f##*/}" <<<"$cmds" >/dev/null || continue
+    [ "$m" -gt "$best_m" ] && { best="$f"; best_m="$m"; }
+  done <<<"$candidates"
   [ -n "$best" ] && printf '%s\n' "$best"
   return 0
-}
-
-# _qfl_mentions_path <path> <transcript...> — whether the session's own tool
-# calls name the path: as git prints it, without macOS's /private prefix, or
-# with ~ for $HOME. Tool output is not searched (a `git worktree list` result
-# names every worktree), and the path must end at a boundary, so /repo is not
-# named by /repo-feature.
-_qfl_mentions_path() {
-  local p="$1" q b forms=() args=()
-  shift
-  [ $# -gt 0 ] || return 1
-  forms=("$p")
-  case "$p" in /private/*) forms+=("${p#/private}") ;; esac
-  # The list expands once before the loop, so the ~ forms added here are not
-  # revisited.
-  for q in "${forms[@]}"; do
-    case "$q" in "$HOME"/*) forms+=("~${q#"$HOME"}") ;; esac
-  done
-  # Each input is one compact JSON line, so the path always ends before some
-  # character: a separator, a quote, or the backslash of an escape.
-  for q in "${forms[@]}"; do
-    for b in / '"' ' ' "'" ';' '&' '|' ')' "\\"; do args+=(-e "$q$b"); done
-  done
-  # Not grep -q: it exits at the first match, and under a caller's pipefail the
-  # writer's SIGPIPE would turn that match into a miss on any large transcript.
-  _qfl_tool_uses "$@" | jq -c '.input' 2>/dev/null | grep -F "${args[@]}" >/dev/null
 }
