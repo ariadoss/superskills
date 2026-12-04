@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<title>Hazelbrook Vets</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #f59e0b, #ef4444, #8b5cf6); padding: 39px 12px 22px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.nav a { color: #fff; margin: 0 9px; font-size: 13px; }
+.b { background: #ef4444; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #8b5cf6; }
+h2 { font-size: 18px; margin: 28px 0 11px; }
+.card { border-left: 5px solid #ef4444; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 990px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #fde68a; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🐾 Hazelbrook Vets</h1><p>A small-animal veterinary clinic on Hazelbrook Lane. Three vets, four nurses, and an emergency line that is answered all night.</p>
+<div class="b" onclick="book()">📅 Book an appointment</div><div class="b b2" onclick="prices()">See our prices</div></div>
+<h2>💊 Services and prices</h2>
+<table>
+<tr><th>Service</th><th>What it covers</th><th>For</th><th>Time</th><th>Price</th><th>With Pet Club</th><th>Notes</th></tr>
+<tr class="sec"><td colspan="7">🩺 Consultations</td></tr>
+<tr><td>Standard consultation</td><td>Full examination and a written plan</td><td>Dogs, cats, rabbits</td><td>15 min</td><td>$62</td><td>$50</td><td>-</td></tr>
+<tr><td>Nurse clinic</td><td>Weight check, nail clip, dental check</td><td>All pets</td><td>10 min</td><td>$24</td><td>Free</td><td>No vet needed</td></tr>
+<tr><td>Out-of-hours emergency</td><td>Seen at the clinic by the vet on call</td><td>All pets</td><td>As needed</td><td>$190</td><td>$160</td><td>Call first: (555) 019-2204</td></tr>
+<tr class="sec"><td colspan="7">💉 Prevention</td></tr>
+<tr><td>Puppy or kitten vaccinations</td><td>Two visits, health check, first flea and worm treatment</td><td>Under 6 months</td><td>2 x 15 min</td><td>$98</td><td>Included</td><td>-</td></tr>
+<tr><td>Annual booster</td><td>Vaccination and yearly health check</td><td>Dogs, cats, rabbits</td><td>15 min</td><td>$64</td><td>Included</td><td>-</td></tr>
+<tr><td>Microchipping</td><td>Chip, registration and a scan to check</td><td>All pets</td><td>10 min</td><td>$28</td><td>$20</td><td>Legally required for dogs and cats</td></tr>
+<tr class="sec"><td colspan="7">🔪 Procedures</td></tr>
+<tr><td>Cat neutering</td><td>Day surgery, pain relief, check-up after 3 days</td><td>From 4 months</td><td>Day stay</td><td>$110 to $145</td><td>20% off</td><td>Nothing to eat after 8pm the night before</td></tr>
+<tr><td>Dog neutering</td><td>Day surgery, pain relief, two check-ups</td><td>From 6 months</td><td>Day stay</td><td>$260 to $420</td><td>20% off</td><td>Price depends on weight</td></tr>
+<tr><td>Dental scale and polish</td><td>Under anaesthetic, with dental X-rays</td><td>Dogs, cats</td><td>Day stay</td><td>from $340</td><td>20% off</td><td>Extractions quoted first</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Prices from 1 March. Pet Club is $16 a month per pet. We will always give you an estimate before any procedure.</p>
+<h2>🕒 Opening hours</h2>
+<div class="card">Mon to Fri: 8:00am to 7:00pm<br>Sat: 8:30am to 4:00pm<br>Sun: emergencies only</div>
+<div class="card">Emergency, any hour: (555) 019-2204. 3 Hazelbrook Lane, parking at the back.</div>
+<h2>📞 Book an appointment</h2>
+<form><input placeholder="Your name"><input placeholder="Phone"><br>
+<input placeholder="Pet's name"><select><option>Kind of pet</option><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Other</option></select><br>
+<select><option>Preferred time</option><option>Morning</option><option>Afternoon</option><option>After 5pm</option></select><input type="date"><br>
+<textarea rows="3" placeholder="What seems to be the matter?"></textarea><br>
+<div class="b" onclick="send()">Request appointment</div></form>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<title>Ironworks Gym</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6, #06b6d4); padding: 41px 13px 23px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #f97316; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #8b5cf6; }
+h2 { font-size: 18px; margin: 29px 0 11px; }
+.plans { display: flex; justify-content: center; gap: 11px; }
+.plan { border-left: 5px solid #f97316; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: 17px; width: 200px; }
+.plan b { font-size: 16px; }
+ul { list-style: none; padding: 0; }
+input, select { padding: 7px; outline: none; margin: 3px; width: 190px; }
+table { margin: 0 auto; font-size: 13px; width: 860px; }
+td, th { padding: 5px 13px; border: 1px solid #ccc; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🏋️ Ironworks Gym</h1><p>Strength, conditioning and boxing in a converted foundry on Calder Street. Open 5:30am to 10pm.</p>
+<div class="b" onclick="trial()">🔥 Book a trial class</div><div class="b b2" onclick="tour()">Take a tour</div></div>
+<h2>📅 Weekly timetable</h2>
+<table>
+<tr><th>Class</th><th>Coach</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
+<tr><td>Barbell Basics</td><td>Marta Oyelaran</td><td>6:00pm</td><td>-</td><td>6:00pm</td><td>-</td><td>6:00pm</td><td>9:00am</td><td>-</td></tr>
+<tr><td>Kettlebell Burn</td><td>Dev Castellanos</td><td>6:30am</td><td>12:15pm</td><td>6:30am</td><td>12:15pm</td><td>-</td><td>10:30am</td><td>-</td></tr>
+<tr><td>Boxing Fundamentals</td><td>Ruth Abernathy</td><td>-</td><td>7:00pm</td><td>-</td><td>7:00pm</td><td>5:30pm</td><td>-</td><td>11:00am</td></tr>
+<tr><td>HIIT 45</td><td>Dev Castellanos</td><td>5:45pm</td><td>6:30am</td><td>5:45pm</td><td>6:30am</td><td>-</td><td>8:00am</td><td>-</td></tr>
+<tr><td>Mobility Flow</td><td>Ines Falk</td><td>8:00pm</td><td>-</td><td>8:00pm</td><td>-</td><td>-</td><td>12:00pm</td><td>10:00am</td></tr>
+<tr><td>Olympic Lifting</td><td>Marta Oyelaran</td><td>-</td><td>6:00pm</td><td>-</td><td>6:00pm</td><td>-</td><td>11:30am</td><td>-</td></tr>
+<tr><td>Spin and Core</td><td>Ines Falk</td><td>7:00am</td><td>-</td><td>7:00am</td><td>5:30pm</td><td>7:00am</td><td>-</td><td>9:00am</td></tr>
+</table>
+<h2>💰 Memberships</h2>
+<div class="plans">
+<div class="plan"><b>Off-Peak</b><p>$39 / month</p><ul><li>✅ Gym floor 9am to 4pm</li><li>✅ 4 classes a month</li><li>✅ Locker hire extra</li></ul><div class="b">Join</div></div>
+<div class="plan"><b>Standard</b><p>$59 / month</p><ul><li>✅ Gym floor any time</li><li>✅ Unlimited classes</li><li>✅ One free guest pass</li></ul><div class="b">Join</div></div>
+<div class="plan"><b>Iron Plus</b><p>$89 / month</p><ul><li>✅ Everything in Standard</li><li>✅ Monthly coach check-in</li><li>✅ Towel and locker included</li></ul><div class="b">Join</div></div>
+</div>
+<h2>📝 Book a trial class</h2>
+<form><input placeholder="Full name"><input placeholder="Email address"><br>
+<select><option>Choose a class</option><option>Barbell Basics</option><option>Kettlebell Burn</option><option>Boxing Fundamentals</option><option>HIIT 45</option><option>Mobility Flow</option></select>
+<input type="date"><br><div class="b" onclick="send()">Reserve my spot</div></form>
+<p style="font-size:11px;color:#999">Your first class is free. Wear trainers and bring a water bottle.</p>
+</body>
+</html>

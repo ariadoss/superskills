@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<title>Quire & Finch Books</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #7c3aed, #2563eb, #059669); padding: 43px 13px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #7c3aed; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #059669; }
+h2 { font-size: 18px; margin: 29px 0 11px; }
+.card { border-left: 5px solid #7c3aed; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 950px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #ddd6fe; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>📚 Quire & Finch Books</h1><p>An independent bookshop on Tanner Street since 1987. New and second-hand books, a children's room upstairs, and an author in the shop most weeks.</p>
+<div class="b" onclick="events()">🎟 See what's on</div><div class="b b2" onclick="order()">Order a book</div></div>
+<h2>🗓 Events this month</h2>
+<table>
+<tr><th>Date</th><th>Time</th><th>Event</th><th>With</th><th>For</th><th>Where</th><th>Ticket</th><th>Places left</th></tr>
+<tr class="sec"><td colspan="8">✍️ Author evenings</td></tr>
+<tr><td>Thu 6</td><td>7:00pm</td><td>Reading and signing: The Salt Road</td><td>Halima Osei</td><td>Adults</td><td>Ground floor</td><td>$8, off the price of the book</td><td>14</td></tr>
+<tr><td>Thu 20</td><td>7:00pm</td><td>In conversation: writing the coast</td><td>Rory Pascoe and Ana Belmonte</td><td>Adults</td><td>Ground floor</td><td>$8</td><td>31</td></tr>
+<tr class="sec"><td colspan="8">🧸 Children's room</td></tr>
+<tr><td>Every Sat</td><td>10:30am</td><td>Story time</td><td>Bea from the shop</td><td>Ages 2 to 5</td><td>Upstairs</td><td>Free, no booking</td><td>-</td></tr>
+<tr><td>Sat 15</td><td>2:00pm</td><td>Draw your own comic</td><td>Illustrator Dan Whitlow</td><td>Ages 7 to 11</td><td>Upstairs</td><td>$5</td><td>6</td></tr>
+<tr class="sec"><td colspan="8">☕ Clubs</td></tr>
+<tr><td>Tue 11</td><td>6:30pm</td><td>Fiction book club: Small Things Like These</td><td>Hosted by Margit</td><td>Adults</td><td>Back room</td><td>Free with the book</td><td>4</td></tr>
+<tr><td>Wed 26</td><td>6:30pm</td><td>Poetry open evening</td><td>Bring a poem or just listen</td><td>All ages</td><td>Ground floor</td><td>Free</td><td>-</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Doors open 20 minutes before. Step-free access to the ground floor and back room; the children's room is up one flight of stairs.</p>
+<h2>🕒 Opening hours</h2>
+<div class="card">Mon to Sat: 9:30am to 6:00pm<br>Thu: open until 8:30pm<br>Sun: 11:00am to 4:00pm</div>
+<div class="card">14 Tanner Street. Two minutes from the market square. (555) 017-8830</div>
+<h2>📖 Order a book</h2>
+<p>If it is in print we can usually have it in the shop in two days.</p>
+<form><input placeholder="Your name"><input placeholder="Email or phone"><br>
+<input placeholder="Title"><input placeholder="Author"><br>
+<select><option>Collect or post</option><option>Collect from the shop</option><option>Post it to me ($4)</option></select><br>
+<textarea rows="3" placeholder="Anything else? Edition, gift wrap, a recommendation"></textarea><br>
+<div class="b" onclick="send()">Send order</div></form>
+</body>
+</html>

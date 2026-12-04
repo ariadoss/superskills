@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<title>Osteria Bruna</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #dc2626, #f59e0b, #16a34a, #0ea5e9); padding: 39px 13px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #dc2626; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #16a34a; }
+h2 { font-size: 18px; margin: 29px 0 11px; }
+.card { border-left: 5px solid #dc2626; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 0 auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 940px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #fde68a; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🍝 Osteria Bruna</h1><p>Northern Italian cooking on Fenwick Lane. Pasta rolled by hand every morning, wines from small growers in Piedmont and Friuli.</p>
+<div class="b" onclick="book()">🍷 Reserve a table</div><div class="b b2" onclick="menu()">See the menu</div></div>
+<h2>📖 Menu</h2>
+<table>
+<tr><th>Dish</th><th>Description</th><th>Dietary</th><th>Small</th><th>Large</th><th>Wine pairing</th><th>Pairing</th></tr>
+<tr class="sec"><td colspan="7">🥗 Antipasti</td></tr>
+<tr><td>Vitello tonnato</td><td>Thin roast veal, tuna and caper sauce</td><td>GF</td><td>$13</td><td>$19</td><td>Arneis, Roero 2024</td><td>$11</td></tr>
+<tr><td>Burrata e fave</td><td>Burrata, broad beans, mint, lemon oil</td><td>V, GF</td><td>$12</td><td>$17</td><td>Vermentino, Liguria</td><td>$10</td></tr>
+<tr><td>Fritto misto</td><td>Squid, courgette and sage in light batter</td><td>DF</td><td>$14</td><td>$21</td><td>Prosecco Brut</td><td>$9</td></tr>
+<tr class="sec"><td colspan="7">🍝 Primi</td></tr>
+<tr><td>Tajarin al burro</td><td>Egg yolk pasta, sage butter, white truffle shavings</td><td>V</td><td>$18</td><td>$26</td><td>Langhe Nebbiolo 2022</td><td>$13</td></tr>
+<tr><td>Agnolotti del plin</td><td>Pinched pasta filled with roast pork and cabbage</td><td>-</td><td>$17</td><td>$25</td><td>Barbera d'Asti 2023</td><td>$12</td></tr>
+<tr><td>Risotto al Barolo</td><td>Carnaroli rice, red wine, aged Castelmagno</td><td>V, GF</td><td>$17</td><td>$24</td><td>Dolcetto d'Alba</td><td>$11</td></tr>
+<tr class="sec"><td colspan="7">🥩 Secondi</td></tr>
+<tr><td>Brasato</td><td>Beef cheek braised 6 hours, soft polenta</td><td>GF</td><td>-</td><td>$34</td><td>Barolo 2019</td><td>$19</td></tr>
+<tr><td>Branzino al forno</td><td>Whole sea bass, potatoes, olives, capers</td><td>GF, DF</td><td>-</td><td>$32</td><td>Friulano, Collio 2024</td><td>$12</td></tr>
+</table>
+<p style="font-size:11px;color:#999">V vegetarian, GF gluten free, DF dairy free. Tell us about any allergy.</p>
+<h2>🕒 Opening hours</h2>
+<div class="card">Tue to Thu: 5:30pm to 10:00pm<br>Fri and Sat: 5:00pm to 11:00pm<br>Sun: 12:00pm to 9:00pm<br>Closed Monday</div>
+<h2>📞 Reserve a table</h2>
+<form><input placeholder="Your name"><input placeholder="Phone (555) 014-2297"><br>
+<select><option>Party size</option><option>1-2</option><option>3-4</option><option>5-6</option><option>7-10</option></select><input type="date"><br>
+<select><option>Time</option><option>5:30pm</option><option>7:00pm</option><option>8:30pm</option></select><br>
+<textarea rows="3" placeholder="Notes, allergies, occasion"></textarea><br>
+<div class="b" onclick="send()">Request booking</div></form>
+</body>
+</html>

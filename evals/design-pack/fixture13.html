@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+<title>Saltmarsh Ferry</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #0ea5e9, #a855f7, #f59e0b); padding: 37px 12px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #a855f7; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #f59e0b; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #a855f7; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #bae6fd; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>⛴ Saltmarsh Ferry</h1><p>The passenger and bike ferry between Harrow Quay and Gull Island, run by the same family since 1974. Twenty-five minutes each way.</p>
+<div class="b" onclick="next()">⏱ Next sailing</div><div class="b b2" onclick="book()">Book a vehicle space</div></div>
+<h2>🗓 Timetable, 1 May to 30 September</h2>
+<table>
+<tr><th>Leaves Harrow Quay</th><th>Arrives Gull Island</th><th>Leaves Gull Island</th><th>Arrives Harrow Quay</th><th>Days</th><th>Boat</th><th>Bikes</th><th>Notes</th></tr>
+<tr class="sec"><td colspan="8">🌅 Morning</td></tr>
+<tr><td>7:10am</td><td>7:35am</td><td>7:45am</td><td>8:10am</td><td>Mon to Fri</td><td>Marsh Wren</td><td>12 spaces</td><td>Commuter sailing, no dogs on deck seats</td></tr>
+<tr><td>9:00am</td><td>9:25am</td><td>9:40am</td><td>10:05am</td><td>Every day</td><td>Marsh Wren</td><td>12 spaces</td><td>-</td></tr>
+<tr><td>11:00am</td><td>11:25am</td><td>11:40am</td><td>12:05pm</td><td>Every day</td><td>Sandpiper</td><td>6 spaces</td><td>Step-free boarding</td></tr>
+<tr class="sec"><td colspan="8">🌞 Afternoon and evening</td></tr>
+<tr><td>1:30pm</td><td>1:55pm</td><td>2:10pm</td><td>2:35pm</td><td>Every day</td><td>Marsh Wren</td><td>12 spaces</td><td>-</td></tr>
+<tr><td>4:00pm</td><td>4:25pm</td><td>4:40pm</td><td>5:05pm</td><td>Every day</td><td>Sandpiper</td><td>6 spaces</td><td>Step-free boarding</td></tr>
+<tr><td>6:15pm</td><td>6:40pm</td><td>6:50pm</td><td>7:15pm</td><td>Fri, Sat, Sun</td><td>Marsh Wren</td><td>12 spaces</td><td>Last boat back. Do not miss it</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Sailings can be cancelled in winds above force 6. Call 555 0142 after 6:30am for today's status.</p>
+<h2>🎟 Fares</h2>
+<table style="width:700px">
+<tr><th>Ticket</th><th>Single</th><th>Day return</th><th>Book of ten</th></tr>
+<tr><td>Adult</td><td>$7.00</td><td>$12.00</td><td>$55.00</td></tr>
+<tr><td>Child, 5 to 15</td><td>$3.50</td><td>$6.00</td><td>$27.00</td></tr>
+<tr><td>Under 5</td><td>Free</td><td>Free</td><td>-</td></tr>
+<tr><td>Bike</td><td>$2.00</td><td>$3.00</td><td>$14.00</td></tr>
+<tr><td>Dog</td><td>Free</td><td>Free</td><td>-</td></tr>
+<tr><td>Islander, with card</td><td>$4.00</td><td>$6.50</td><td>$30.00</td></tr>
+</table>
+<div class="card"><b>Paying</b><br>Pay on board by card or cash. Books of ten are sold at the quay kiosk.</div>
+<h2>🚗 Vehicle spaces</h2>
+<p>The Marsh Wren carries two small vehicles for islanders and deliveries. Ask at least a day ahead.</p>
+<form><input placeholder="Your name"><input placeholder="Phone"><br>
+<input placeholder="Date"><select><option>Which sailing</option><option>7:10am</option><option>9:00am</option><option>1:30pm</option><option>6:15pm</option></select><br>
+<textarea rows="3" placeholder="Vehicle type and length"></textarea><br>
+<div class="b" onclick="send()">Ask for a space</div></form>
+</body>
+</html>
