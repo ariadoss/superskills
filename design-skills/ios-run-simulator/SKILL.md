@@ -36,6 +36,8 @@ Use this skill when the user:
 Do **not** use it for unit/UI test runs (`xcodebuild test`) — that's a different
 goal. This is about meeting the app as a user would.
 
+> **Optional: MobileBuildMCP.** Sentry's MobileBuildMCP (MIT) wraps the same build, simulator and UI-automation steps as MCP tools or a CLI. It is not required by this skill. Pinned install: `npm install -g mobilebuildmcp@2.7.1`. It reports its own runtime errors to Sentry; set `MOBILEBUILDMCP_SENTRY_DISABLED=true` to turn that off. Pin, scope and refresh steps: `vendor/mobilebuildmcp/UPSTREAM`.
+
 ## Process
 
 Run the steps in order. Each step's output feeds the next, so don't hardcode

@@ -239,6 +239,15 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 | `/hooked-ux` | Design habit-forming product loops using the Hook Model (Trigger, Action, Variable Reward, Investment) |
 | `/human-architect-mindset` | Systematic architectural thinking emphasizing irreplaceable human capabilities in system design |
 | `/ios-dev` | iOS and Swift development covering SwiftUI, Human Interface Guidelines, accessibility, and app architecture |
+| `/apple-release-review` | Release review for macOS and iOS apps: security, privacy, UX and distribution issues with fixes |
+| `/ios-background-processing` | Background refresh, BGTaskScheduler, background downloads and silent push handling |
+| `/ios-cloudkit-sync` | CloudKit sync with CKSyncEngine, conflict resolution, sharing and account monitoring |
+| `/ios-paywall-generator` | StoreKit 2 subscription paywall with SwiftUI views |
+| `/ios-push-notifications` | APNs registration, handling and rich notifications |
+| `/ios-run-device` | Build, install and run an app on a physical device from the CLI |
+| `/ios-run-simulator` | Build, install, run and screenshot an app in the iOS Simulator |
+| `/ios-subscription-lifecycle` | StoreKit 2 grace periods, billing retry, offer codes, win-back offers and upgrade paths |
+| `/macos-capabilities` | macOS sandboxing, app extensions, menu bar apps and background execution |
 | `/negentropy-lens` | Evaluate systems through an entropy/negentropy lens. Is this system decaying or growing? |
 | `/organic-first-campaign` | Design grassroots-first campaigns for organizations facing spending disadvantages |
 | `/vercel-react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering |
@@ -246,7 +255,8 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 | `/vercel-react-view-transitions` | Implement smooth animations using React's View Transition API |
 | `/relationship-design` | Design AI-first interfaces that build ongoing relationships through memory and trust evolution |
 | `/renaissance-architecture` | Software architecture principles for building genuinely new solutions, not derivative work |
-| `/swiftui-alarmkit` | Schedule alarms and countdown timers in iOS apps using AlarmKit (iOS 18+) |
+| `/swiftui-alarmkit` | Schedule alarms and countdown timers in iOS apps using AlarmKit (iOS 26+, iPhone and iPad) |
+| `/swiftui-eventkit` | Read calendar events with EventKit: access, rolling-window fetch, filtering, change handling, meeting links |
 | `/swiftui-charts-3d` | Create 3D data visualizations using Swift Charts (iOS/macOS 26+) |
 | `/swiftui-text-editing` | SwiftUI text styling and rich text editing patterns with AttributedString |
 | `/swiftui-toolbars` | Modern SwiftUI toolbar patterns including customizable toolbars and search integration |

@@ -32,6 +32,8 @@ Use when the user wants to:
 
 Not for the Simulator (use `ios-run-simulator`) and not for `xcodebuild test`.
 
+> **Optional: MobileBuildMCP.** Sentry's MobileBuildMCP (MIT) wraps the same build, simulator and UI-automation steps as MCP tools or a CLI. It is not required by this skill. Pinned install: `npm install -g mobilebuildmcp@2.7.1`. It reports its own runtime errors to Sentry; set `MOBILEBUILDMCP_SENTRY_DISABLED=true` to turn that off. Pin, scope and refresh steps: `vendor/mobilebuildmcp/UPSTREAM`.
+
 ## Prerequisites (one-time, partly interactive — cannot be scripted)
 
 1. **Device connected** by USB (or paired over Wi-Fi).

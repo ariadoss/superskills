@@ -1,4 +1,4 @@
-# Superskills `v2.57.3`
+# Superskills `v2.58.0`
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
@@ -454,7 +454,8 @@ From [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills), 
 | **Typography** | `/typography` |
 | **React / Next.js** | `/vercel-react-best-practices`, `/vercel-react-view-transitions`, `/vercel-composition-patterns`, `/vercel-react-native-skills` |
 | **Vercel** | `/deploy-to-vercel`, `/vercel-cli-with-tokens`, `/web-design-guidelines` |
-| **Swift / iOS** | `/ios-dev`, `/swiftui-toolbars`, `/swiftui-charts-3d`, `/swiftui-alarmkit`, `/swiftui-text-editing`, `/swiftui-webkit` |
+| **Swift / iOS** | `/ios-dev`, `/swiftui-toolbars`, `/swiftui-charts-3d`, `/swiftui-alarmkit`, `/swiftui-text-editing`, `/swiftui-webkit`, `/swiftui-eventkit` |
+| **iOS / macOS app build** | `/ios-run-simulator`, `/ios-run-device`, `/ios-push-notifications`, `/ios-background-processing`, `/ios-cloudkit-sync`, `/ios-paywall-generator`, `/ios-subscription-lifecycle`, `/macos-capabilities`, `/apple-release-review` |
 | **App Marketing** | `/app-store-screenshots` |
 | **Architecture** | `/renaissance-architecture`, `/human-architect-mindset`, `/negentropy-lens`, `/relationship-design` |
 | **Engineering** | `/bencium-code-conventions`, `/full-output-enforcement`, `/adaptive-communication` |
