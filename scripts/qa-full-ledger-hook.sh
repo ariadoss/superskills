@@ -52,9 +52,7 @@ if [ -z "$report" ] || [ ! -f "$report" ]; then
     if [ -n "$unadopted" ]; then
       echo "/qa-full ran, but no report this session wrote was found. These reports in this repo's worktrees are fresh, but no command of this session named them before they were written (a computed name such as \$(date +%F), or another session's run):"
       # Worktree folder and file name only, already cut to [A-Za-z0-9._-] by the lib.
-      printf '%s\n' "$unadopted" | while IFS= read -r p; do
-        printf '  %s\n' "$p"
-      done
+      printf '%s\n' "$unadopted" | sed 's/^/  /'
       echo "If one of them is a report this session wrote, save it again unchanged at its own path with the Write tool so the hook can see it. Never copy, move or rewrite a report another session produced. Otherwise finish Step 10: write the report with its accounting ledger."
     else
       echo "/qa-full ran but wrote no report under qa-full-reports/. Finish Step 10: write the report with its accounting ledger."
