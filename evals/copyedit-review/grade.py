@@ -127,7 +127,7 @@ def main(argv=None):
         tpr = calibrate.metrics(c)["TPR (recall)"]
         print(f"run {n} ({Path(path).name}): {fmt(c)} TPR={'n/a' if tpr is None else tpr} "
               f"missing: {stats['missing']} invalid: {stats['invalid']} extra: {stats['extra']}")
-        if floor is not None and tpr is not None and tpr < floor:
+        if tpr is not None and tpr < floor:
             floor_fail.append((n, tpr))
         for (fid, idx), h, j in zip(cells, human, judge):
             rc = calibrate.confusion([h], [j], positive=POSITIVE)
