@@ -51,11 +51,11 @@ if [ -z "$report" ] || [ ! -f "$report" ]; then
     unadopted="$(qfl_unadopted_reports "${cwd:-.}" "${transcripts[@]}")"
     if [ -n "$unadopted" ]; then
       echo "/qa-full ran, but no report this session wrote was found. These reports in this repo's worktrees are fresh, but no command of this session named them before they were written (a computed name such as \$(date +%F), or another session's run):"
-      # Printable ASCII only, as for the report path below.
+      # File names only, already cut to [A-Za-z0-9._-] by the lib.
       printf '%s\n' "$unadopted" | while IFS= read -r p; do
-        printf '  %s\n' "$(printf '%s' "$p" | LC_ALL=C tr -cd '[:print:]')"
+        printf '  qa-full-reports/%s\n' "$p"
       done
-      echo "If one is this run's report, write it again with the Write tool so the hook can see it. Otherwise finish Step 10: write the report with its accounting ledger."
+      echo "If one of them is this run's own report, save it again unchanged with the Write tool so the hook can see it. Never rewrite a report you did not produce. Otherwise finish Step 10: write the report with its accounting ledger."
     else
       echo "/qa-full ran but wrote no report under qa-full-reports/. Finish Step 10: write the report with its accounting ledger."
     fi
