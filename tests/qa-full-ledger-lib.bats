@@ -1004,3 +1004,18 @@ stamped_write() {
   run bash -c "$(printf '%q' "$HOOK") <<< '$(hook_input)' 2>&1"
   [ "$status" -eq 2 ] || { echo "written report, status $status: $output"; return 1; }
 }
+
+@test "run_start: a resumed session that ran /qa-full twice starts at the second run" {
+  stamped_call "2023-01-01T00:00:00.000Z" qa-full
+  stamped_call "2023-01-01T05:00:00.000Z" review
+  stamped_call "2023-01-02T00:00:00.000Z" superskills:qa-full
+  run qfl_run_start "$T"
+  [ "$output" = "$(date -u -j -f '%Y-%m-%dT%H:%M:%S' '2023-01-02T00:00:00' +%s 2>/dev/null || date -u -d '2023-01-02T00:00:00' +%s)" ] || { echo "got: [$output]"; return 1; }
+}
+
+@test "run_start: with no /qa-full record it falls back to the earliest timestamp" {
+  stamped_call "2023-01-01T00:00:00.000Z" review
+  stamped_call "2023-01-01T05:00:00.000Z" defense
+  run qfl_run_start "$T"
+  [ "$output" = "$(date -u -j -f '%Y-%m-%dT%H:%M:%S' '2023-01-01T00:00:00' +%s 2>/dev/null || date -u -d '2023-01-01T00:00:00' +%s)" ] || { echo "got: [$output]"; return 1; }
+}
