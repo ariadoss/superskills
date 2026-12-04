@@ -33,6 +33,11 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+try:
+    import humanize_link  # noqa: E402,F401  (resolves the humanize toolkit first)
+except ImportError as _e:
+    sys.exit(f"copyedit.py: {_e}")
+
 import flags  # noqa: E402
 import ledger  # noqa: E402
 import masking  # noqa: E402
@@ -115,22 +120,45 @@ def _dash_pass(masked, state, skipped=None):
     return new, rows
 
 
+# The revert search below tries every place each row's ``after`` could sit, which
+# grows exponentially with the rows on one line. Past these limits the line is
+# judged not revertible and gets one whole-line row, which is always correct.
+_REVERT_MAX_ROWS = 40
+_REVERT_BUDGET = 20000
+
+
 def _revertible(group, original_line, final_line):
     """True when swapping each row's ``after`` back to its ``before`` in the final
     line, one row after another in ledger order, gives the original line. Every
     place an ``after`` could sit is tried, so independent fixes always pass. A
     later fix that rewrote an earlier fix's output fails (its ``after`` is gone),
-    and the SKILL.md revert procedure could not run on those rows."""
-    if not group:
-        return final_line == original_line
-    row, rest = group[0], group[1:]
-    start = final_line.find(row.after)
-    while start != -1 and row.after:
-        end = start + len(row.after)
-        if _revertible(rest, original_line, final_line[:start] + row.before + final_line[end:]):
-            return True
-        start = final_line.find(row.after, start + 1)
-    return False
+    and the SKILL.md revert procedure could not run on those rows. A search that
+    passes ``_REVERT_BUDGET`` attempts, or a line with more than
+    ``_REVERT_MAX_ROWS`` rows, also fails, so the caller falls back to one row."""
+    if len(group) > _REVERT_MAX_ROWS:
+        return False
+    budget = [_REVERT_BUDGET]
+    seen = set()
+
+    def search(k, line):
+        if k == len(group):
+            return line == original_line
+        if (k, line) in seen or budget[0] <= 0:
+            return False
+        seen.add((k, line))
+        row = group[k]
+        start = line.find(row.after) if row.after else -1
+        while start != -1:
+            budget[0] -= 1
+            if budget[0] <= 0:
+                return False
+            end = start + len(row.after)
+            if search(k + 1, line[:start] + row.before + line[end:]):
+                return True
+            start = line.find(row.after, start + 1)
+        return False
+
+    return search(0, final_line)
 
 
 def _merge_rows(rows, original, final):
@@ -273,6 +301,11 @@ def main(argv=None):
     real = os.path.realpath(source)
     if real in (os.path.realpath(out_path), os.path.realpath(ledger_path)):
         return _fail(f"refusing to overwrite the source: {out_path} resolves to {source}")
+    for path in (out_path, ledger_path):
+        if os.path.islink(path):
+            return _fail(f"refusing to write through a symlink: {path}")
+        if os.path.exists(path) and not os.path.isfile(path):
+            return _fail(f"refusing to write: {path} exists and is not a regular file")
     write_prose(out_path, out)
     write_prose(ledger_path, ledger.render(rows))
     print(f"{len(rows)} fixes: {out_path} (ledger: {ledger_path})")

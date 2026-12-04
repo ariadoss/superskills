@@ -121,3 +121,13 @@ assert sys.path == before, sys.path
   run bash -c "grep -lE '^[[:space:]]*(import|from) +(humanize_toolkit|mla_format|textio|emdash_fix)' '$TK'/*.py | grep -v humanize_link.py || true"
   [ -z "$output" ] || { echo "direct humanize imports in: $output"; return 1; }
 }
+
+@test "copyedit.py without the humanize toolkit exits 1 with one clean line, no traceback" {
+  mkdir -p "$BATS_TEST_TMPDIR/lone2/skills/copyedit"
+  cp -R "$TK" "$BATS_TEST_TMPDIR/lone2/skills/copyedit/"
+  printf 'The the cat.\n' > "$BATS_TEST_TMPDIR/x.md"
+  run python3 -B -I "$BATS_TEST_TMPDIR/lone2/skills/copyedit/toolkit/copyedit.py" --stdout "$BATS_TEST_TMPDIR/x.md"
+  [ "$status" -eq 1 ]
+  [[ "$output" == "copyedit.py: "*"humanize"* ]] || false
+  [[ "$output" != *"Traceback"* ]] || false
+}
