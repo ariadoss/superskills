@@ -1,0 +1,34 @@
+Upstream:   https://github.com/getsentry/MobileBuildMCP
+Pin:        tag v2.7.1 = commit d13ff0c707b0681769cf31da0eb42c4f94ceafff
+            (annotated tag; the tag object is d1e00bf3, the commit is the
+            one above). Pin by commit.
+Version:    2.7.1 (package.json)
+License:    MIT (see LICENSE)
+Scope:      DOCS AND SKILLS ONLY. The full tree is 1,837 files (about 1,450
+            of them TypeScript source, plus fixtures and example projects),
+            which is not worth carrying. Kept: LICENSE, README.md,
+            CHANGELOG.md, SECURITY.md, THIRD_PARTY_LICENSES,
+            config.example.yaml, package.json, skills/. Dropped: src/,
+            example_projects/, manifests/, schemas/, benchmarks/, .github/,
+            .agents/ (the maintainers' own review skills), tooling configs,
+            .git. Files are vendored unmodified; this UPSTREAM is the only
+            addition.
+Role:       snapshot + reference, NOT the runtime. Nothing here is executed
+            or linked by ./setup. design-skills/ios-run-simulator and
+            ios-run-device point at the installed `mobilebuildmcp` binary.
+Install:    pinned (npm package matching the snapshot):
+              npm install -g mobilebuildmcp@2.7.1
+            or without a global install, in an MCP client config:
+              npx -y mobilebuildmcp@2.7.1 mcp
+            Homebrew (tracks the latest release, not pinned):
+              brew tap getsentry/xcodebuildmcp && brew install mobilebuildmcp
+            Requires macOS and Xcode 16+. Node 18+ for the npm route.
+Telemetry:  The tool reports its own internal runtime errors to Sentry (never
+            tool inputs/outputs, env vars or source). Turn it off per
+            README.md "Privacy" and upstream's privacy doc, with either:
+              MOBILEBUILDMCP_SENTRY_DISABLED=true     (env var; SENTRY_DISABLED=true also works)
+              sentryDisabled: true                    (project config, see config.example.yaml)
+            In an MCP client config:
+              { "env": { "MOBILEBUILDMCP_SENTRY_DISABLED": "true" } }
+            Variable names confirmed in upstream src/utils/sentry-config.ts at this pin.
+Refresh:    scripts/sync-mobilebuildmcp.sh --rev <commit-or-tag>   (deliberate, never auto)
