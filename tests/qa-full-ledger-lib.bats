@@ -725,6 +725,90 @@ same_file() {
   [[ "$output" == *feature-2026-12-04.md* && "$output" == *"/review"* ]] || { echo "$output"; return 1; }
 }
 
+# stamped_bash <iso-timestamp> <command> — a Bash call carrying a record timestamp.
+stamped_bash() {
+  jq -cn --arg t "$1" --arg c "$2" '{type:"assistant",timestamp:$t,message:{content:[{type:"tool_use",name:"Bash",input:{command:$c}}]}}' >> "$T"
+}
+
+@test "report_path: a report named only after it was written (a later cat) is not adopted" {
+  # A parallel session wrote it; this session merely read it by name.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  : > "$WT/qa-full-reports/theirs.md"; touch -t 202101010000 "$WT/qa-full-reports/theirs.md"
+  stamped_bash "2022-01-01T00:00:00.000Z" "cat $WT/qa-full-reports/theirs.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { echo "read-only reference adopted: $output"; return 1; }
+}
+
+@test "report_path: a report written by a stamped command before its mtime is adopted" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  stamped_bash "2021-01-01T00:00:00.000Z" "cd $WT && cat > qa-full-reports/mine.md <<EOF"
+  : > "$WT/qa-full-reports/mine.md"; touch -t 202201010000 "$WT/qa-full-reports/mine.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = mine.md ] || { echo "got: $output"; return 1; }
+}
+
+@test "report_path: a cwd report older than the session's last /qa-full call is not used" {
+  # A resumed session runs /qa-full again; the earlier run's report is stale.
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  : > "$PROJ/qa-full-reports/earlier-run.md"; touch -t 202201010000 "$PROJ/qa-full-reports/earlier-run.md"
+  stamped_call "2023-01-01T00:00:00.000Z" qa-full
+  run qfl_report_path "$PROJ" "$T"
+  [ -z "$output" ] || { echo "earlier run's report used: $output"; return 1; }
+}
+
+@test "report_path: a /qa-full typed as a slash command also sets the run start" {
+  printf '{"type":"user","timestamp":"2023-01-01T00:00:00.000Z","message":{"content":"<command-name>/qa-full</command-name>"}}\n' >> "$T"
+  stamped_call "2020-01-01T00:00:00.000Z" review
+  : > "$PROJ/qa-full-reports/earlier-run.md"; touch -t 202201010000 "$PROJ/qa-full-reports/earlier-run.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ -z "$output" ] || { echo "earlier run's report used: $output"; return 1; }
+}
+
+@test "report_path: a worktree path ending in a space is found" {
+  make_worktree_pair
+  WT2="$BATS_TEST_TMPDIR/wt-trail "
+  git -C "$PROJ" worktree add -q -b wt2 "$WT2"; mkdir -p "$WT2/qa-full-reports"
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cd '$WT2' && cat > qa-full-reports/r.md <<EOF"
+  : > "$WT2/qa-full-reports/r.md"
+  run qfl_report_path "$PROJ" "$T"
+  same_file "$output" "$WT2/qa-full-reports/r.md"
+}
+
+@test "report_path: a worktree path containing a newline is found" {
+  make_worktree_pair
+  WT2="$BATS_TEST_TMPDIR/wt"$'\n'"line"
+  git -C "$PROJ" worktree add -q -b wt2 "$WT2"; mkdir -p "$WT2/qa-full-reports"
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line "cat > qa-full-reports/nl.md <<EOF"
+  : > "$WT2/qa-full-reports/nl.md"
+  run qfl_report_path "$PROJ" "$T"
+  [ "$(basename "$output")" = nl.md ] && [ -f "$output" ] || { echo "got: [$output]"; return 1; }
+}
+
+@test "report_path: works with an unwritable TMPDIR under bash 3.2 rules" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  write_report "$WT" r.md
+  : > "$WT/qa-full-reports/r.md"
+  run env TMPDIR=/nonexistent /bin/bash -c 'set -uo pipefail; source "$1"; qfl_report_path "$2" "$3"' _ \
+    "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh" "$PROJ" "$T"
+  [ "$(basename "$output")" = r.md ] || { echo "got: [$output] status $status"; return 1; }
+}
+
+@test "hook: a fresh sibling report this session never named is listed in the message" {
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  bash_line 'cd '"$WT"' && cat > "qa-full-reports/$(git branch --show-current)-$(date +%F).md" <<EOF'
+  : > "$WT/qa-full-reports/wt-2026-12-04.md"
+  run /bin/bash -c "$(printf '%q' "$HOOK") <<< '$(hook_input)' 2>&1"
+  [ "$status" -eq 2 ] || { echo "status $status: $output"; return 1; }
+  [[ "$output" == *"wt-2026-12-04.md"* && "$output" == *"Write tool"* ]] || { echo "$output"; return 1; }
+}
+
 # The hook runs under pipefail. A `producer | grep -q` pipeline there loses a
 # match whenever the producer still has more than a pipe buffer to write after
 # grep exits: the producer dies of SIGPIPE and the pipeline reports failure.

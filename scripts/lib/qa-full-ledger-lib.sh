@@ -189,70 +189,135 @@ qfl_written_report() {
   return 0
 }
 
+# qfl_run_start <transcript> [transcript...] — when this /qa-full run began:
+# the latest qa-full invocation (Skill call or typed /qa-full) in the first
+# transcript, as epoch seconds. Falls back to qfl_session_start over all of
+# them. A resumed session that runs /qa-full again must not accept the earlier
+# run's report, and the session's first record can be days older than the run.
+qfl_run_start() {
+  local t
+  t="$(jq -r 'select(type=="object")
+      | select((.type=="assistant" and any(.message.content[]?; .type=="tool_use" and .name=="Skill" and ((.input.skill // "") | sub("^.*:"; "")) == "qa-full"))
+            or (.type=="user" and ((.message.content | if type=="string" then . else (map(.text? // "") | join(" ")) end) | contains("<command-name>/qa-full</command-name>"))))
+      | .timestamp // empty' "$1" 2>/dev/null \
+    | jq -Rr 'sub("\\.[0-9]+Z$"; "Z") | try fromdateiso8601 catch empty' 2>/dev/null \
+    | LC_ALL=C sort -n | tail -1)"
+  if [ -n "$t" ]; then printf '%s\n' "$t"; return 0; fi
+  qfl_session_start "$@"
+}
+
 # qfl_report_path <cwd> <transcript...> — the last report the session wrote
 # (qa-full may run against a repo other than the session cwd), else the newest
-# report under the cwd that is no older than the session.
+# report under the cwd that is no older than this run.
 #
 # The fallback exists because a report written by a Bash heredoc is invisible to
 # qfl_written_report. It used to accept ANY report under the cwd, so a session
 # that ran /qa-full against another repo (an eval fixture, a sibling project)
 # was sent back to justify a days-old ledger it never wrote. A report is now
 # rejected only when the transcript's own timestamps prove it predates the
-# session; a transcript without timestamps keeps the old behaviour.
+# run (qfl_run_start); a transcript without timestamps keeps the old behaviour.
 #
 # When the cwd has no fresh report, the repo's worktrees are tried next (see
-# qfl_worktree_report); with no session start time there is no freshness
-# floor, so that search is skipped.
+# qfl_worktree_report); with no start time there is no freshness floor, so
+# that search is skipped.
 qfl_report_path() {
   local cwd="$1"; shift
   local written start found
   written="$(qfl_written_report "$@")"
   if [ -n "$written" ]; then printf '%s\n' "$written"; return 0; fi
-  start="$(qfl_session_start "$@")"
+  start="$(qfl_run_start "$@")"
   found="$(qfl_latest_report "$cwd" "$start")"
   if [ -n "$found" ]; then printf '%s\n' "$found"; return 0; fi
   [ -n "$start" ] || return 0
   qfl_worktree_report "$cwd" "$start" "$@"
 }
 
+# _qfl_fresh_worktree_reports <cwd> <min-epoch> — fills _QFL_RM (mtimes) and
+# _QFL_RF (paths) with every qa-full report, across the git worktrees of the
+# cwd's repo, last modified at or after min-epoch. Arrays, not a joined string:
+# a path may hold spaces, tabs or newlines. `worktree list -z` prints such a
+# path whole; without -z a newline in it splits the record.
+_qfl_fresh_worktree_reports() {
+  local cwd="$1" min="$2" rec wt f m
+  _QFL_RM=(); _QFL_RF=()
+  while IFS= read -r -d '' rec; do
+    case "$rec" in "worktree "*) wt="${rec#worktree }" ;; *) continue ;; esac
+    for f in "$wt"/qa-full-reports/*.md; do
+      [ -f "$f" ] || continue
+      m="$(_qfl_mtime "$f")" || continue
+      [ "$m" -ge "$min" ] || continue
+      _QFL_RM+=("$m"); _QFL_RF+=("$f")
+    done
+  done < <(git -C "$cwd" worktree list --porcelain -z 2>/dev/null)
+}
+
+# _qfl_bash_lines <transcript...> — every line of every Bash command, as
+# "<epoch><TAB><line>". The epoch is the record's timestamp, 0 when it has none.
+_qfl_bash_lines() {
+  local f
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    jq -r 'select(type=="object" and .type=="assistant")
+      | ((.timestamp // "") | sub("\\.[0-9]+Z$"; "Z") | (try fromdateiso8601 catch 0)) as $e
+      | .message.content[]? | select(.type=="tool_use" and .name=="Bash")
+      | (.input.command // "") | split("\n")[] | "\($e)\t\(.)"' "$f" 2>/dev/null
+  done
+  return 0
+}
+
 # qfl_worktree_report <cwd> <min-epoch> <transcript...> — the newest fresh
-# report across the git worktrees of the cwd's repo whose file name this
-# session's own Bash commands name as qa-full-reports/<name>, or nothing. A
-# session started in the main checkout often runs /qa-full in a sibling
-# worktree to keep the owner's local changes untouched, and a heredoc report
-# there is otherwise never seen.
+# report across the git worktrees of the cwd's repo whose file name one of this
+# session's own Bash commands names as qa-full-reports/<name> no later than the
+# file was last written, or nothing. A session started in the main checkout
+# often runs /qa-full in a sibling worktree to keep the owner's local changes
+# untouched, and a heredoc report there is otherwise never seen.
 #
 # Matching the report's name, not the worktree's path, means no path is
 # resolved: a worktree reached through a symlink, a relative cd or ~ is found
 # the same way. A parallel session's report is never adopted just because this
 # session ran `git -C <repo> log` or a read-only cd there, and two worktrees
-# cannot share a branch, so their <branch>-<date>.md names differ. Tool output
-# and file contents are not searched. Known miss: a name the shell computes
-# (`$(date +%F)`); the hook then blocks once and fails open on the next stop.
+# cannot share a branch, so their <branch>-<date>.md names differ. A command
+# that names the report only after it was written (`cat` of a parallel
+# session's report) does not count: the file changed after the command, or the
+# command did not write it. Commands without a timestamp count at any time.
+# Tool output and file contents are not searched. Known miss: a name the shell
+# computes (`$(date +%F)`); the hook then lists the fresh unnamed reports.
 qfl_worktree_report() {
-  local cwd="$1" min="$2" wt f m re cmds="" best="" best_m=-1 candidates=""
+  local cwd="$1" min="$2" lines f m b re i best="" best_m=-1
   shift 2
   # Freshness first: most sessions have no fresh report in any worktree, and
   # then the transcripts are never parsed.
-  while IFS= read -r wt; do
-    [ -n "$wt" ] || continue
-    while IFS= read -r f; do
-      [ -n "$f" ] || continue
-      m="$(_qfl_mtime "$f")" || continue
-      [ "$m" -lt "$min" ] && break # ls -t lists newest first: the rest are older
-      candidates+="$m $f"$'\n'
-    done < <(ls -t "$wt"/qa-full-reports/*.md 2>/dev/null)
-  done < <(git -C "$cwd" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
-  [ -n "$candidates" ] || return 0
-  cmds="$(_qfl_tool_uses "$@" | jq -r 'select(.name=="Bash") | .input.command // empty' 2>/dev/null)"
-  [ -n "$cmds" ] || return 0
-  while read -r m f; do
-    [ -n "$f" ] || continue
+  _qfl_fresh_worktree_reports "$cwd" "$min"
+  [ "${#_QFL_RF[@]}" -gt 0 ] || return 0
+  lines="$(_qfl_bash_lines "$@")"
+  [ -n "$lines" ] || return 0
+  for ((i = 0; i < ${#_QFL_RF[@]}; i++)); do
+    f="${_QFL_RF[$i]}"; m="${_QFL_RM[$i]}"; b="${f##*/}"
+    # A newline in the name would split the pattern into two.
+    case "$b" in *$'\n'*) continue ;; esac
     # The name must end there: writing x.md.bak or x.mdx does not name x.md.
-    re="$(printf '%s' "${f##*/}" | sed 's/[][\\.*^$+?(){}|/]/\\&/g')"
-    printf '%s\n' "$cmds" | grep -E -- "qa-full-reports/${re}([^A-Za-z0-9._-]|\$)" >/dev/null || continue
+    re="$(printf '%s' "$b" | sed 's/[][\\.*^$+?(){}|/]/\\&/g')"
+    # Two seconds of slack: mtime and the record's timestamp are both whole
+    # seconds read from the same clock, but they are taken at different moments.
+    printf '%s\n' "$lines" | awk -F '\t' -v m="$((m + 2))" '$1 <= m' \
+      | grep -E -- "qa-full-reports/${re}([^A-Za-z0-9._-]|\$)" >/dev/null || continue
     [ "$m" -gt "$best_m" ] && { best="$f"; best_m="$m"; }
-  done <<<"$candidates"
+  done
   [ -n "$best" ] && printf '%s\n' "$best"
+  return 0
+}
+
+# qfl_unadopted_reports <cwd> <transcript...> — fresh reports in the cwd repo's
+# worktrees, one path per line, for the hook's "wrote no report" message when
+# qfl_report_path found none of them (a computed name, or a parallel session).
+qfl_unadopted_reports() {
+  local cwd="$1" start i
+  shift
+  start="$(qfl_run_start "$@")"
+  [ -n "$start" ] || return 0
+  _qfl_fresh_worktree_reports "$cwd" "$start"
+  for ((i = 0; i < ${#_QFL_RF[@]}; i++)); do
+    printf '%s\n' "${_QFL_RF[$i]}"
+  done
   return 0
 }
