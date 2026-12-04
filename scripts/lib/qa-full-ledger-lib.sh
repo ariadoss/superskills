@@ -35,12 +35,15 @@ qfl_invoked_skills() {
 # qfl_invoked_qafull <transcript...> — exit 0 when the session invoked /qa-full
 # through the Skill tool or as a typed slash command.
 qfl_invoked_qafull() {
-  qfl_invoked_skills "$@" | grep -qx 'qa-full' && return 0
+  # Here-strings and `grep >/dev/null`, never `producer | grep -q`: grep -q exits
+  # at the first match, the producer dies of SIGPIPE if it still has output, and
+  # under the hook's pipefail that turns the match into a miss.
+  grep -qx 'qa-full' <<<"$(qfl_invoked_skills "$@")" && return 0
   local f
   for f in "$@"; do
     [ -f "$f" ] || continue
     jq -r 'select(.type=="user") | .message.content | if type=="string" then . else (map(.text? // "") | join(" ")) end' "$f" 2>/dev/null \
-      | grep -q '<command-name>/qa-full</command-name>' && return 0
+      | grep '<command-name>/qa-full</command-name>' >/dev/null && return 0
   done
   return 1
 }
@@ -49,7 +52,7 @@ qfl_invoked_qafull() {
 # SKILL.md directly (either following it by hand or just editing it).
 qfl_read_qafull() {
   _qfl_tool_uses "$@" | jq -r 'select(.name=="Read") | .input.file_path // empty' \
-    | grep -q '/qa-full/\(SKILL\.md\|steps/[^/]*\.md\)$'
+    | grep '/qa-full/\(SKILL\.md\|steps/[^/]*\.md\)$' >/dev/null
 }
 
 # qfl_ran_qafull <transcript...> — invoked it, or read its SKILL.md.
@@ -62,8 +65,8 @@ qfl_ran_qafull() {
 # unfilled "SHIP-READY | NOT READY" template line) is not a finished run.
 qfl_has_verdict() {
   grep -E '^#+[[:space:]]*VERDICT:' "$1" 2>/dev/null \
-    | grep -Eq 'SHIP-READY|NOT READY' || return 1
-  ! grep -E '^#+[[:space:]]*VERDICT:' "$1" | grep 'SHIP-READY' | grep -q 'NOT READY'
+    | grep -E 'SHIP-READY|NOT READY' >/dev/null || return 1
+  ! grep -E '^#+[[:space:]]*VERDICT:' "$1" | grep 'SHIP-READY' | grep 'NOT READY' >/dev/null
 }
 
 # qfl_ran_rows <report.md> — for each ledger row whose status says the check
@@ -120,7 +123,7 @@ qfl_missing() {
     [ -n "$row" ] || continue
     hit=""
     for name in $row; do
-      printf '%s\n' "$invoked" | grep -qx "$name" && { hit=1; break; }
+      grep -qx -- "$name" <<<"$invoked" && { hit=1; break; }
     done
     [ -n "$hit" ] || printf '%s\n' "$row"
   done < <(qfl_ran_rows "$report")

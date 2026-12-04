@@ -631,3 +631,43 @@ mention_path() {
   run _qfl_mentions_path /private/var/x/other "$T"
   [ "$status" -ne 0 ]
 }
+
+# The hook runs under pipefail. A `producer | grep -q` pipeline there loses a
+# match whenever the producer still has more than a pipe buffer to write after
+# grep exits: the producer dies of SIGPIPE and the pipeline reports failure.
+under_pipefail() {
+  run /bin/bash -c 'set -uo pipefail; source "$1"; shift; "$@"' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh" "$@"
+}
+
+@test "invoked_qafull: a typed /qa-full early in a large transcript is found under pipefail" {
+  printf '{"type":"user","message":{"content":"<command-name>/qa-full</command-name>"}}\n' >> "$T"
+  pad="$(printf '%0200d' 0)"
+  for i in $(seq 1 2000); do printf '{"type":"user","message":{"content":"padding %s %s"}}\n' "$i" "$pad" >> "$T"; done
+  under_pipefail qfl_invoked_qafull "$T"
+  [ "$status" -eq 0 ] || { echo "status $status"; return 1; }
+}
+
+@test "read_qafull: a Read of qa-full's SKILL.md early in a large transcript is found under pipefail" {
+  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/x/qa-full/SKILL.md"}}]}}\n' >> "$T"
+  pad="$(printf '%0200d' 0)"
+  for i in $(seq 1 2000); do printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/x/%s/%s.md"}}]}}\n' "$i" "$pad" >> "$T"; done
+  under_pipefail qfl_read_qafull "$T"
+  [ "$status" -eq 0 ] || { echo "status $status"; return 1; }
+}
+
+@test "invoked_qafull: qa-full among thousands of invoked skills is found under pipefail" {
+  skill_call "qa-full"
+  pad="$(printf '%0100d' 0)"
+  for i in $(seq 1 2000); do skill_call "zz-$pad-$i"; done
+  under_pipefail qfl_invoked_qafull "$T"
+  [ "$status" -eq 0 ] || { echo "status $status"; return 1; }
+}
+
+@test "missing: a skill among thousands of invoked skills counts as invoked under pipefail" {
+  report
+  for s in review defense iac-scan test-coverage; do skill_call "$s"; done
+  pad="$(printf '%0100d' 0)"
+  for i in $(seq 1 2000); do skill_call "zz-$pad-$i"; done
+  under_pipefail qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status: $output"; return 1; }
+}
