@@ -405,7 +405,7 @@ sys.exit(copyedit.main(['$BATS_TEST_TMPDIR/b.md']))
   has "$output" "I saw the cat. I saw the cat."
   run timeout 20 python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/many.md"
   [ "$status" -eq 0 ]
-  ! grep -q "the the" "$BATS_TEST_TMPDIR/many_copyedited.md"
+  ! grep -q "the the" "$BATS_TEST_TMPDIR/many_copyedited.md" || false
 }
 
 @test "CLI refuses to write through a symlinked output path" {
