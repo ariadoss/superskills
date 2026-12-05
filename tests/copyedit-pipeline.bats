@@ -441,3 +441,21 @@ sys.exit(copyedit.main(['$BATS_TEST_TMPDIR/b.md']))
   has "$output" "summary = 'He saw the the cat'"
   has "$output" "Body the text."
 }
+
+@test "CLI refuses to write when the output path is a directory, and writes neither file" {
+  mkdir "$BATS_TEST_TMPDIR/doc_copyedited.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -eq 1 ]
+  has "$output" "is not a regular file"
+  [ -z "$(ls -A "$BATS_TEST_TMPDIR/doc_copyedited.md")" ]
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md" ]
+  cmp "$BATS_TEST_TMPDIR/doc.md" "$BATS_TEST_TMPDIR/doc.orig"
+}
+
+@test "a line with more than 40 fixes is logged as one whole-line row that reverts cleanly" {
+  python3 -c "print(' '.join(['I saw the the cat.']*41))" > "$BATS_TEST_TMPDIR/cap.md"
+  run python3 -B -I "$CLI" --ledger-only "$BATS_TEST_TMPDIR/cap.md"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c '^| doubled-word | 1 |')" -eq 1 ]
+  has "$output" "| doubled-word | 1 | \"$(python3 -c "print(' '.join(['I saw the the cat.']*41))")\" | \"$(python3 -c "print(' '.join(['I saw the cat.']*41))")\" |"
+}
