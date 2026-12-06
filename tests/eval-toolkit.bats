@@ -355,3 +355,149 @@ print(wilson(0, 0))"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [[ "$output" == *"--ci"* ]] || false
 }
+
+# --- setf1.py: set-answer precision / recall / F1 ---------------------------
+
+@test "setf1: per-case P/R/F1 and macro F1, pinned by hand" {
+  # Hand derivation (strings are trimmed and lowercased, sets are deduped):
+  #  1 {a,b,c} vs {A," b ",d}: tp=2, P=2/3 R=2/3 F1=2/3 -> 0.6667
+  #  2 {} vs {}                : both empty is a perfect answer -> 1.0
+  #  3 {x} vs {}               : nothing predicted -> 0
+  #  4 {} vs {y}               : nothing expected, something predicted -> 0
+  #  5 {a,b} vs {a}            : P=1 R=1/2 F1=2/3 -> 0.6667
+  #  6 [a,a] vs [A]            : duplicates collapse -> 1.0
+  # macro F1 = (2/3 + 1 + 0 + 0 + 2/3 + 1) / 6 = 5/9 = 0.5556
+  cat > "$BATS_TEST_TMPDIR/sets.jsonl" <<'JSON'
+{"expected": ["a", "b", "c"], "predicted": ["A", " b ", "d"]}
+{"expected": [], "predicted": []}
+{"expected": ["x"], "predicted": []}
+{"expected": [], "predicted": ["y"]}
+{"expected": ["a", "b"], "predicted": ["a"]}
+{"expected": ["a", "a"], "predicted": ["A"]}
+JSON
+  run python3 "$TK/setf1.py" "$BATS_TEST_TMPDIR/sets.jsonl"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'case 1 P=0.6667 R=0.6667 F1=0.6667' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'case 2 P=1.0000 R=1.0000 F1=1.0000' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'case 3 P=0.0000 R=0.0000 F1=0.0000' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'case 4 P=0.0000 R=0.0000 F1=0.0000' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'case 5 P=1.0000 R=0.5000 F1=0.6667' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'case 6 P=1.0000 R=1.0000 F1=1.0000' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'macro F1 0.5556 (n=6)' || { echo "$output"; return 1; }
+}
+
+@test "setf1: reads stdin" {
+  run bash -c "printf '{\"expected\": [], \"predicted\": []}\n' | python3 '$TK/setf1.py'"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"macro F1 1.0000 (n=1)"* ]] || { echo "$output"; return 1; }
+}
+
+@test "setf1: bad input exits 2 with a line-numbered message" {
+  local f="$BATS_TEST_TMPDIR/bad.jsonl"
+  printf '{"expected": ["a"], "predicted": ["a"]}\nnot json\n' > "$f"
+  run python3 "$TK/setf1.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"line 2"* ]] || { echo "$output"; return 1; }
+  printf '{"expected": ["a"]}\n' > "$f"
+  run python3 "$TK/setf1.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"predicted"* ]] || { echo "$output"; return 1; }
+  printf '{"expected": ["a", 3], "predicted": []}\n' > "$f"
+  run python3 "$TK/setf1.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  : > "$f"
+  run python3 "$TK/setf1.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  run python3 "$TK/setf1.py" "$BATS_TEST_TMPDIR/missing.jsonl"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+}
+
+# --- pairwise.py: blind pairwise A/B judge vs human --------------------------
+
+# pairwise_example <file> - eight hand-built judgments. order_ab = pick with
+# OLD shown as A; order_ba = pick with NEW shown as A. Mapped by hand:
+#   id ab ba   -> ab  ba  verdict         human  identical  cell
+#   p1 B  A       NEW NEW NEW             NEW               TP
+#   p2 B  B       NEW OLD TIE (inconsist) NEW               FN
+#   p3 A  B       OLD OLD OLD             OLD               TN
+#   p4 B  A       NEW NEW NEW             OLD               FP
+#   p5 TIE TIE    TIE TIE TIE             TIE    yes        TN
+#   p6 A  A       OLD NEW TIE (inconsist) TIE    yes        TN
+#   p7 B  A       NEW NEW NEW             NEW               TP
+#   p8 B  A       NEW NEW NEW             TIE    yes        FP
+pairwise_example() {
+  cat > "$1" <<'JSON'
+{"pair": "p1", "order_ab": "B", "order_ba": "A", "human": "NEW"}
+{"pair": "p2", "order_ab": "B", "order_ba": "B", "human": "NEW"}
+{"pair": "p3", "order_ab": "A", "order_ba": "B", "human": "OLD"}
+{"pair": "p4", "order_ab": "B", "order_ba": "A", "human": "OLD"}
+{"pair": "p5", "order_ab": "TIE", "order_ba": "TIE", "human": "TIE", "identical": true}
+{"pair": "p6", "order_ab": "A", "order_ba": "A", "human": "TIE", "identical": true}
+{"pair": "p7", "order_ab": "B", "order_ba": "A", "human": "NEW"}
+{"pair": "p8", "order_ab": "B", "order_ba": "A", "human": "TIE", "identical": true}
+JSON
+}
+
+@test "pairwise: 8-pair file, every number pinned by hand" {
+  # Positive class "NEW wins". Verdict NEW vs human NEW: TP=2 (p1,p7),
+  # FN=1 (p2: order-inconsistent counts as TIE, so not NEW), TN=3 (p3,p5,p6:
+  # a TIE or inconsistent verdict against a non-NEW human is a true negative),
+  # FP=2 (p4,p8). TPR 2/3, TNR 3/5, accuracy 5/8, precision 2/4.
+  # Position-consistency: p2 and p6 disagree across orders, so 6/8 = 0.75.
+  # Identical control: p5 TIE and p6 inconsistent held; p8 picked NEW: 2 of 3.
+  local f="$BATS_TEST_TMPDIR/pw.jsonl"
+  pairwise_example "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF 'positive class: NEW wins' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'n=8' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qE '^position-consistency +0\.7500 \(6/8\)$' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qxF 'TP=2 TN=3 FP=2 FN=1' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qE '^TPR \(recall\) +0\.6667$' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qE '^TNR \(specificity\) +0\.6000$' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qE '^accuracy +0\.6250$' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qE '^precision +0\.5000$' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF 'identical-pair control: 2 of 3' || { echo "$output"; return 1; }
+}
+
+@test "pairwise: an order-inconsistent verdict on a human-NEW pair is a false negative, not a tie match" {
+  local f="$BATS_TEST_TMPDIR/pw1.jsonl"
+  printf '{"pair": 1, "order_ab": "A", "order_ba": "A", "human": "NEW"}\n' > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"TP=0 TN=0 FP=0 FN=1"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"position-consistency"*"0.0000 (0/1)"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"identical-pair control: n/a"* ]] || { echo "$output"; return 1; }
+}
+
+@test "pairwise: bad input exits 2 with a line-numbered message" {
+  local f="$BATS_TEST_TMPDIR/pwbad.jsonl"
+  printf '{"pair": 1, "order_ab": "X", "order_ba": "A", "human": "NEW"}\n' > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"line 1"*"order_ab"* ]] || { echo "$output"; return 1; }
+  printf '{"pair": 1, "order_ab": "A", "order_ba": "A", "human": "MAYBE"}\n' > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  printf '{"pair": 1, "order_ab": "A", "human": "OLD"}\n' > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"order_ba"* ]] || { echo "$output"; return 1; }
+  printf '{"pair": 1, "order_ab": "A", "order_ba": "B", "human": "OLD", "identical": "yes"}\n' > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  printf 'garbage\n' > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  : > "$f"
+  run python3 "$TK/pairwise.py" "$f"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+}
+
+@test "setf1 and pairwise: standard library only (pairwise reuses calibrate.py)" {
+  run bash -c "grep -hE '^[[:space:]]*(import|from) ' '$TK/setf1.py' '$TK/pairwise.py' \
+    | sed -E 's/^[[:space:]]+//' \
+    | grep -vE '^(import|from) (argparse|json|sys|calibrate)([. ]|\$)' \
+    | grep -c ."
+  [ "$output" = "0" ] || { echo "non-stdlib imports found"; return 1; }
+}
