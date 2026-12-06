@@ -144,7 +144,7 @@ Order: D-0 (free) → E-0 + E-1 → B → H review/plan cells → M pilot → F 
 
 **Browser fallback chain** (deterministic picker in `scripts/lib/browser-tier.sh`, bats-tested, called by qa-full and the design render checks; the run reports which tier it used): gstack `$B`, then chrome-devtools MCP if the host has it, then Playwright via `npx`, then browser-harness only on explicit opt-in (throwaway profile, telemetry off, pinned version), else SKIPPED. Eval B can promote browser-harness if it earns it.
 
-**Borrow list.** Gated by H: a native `/qa` on the chrome-devtools MCP. Deterministic (section 4): a bats-tested destructive-command hook (gstack's guard); the gstack-pack name test. Not scheduled, each needs a gate written first: specialists loaded only when the diff triggers them, for /basic-review; gstack's "delete when a plain prompt wins" rule into /prune-skills, /basic-review first (it tied a plain prompt 18/18); OMC's per-role model routing, upward only, into /subagent-driven-development; OMC's `visual-verdict` into design-polish.
+**Borrow list.** Gated by H: a native `/qa` on the chrome-devtools MCP. Deterministic (plan 1, Owner exceptions): a bats-tested destructive-command hook (gstack's guard); the gstack-pack name test. Not scheduled, each needs a gate written first: specialists loaded only when the diff triggers them, for /basic-review; gstack's "delete when a plain prompt wins" rule into /prune-skills, /basic-review first (it tied a plain prompt 18/18); OMC's per-role model routing, upward only, into /subagent-driven-development; OMC's `visual-verdict` into design-polish.
 
 ## 7. Owner decisions
 1. Legal as namespaced plugins, or loader-only via `/superskills legal`?
@@ -152,7 +152,7 @@ Order: D-0 (free) → E-0 + E-1 → B → H review/plan cells → M pilot → F 
 3. Pack name `modernization`; does `characterize` belong in the always-on set instead?
 4. OK to install browser-harness (free) for Eval B, and a one-off Docker or pyenv pull for Python 2 goldens?
 5. Hand-labelling time: 30 pairwise pairs (E), ≥ 30 finance/legal runs (F), 6 blind design picks (D-A).
-6. The section 4 exceptions.
+6. The owner exceptions (plan 1, Owner exceptions).
 7. Install sandbox-runtime (free npm) for the /fuzz scope fence? An isolated OMC install for H's runtime cells?
 8. If H says native wins: drop gstack's browser?
 
@@ -166,11 +166,11 @@ Order: D-0 (free) → E-0 + E-1 → B → H review/plan cells → M pilot → F 
 **Decision D1 (accepted): split into five plans by dependency; this file stays as the verdict index.** (1) free and cheap: D-0, E-0, E-1, untrusted-text rule; (2) review and security: R-A/B/C/D/E; (3) packs: M and F; (4) eval tooling and browser: E, B, browser chain; (5) head-to-head and design: H, D-A/B/C. Each gets its own PREREG, version bump and stop point; cross-plan dependencies (R-A to R-D, R-B to R-C, native `/qa` to H) are restated at each boundary. The split itself is task T1 and not yet done.
 
 **Findings (verified against the tree on 2026-12-05):**
-1. [CRITICAL] (9/10) `scripts/lib/skills-lib.sh:45` `PACK_CODING_GSTACK="review qa cso design-review ship browse setup-browser-cookies"`: `cso` has no directory in the live gstack, and `ship/SKILL.md` declares `name: gstack-ship`. The section 4 "every name resolves" test fails on today's list, so it must land in the same change as the list fix.
+1. [CRITICAL] (9/10) `scripts/lib/skills-lib.sh:45` `PACK_CODING_GSTACK="review qa cso design-review ship browse setup-browser-cookies"`: `cso` has no directory in the live gstack, and `ship/SKILL.md` declares `name: gstack-ship`. The section 4 "every name resolves" test [now plan 1, Owner exceptions] fails on today's list, so it must land in the same change as the list fix.
 2. [INFORMATIONAL] (9/10) D-0's 66 pages are outside the repo (`~/Sites/.superskills-eval-reports-keep/judged-loop` holds 263 html files, the dated page dirs 34 each). The 66-page subset was not re-counted here. Fixed above: D-0 checks the count first.
 3. [INFORMATIONAL] (9/10) `review-fixture.sh` and `qa-full-grade.sh` live in `evals/_lib/`. Paths fixed above.
 4. [INFORMATIONAL] (8/10) R-D's baseline was contaminated: the untrusted-data sentence is already in `skills/basic-review/SKILL.md`. Fixed above.
-5. [INFORMATIONAL] (9/10) The section 6 order omitted R-D and R-E. Fixed above.
+5. [INFORMATIONAL] (9/10) The section 6 order omitted R-D and R-E. Fixed above. [Editor note: section 6 is now the budget and order lines under section 3.]
 6. [INFORMATIONAL] (7/10) The browser fallback picker had no home or caller. Named above; the file does not exist yet.
 7. [INFORMATIONAL] (6/10) Medium confidence, verify: gates such as "recall falls by ≤ 2/36" are inside noise at n=3. Note added above.
 8. [INFORMATIONAL] (6/10) Medium confidence: R-B's null rule (baseline ≤ 18/72) and adopt rule (drop ≥ 18/72) meet at exactly 18, where only a drop to zero adopts. Unchanged; decide at the R-B PREREG.
@@ -179,6 +179,6 @@ Reality rows: premise-table 9 of 12 spot-checked claims verified, 3 unverified (
 
 **NOT in scope:** running any experiment; installing browser-harness, sandbox-runtime or OMC; the section 7 owner decisions. **What already exists:** `sync-strix-knowledge.sh` and `strix-knowledge-vendor.bats` (template for the three sync scripts), `calibrate.py`, `evals/_lib/` fixtures, the gstack `careful`, `freeze` and `guard` skills (reference for the destructive-command hook). **Outside voice:** not run in this pass (no Codex or native second reviewer dispatched); say the word and I will run it. **Failure modes:** no critical silent gaps beyond finding 1.
 
-**Implementation tasks:** T1 (P1) split into five plans. T2 (P1) fix `PACK_CODING_GSTACK` and add the resolve test together. T3 (P2) write D-0's PREREG and run it. T4 (P3) pick the home and caller for the browser picker.
+**Implementation tasks:** T1 (P1) split into five plans [T1 done in 597eadb]. T2 (P1) fix `PACK_CODING_GSTACK` and add the resolve test together. T3 (P2) write D-0's PREREG and run it. T4 (P3) pick the home and caller for the browser picker.
 
 NO UNRESOLVED DECISIONS

@@ -34,4 +34,4 @@ Per arm: screenshots at 1280/768/375 on 6 clean pages; 8 planted + 4 clean layou
 **Gate:** a new driver replaces the status quo only with all six screenshot sets correct, ≥ 3 fewer misses on the 16 planted cases and ≤ 1 extra false alarm. A tie keeps the status quo. gstack's browser arm runs serially.
 
 ## Browser fallback chain
-**Browser fallback chain** (deterministic picker in `scripts/lib/browser-tier.sh`, bats-tested, called by qa-full and the design render checks; the run reports which tier it used): gstack `$B`, then chrome-devtools MCP if the host has it, then Playwright via `npx`, then browser-harness only on explicit opt-in (throwaway profile, telemetry off, pinned version), else SKIPPED. Eval B can promote browser-harness if it earns it.
+Canonical text lives in [index section 5](2026-12-05-external-repo-adoption-evals.md) ("Browser fallback chain"). Not copied here, so it cannot drift.

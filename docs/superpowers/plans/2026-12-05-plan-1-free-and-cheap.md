@@ -13,7 +13,7 @@
 - E-0 and E-1: any experiment stops at its pilot or baseline when the baseline is already at ceiling. The exceptions and housekeeping have no eval; each lands only with the owner's OK.
 
 **Owner decisions it needs** (numbers from the index, section 7; text copied verbatim):
-6. The section 4 exceptions.
+6. The owner exceptions (plan 1, Owner exceptions).
 7. Install sandbox-runtime (free npm) for the /fuzz scope fence? An isolated OMC install for H's runtime cells?
 (Decision 7 also names an isolated OMC install for H; that part is plan 5's.)
 
@@ -59,6 +59,4 @@ Verdict rows from index section 1 that carry the rule. The sentence is already i
 Each lands only with the owner's OK; none changes a skill's judgment behaviour.
 
 ## Housekeeping found on the way
-- `setup` still clones `ariadoss/repomap` (the "Repomap tool" block) though /repomap was removed in 2.39.0.
-- `vendor/gstack` is behind the live gstack install; run `./scripts/sync-gstack.sh`.
-- `/cso` was deleted upstream (gstack 1.104.0.0) but `PACK_CODING_GSTACK` in `scripts/lib/skills-lib.sh`, qa-full (`steps/04-security.md`, final report, related commands), daily-qa, write-plan and iac-scan still name it. The list's `ship` also resolves to nothing: gstack's skill is now named `gstack-ship`. Add a bats test that every name in that list resolves to a gstack skill name.
+Canonical text lives in [index section 8](2026-12-05-external-repo-adoption-evals.md). Not copied here, so it cannot drift.
