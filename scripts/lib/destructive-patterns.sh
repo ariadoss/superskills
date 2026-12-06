@@ -9,6 +9,8 @@
 #                            a destructive command; returns 1 otherwise.
 #
 # Known gap: nothing inside `bash -c "..."`, xargs or eval strings is inspected.
+# Known limits, not chased: each segment is judged in its own subshell, so ~6000
+# short segments (~96KB) take ~8s; a single 100KB word is quadratic.
 # A `$(...)` or backtick inside a leading echo/printf is checked on the raw text.
 
 # rm -rf targets that need no confirmation: scratch space and build output.
@@ -103,7 +105,7 @@ _dp_words() {
   read -r -a raw <<< "$1"
   DP_W=()
   for x in "${raw[@]}"; do
-    t="${x##*[(\`]}"; t="${t%%[)\`]*}"
+    t="${x#"${x%%[!(\`\"$]*}"}"; t="${t%"${t##*[!)\`\"]}"}"
     [ -n "$t" ] && DP_W+=("$t")
   done
 }
