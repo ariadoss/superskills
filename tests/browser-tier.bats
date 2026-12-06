@@ -61,6 +61,18 @@ pick() { browser_tier_pick 2>"$BATS_TEST_TMPDIR/why"; }
   [ "$output" = "skipped" ]
 }
 
+@test "the default probe runs npx --no-install playwright --version and follows its exit status" {
+  unset SS_PLAYWRIGHT_OK
+  printf '#!/bin/sh\necho "$@" > "%s/args"\nexit 0\n' "$BATS_TEST_TMPDIR" > "$BIN/npx"
+  export SS_NPX="$BIN/npx"
+  run pick
+  [ "$output" = "playwright" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/args")" = "--no-install playwright --version" ]
+  printf '#!/bin/sh\nexit 1\n' > "$BIN/npx"
+  run pick
+  [ "$output" = "skipped" ]
+}
+
 @test "browser-harness tier only with opt-in and the binary" {
   export SS_BROWSER_HARNESS_OPTIN=1
   run pick

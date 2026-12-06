@@ -4,7 +4,7 @@
 
 **Status:** research done, no eval has been run yet.
 
-**Status 2026-12-05:** the build-only slice `2026-12-05-adoption-execution.md` covers the split into five plans (its Task 1), the `PACK_CODING_GSTACK` fix and its test (Task 2), the repomap clone removal (Task 3), the browser tier picker library (Task 4), D-0's PREREG and run (Task 5), the section 4 exceptions as owner approved (Tasks 6, 7, 8 and 11: server helper, destructive-command guard, dbmap rule, `/playwright` pointer) and the toolkit code `calibrate.py --ci`, `setf1.py`, `pairwise.py` (Tasks 9 and 10). No other experiment has been run.
+**Status 2026-12-05:** the build-only slice `2026-12-05-adoption-execution.md` covers the split into five plans (its Task 1), the `PACK_CODING_GSTACK` fix and its test (Task 2), the repomap clone removal (Task 3), the browser tier picker library (Task 4), D-0's PREREG and run (Task 5), the owner exceptions in `2026-12-05-plan-1-free-and-cheap.md` ("Owner exceptions") as owner approved (Tasks 6, 7, 8 and 11: server helper, destructive-command guard, dbmap rule, `/playwright` pointer) and the toolkit code `calibrate.py --ci`, `setf1.py`, `pairwise.py` (Tasks 9 and 10). No other experiment has been run.
 
 **Evidence:** read-only research passes (shallow clones, nothing executed). The full reports with file:line citations into upstream and our tree are kept out of git under `.superpowers/research/2026-12-05-external-repos/`. This plan carries the decisions; the reports carry the proof.
 
