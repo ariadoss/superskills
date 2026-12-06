@@ -349,3 +349,15 @@ setup() {
   chmod 644 "$HOME/.claude/CLAUDE.md"
   [ "$(cat "$HOME/.claude/CLAUDE.md")" = "existing instructions" ] || { echo "unwritable file was modified"; return 1; }
 }
+
+@test "a real install never clones the removed repomap tool" {
+  # git is stubbed to log every invocation and fail; setup must not even try
+  # to fetch ariadoss/repomap or create ~/claude-repomap-command.
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho "$@" >> "%s"\nexit 1\n' "$BATS_TEST_TMPDIR/git.log" > "$BATS_TEST_TMPDIR/bin/git"
+  chmod +x "$BATS_TEST_TMPDIR/bin/git"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$REPO_ROOT/setup" -q --no-knowledge < /dev/null
+  [ -f "$BATS_TEST_TMPDIR/git.log" ] || false   # the stub really intercepted setup's other git calls
+  ! grep -q repomap "$BATS_TEST_TMPDIR/git.log" || false
+  [ ! -e "$HOME/claude-repomap-command" ] || false
+}
