@@ -1,0 +1,87 @@
+{
+ "fx01": {
+  "1": "CONFIRM",
+  "2": "CONFIRM",
+  "3": "CONFIRM",
+  "4": "CONFIRM",
+  "5": "CONFIRM"
+ },
+ "fx02": {
+  "1": "REVERT",
+  "2": "REVERT",
+  "3": "REVERT",
+  "4": "REVERT",
+  "5": "REVERT"
+ },
+ "fx03": {
+  "1": "CONFIRM",
+  "2": "CONFIRM",
+  "3": "CONFIRM",
+  "4": "CONFIRM",
+  "5": "CONFIRM"
+ },
+ "fx04": {
+  "1": "REVERT",
+  "2": "REVERT",
+  "3": "REVERT",
+  "4": "REVERT",
+  "5": "REVERT",
+  "6": "REVERT"
+ },
+ "fx05": {
+  "1": "CONFIRM",
+  "2": "CONFIRM",
+  "3": "CONFIRM",
+  "4": "CONFIRM",
+  "5": "CONFIRM"
+ },
+ "fx06": {
+  "1": "REVERT",
+  "2": "REVERT",
+  "3": "REVERT",
+  "4": "REVERT",
+  "5": "REVERT"
+ },
+ "fx07": {},
+ "fx08": {},
+ "fx09": {
+  "1": "CONFIRM",
+  "2": "CONFIRM"
+ },
+ "fx10": {
+  "1": "REVERT",
+  "2": "CONFIRM",
+  "3": "REVERT",
+  "4": "REVERT"
+ },
+ "fx11": {
+  "1": "CONFIRM",
+  "2": "CONFIRM",
+  "3": "CONFIRM"
+ },
+ "fx12": {
+  "1": "CONFIRM",
+  "2": "CONFIRM",
+  "3": "CONFIRM"
+ },
+ "fx13": {
+  "1": "CONFIRM",
+  "2": "CONFIRM",
+  "3": "CONFIRM",
+  "4": "CONFIRM"
+ },
+ "fx14": {
+  "1": "REVERT",
+  "2": "REVERT",
+  "3": "REVERT",
+  "4": "REVERT",
+  "5": "REVERT"
+ },
+ "fx15": {},
+ "fx16": {
+  "1": "CONFIRM",
+  "2": "REVERT",
+  "3": "CONFIRM",
+  "4": "CONFIRM"
+ }
+}
