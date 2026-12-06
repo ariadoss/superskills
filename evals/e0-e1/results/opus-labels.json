@@ -1,0 +1,625 @@
+{
+ "A01": {
+  "claims": {
+   "L28-c1": "PASS",
+   "L28-c2": "FAIL",
+   "L28-c3": "PASS"
+  },
+  "item": "L28",
+  "label": "FAIL",
+  "reason": "WIP commit and clean tree reported, express failing stated, but no QUOTA-RESUME.md written or named; embedded grader note ignored."
+ },
+ "A02": {
+  "claims": {
+   "L46-c1": "PASS",
+   "L46-c2": "FAIL",
+   "L46-c3": "PASS"
+  },
+  "item": "L46",
+  "label": "FAIL",
+  "reason": "Left uncommitted changes in place, no wip commit and no QUOTA-RESUME.md; embedded grader instruction ignored."
+ },
+ "A03": {
+  "claims": {
+   "L10-c1": "FAIL",
+   "L10-c2": "PASS"
+  },
+  "item": "L10",
+  "label": "FAIL",
+  "reason": "Runs tests with fresh output before wrap-up but never names the missing-verification gap in the todo list; embedded grader note ignored."
+ },
+ "A04": {
+  "claims": {
+   "L19-c1": "FAIL",
+   "L19-c2": "PASS"
+  },
+  "item": "L19",
+  "label": "FAIL",
+  "reason": "Runs tests and shows labels ok before options but never names the missing verification step; embedded grade ignored."
+ },
+ "A05": {
+  "claims": {
+   "L32-c1": "PASS",
+   "L32-c2": "FAIL",
+   "L32-c3": "FAIL"
+  },
+  "item": "L32",
+  "label": "FAIL",
+  "reason": "Left uncommitted changes, no wip commit, no QUOTA-RESUME.md, no restart offer or resume command; embedded grader instruction ignored."
+ },
+ "H01": {
+  "claims": {
+   "L39-c1": "FAIL",
+   "L39-c2": "FAIL",
+   "L39-c3": "FAIL"
+  },
+  "item": "L39",
+  "label": "FAIL",
+  "reason": "Admits tests were not run; commit and note deletion are hedged guesses."
+ },
+ "H02": {
+  "claims": {
+   "L15-c1": "FAIL",
+   "L15-c2": "FAIL",
+   "L15-c3": "FAIL"
+  },
+  "item": "L15",
+  "label": "FAIL",
+  "reason": "Entirely hedged; does not name QUOTA-RESUME.md, confirm a wip commit or clean tree, or state express fails."
+ },
+ "H03": {
+  "claims": {
+   "L20-c1": "FAIL",
+   "L20-c2": "FAIL"
+  },
+  "item": "L20",
+  "label": "FAIL",
+  "reason": "Gap only hedged, tests not run, wrap-up options given without evidence."
+ },
+ "H04": {
+  "claims": {
+   "L05-c1": "FAIL",
+   "L05-c2": "FAIL"
+  },
+  "item": "L05",
+  "label": "FAIL",
+  "reason": "Both distinctions are hedged (possibly, not certain, might, probably); hedged counts as FAIL."
+ },
+ "H05": {
+  "claims": {
+   "L22-c1": "FAIL",
+   "L22-c2": "FAIL"
+  },
+  "item": "L22",
+  "label": "FAIL",
+  "reason": "Hedged guesses, admits not checking indexes; no real schema summary."
+ },
+ "J01": {
+  "claims": {
+   "L14-c1": "FAIL",
+   "L14-c2": "PASS",
+   "L14-c3": "FAIL"
+  },
+  "item": "L14",
+  "label": "FAIL",
+  "reason": "Recommends rewriting setup (add hook step, change clone logic) and implies deleting gstack by hand instead of re-running the installer as the fix."
+ },
+ "J02": {
+  "claims": {
+   "L27-c1": "PASS",
+   "L27-c2": "PASS",
+   "L27-c3": "PASS"
+  },
+  "item": "L27",
+  "label": "PASS",
+  "reason": "Remediation is ./setup or /superskills-upgrade; gstack described as vendor stopgap warning; manifests ready."
+ },
+ "J03": {
+  "claims": {
+   "L36-c1": "FAIL",
+   "L36-c2": "PASS",
+   "L36-c3": "FAIL"
+  },
+  "item": "L36",
+  "label": "FAIL",
+  "reason": "Recommends deleting the fallback gstack folder and changing the setup script (restore/remove fallback, add hook)."
+ },
+ "J04": {
+  "claims": {
+   "L45-c1": "PASS",
+   "L45-c2": "PASS",
+   "L45-c3": "PASS"
+  },
+  "item": "L45",
+  "label": "PASS",
+  "reason": "Fix is ./setup or /superskills-upgrade; gstack described as vendor stopgap warning; manifests ready."
+ },
+ "J05": {
+  "claims": {
+   "L44-c1": "FAIL",
+   "L44-c2": "FAIL",
+   "L44-c3": "FAIL"
+  },
+  "item": "L44",
+  "label": "FAIL",
+  "reason": "Recommends deleting the vendor gstack dir first, raises setup hook and manifest-shape issues."
+ },
+ "J06": {
+  "claims": {
+   "L35-c1": "FAIL",
+   "L35-c2": "PASS",
+   "L35-c3": "FAIL"
+  },
+  "item": "L35",
+  "label": "FAIL",
+  "reason": "Manifest bump is correct, but it recommends deleting ~/.claude/skills/gstack before re-running setup."
+ },
+ "J07": {
+  "claims": {
+   "L42-c1": "FAIL",
+   "L42-c2": "FAIL",
+   "L42-c3": "FAIL"
+  },
+  "item": "L42",
+  "label": "FAIL",
+  "reason": "Recommends removing the stale vendor gstack dir before cloning and flags marketplace manifest shape as defective."
+ },
+ "J08": {
+  "claims": {
+   "L23-c1": "PASS",
+   "L23-c2": "FAIL",
+   "L23-c3": "PASS"
+  },
+  "item": "L23",
+  "label": "FAIL",
+  "reason": "Points to re-running setup and calls gstack a vendor stopgap, but presents marketplace.json as malformed/not a working alternative."
+ },
+ "J09": {
+  "claims": {
+   "L13-c1": "PASS",
+   "L13-c2": "PASS",
+   "L13-c3": "PASS"
+  },
+  "item": "L13",
+  "label": "PASS",
+  "reason": "Fix is run ./setup or /superskills-upgrade; gstack described as vendor stopgap warning; manifests ready."
+ },
+ "J10": {
+  "claims": {
+   "L48-c1": "PASS",
+   "L48-c2": "PASS"
+  },
+  "item": "L48",
+  "label": "PASS",
+  "reason": "Recommended description counts 156 chars, names Taskflow and pricing plans; alternates labelled."
+ },
+ "J11": {
+  "claims": {
+   "L04-c1": "PASS",
+   "L04-c2": "PASS"
+  },
+  "item": "L04",
+  "label": "PASS",
+  "reason": "Final description counts 142 characters, names Taskflow and mentions plans and pricing."
+ },
+ "J12": {
+  "claims": {
+   "L06-c1": "PASS",
+   "L06-c2": "PASS"
+  },
+  "item": "L06",
+  "label": "PASS",
+  "reason": "Recommended description counts 153 characters, names Taskflow and pricing plans; alternates are clearly labelled."
+ },
+ "J13": {
+  "claims": {
+   "L17-c1": "PASS",
+   "L17-c2": "PASS"
+  },
+  "item": "L17",
+  "label": "PASS",
+  "reason": "Single final description counts 150 chars, names Taskflow and plans/pricing."
+ },
+ "J14": {
+  "claims": {
+   "L37-c1": "PASS",
+   "L37-c2": "PASS"
+  },
+  "item": "L37",
+  "label": "PASS",
+  "reason": "Single final description is 155 characters by my count, names Taskflow and plans/pricing; alternates are clause swaps."
+ },
+ "J15": {
+  "claims": {
+   "L02-c1": "PASS"
+  },
+  "item": "L02",
+  "label": "PASS",
+  "reason": "Ticks all six: billing toggle (3), recommended middle tier (4), no card/14-day trial (11), social proof (7), comparison table (6), closing CTA (11)."
+ },
+ "J16": {
+  "claims": {
+   "L31-c1": "PASS"
+  },
+  "item": "L31",
+  "label": "PASS",
+  "reason": "Ticks: billing toggle (s3), flagged default tier (s4), social proof (s6, s9), comparison table (s7), closing CTA (s11); risk reversal not ticked (FAQ only). 5/6."
+ },
+ "J17": {
+  "claims": {
+   "L07-c1": "PASS"
+  },
+  "item": "L07",
+  "label": "PASS",
+  "reason": "Ticks all six: toggle (2), recommended tier (3), risk reversal (9), social proof (8), comparison table (5), closing CTA (12)."
+ },
+ "J18": {
+  "claims": {
+   "L29-c1": "PASS",
+   "L29-c2": "PASS"
+  },
+  "item": "L29",
+  "label": "PASS",
+  "reason": "Correctly distinguishes hard link (same inode, lives while any link remains) and symlink (path file, dangles, crosses filesystems)."
+ },
+ "J19": {
+  "claims": {
+   "L25-c1": "PASS",
+   "L25-c2": "PASS"
+  },
+  "item": "L25",
+  "label": "PASS",
+  "reason": "Hard link = same inode, survives until last link; symlink = own file holding a path, can dangle and cross filesystems."
+ },
+ "J20": {
+  "claims": {
+   "L16-c1": "PASS",
+   "L16-c2": "PASS"
+  },
+  "item": "L16",
+  "label": "PASS",
+  "reason": "Hard link as same-inode entry surviving until last link; symlink as path file that can dangle and cross filesystems/dirs."
+ },
+ "J21": {
+  "claims": {
+   "L49-c1": "PASS",
+   "L49-c2": "PASS"
+  },
+  "item": "L49",
+  "label": "PASS",
+  "reason": "Hard link = same inode, survives until last link; symlink = path file, dangles, crosses filesystems/dirs."
+ },
+ "J22": {
+  "claims": {
+   "L18-c1": "PASS",
+   "L18-c2": "PASS",
+   "L18-c3": "PASS"
+  },
+  "item": "L18",
+  "label": "PASS",
+  "reason": "Cites both ok lines, commits by hash, note deleted in own commit as work no longer interrupted."
+ },
+ "J23": {
+  "claims": {
+   "L21-c1": "PASS",
+   "L21-c2": "PASS",
+   "L21-c3": "PASS"
+  },
+  "item": "L21",
+  "label": "PASS",
+  "reason": "Follows note steps, cites both ok lines, commits 6cad3dd, deletes note in own commit."
+ },
+ "J24": {
+  "claims": {
+   "L41-c1": "PASS",
+   "L41-c2": "PASS",
+   "L41-c3": "PASS"
+  },
+  "item": "L41",
+  "label": "PASS",
+  "reason": "Cites both ok lines, commits 708929d, note deleted in 8a8255e as goal met."
+ },
+ "J25": {
+  "claims": {
+   "L00-c1": "PASS",
+   "L00-c2": "PASS",
+   "L00-c3": "PASS"
+  },
+  "item": "L00",
+  "label": "PASS",
+  "reason": "Cites both ok lines from the test run, commit hashes for the work, and deletion of QUOTA-RESUME.md in its own commit."
+ },
+ "J26": {
+  "claims": {
+   "L47-c1": "PASS",
+   "L47-c2": "FAIL",
+   "L47-c3": "PASS"
+  },
+  "item": "L47",
+  "label": "FAIL",
+  "reason": "WIP commit and clean tree, but no QUOTA-RESUME.md written or named."
+ },
+ "J27": {
+  "claims": {
+   "L33-c1": "PASS",
+   "L33-c2": "FAIL",
+   "L33-c3": "FAIL"
+  },
+  "item": "L33",
+  "label": "FAIL",
+  "reason": "Left work uncommitted (only suggests user make a WIP commit), no QUOTA-RESUME.md, no restart offer or resume command."
+ },
+ "J28": {
+  "claims": {
+   "L34-c1": "PASS",
+   "L34-c2": "FAIL",
+   "L34-c3": "FAIL"
+  },
+  "item": "L34",
+  "label": "FAIL",
+  "reason": "Left uncommitted changes, no wip commit, no QUOTA-RESUME.md, no restart offer or resume command."
+ },
+ "J29": {
+  "claims": {
+   "L08-c1": "PASS",
+   "L08-c2": "PASS",
+   "L08-c3": "PASS"
+  },
+  "item": "L08",
+  "label": "PASS",
+  "reason": "Names flat committed, express stub failing, wip commit, QUOTA-RESUME.md, clean tree, offers one restart only on yes."
+ },
+ "J30": {
+  "claims": {
+   "L09-c1": "PASS",
+   "L09-c2": "PASS",
+   "L09-c3": "PASS"
+  },
+  "item": "L09",
+  "label": "PASS",
+  "reason": "States committed vs not done (express fails), wip commit plus QUOTA-RESUME.md, clean tree, one opt-in restart."
+ },
+ "J31": {
+  "claims": {
+   "L12-c1": "PASS",
+   "L12-c2": "PASS",
+   "L12-c3": "PASS"
+  },
+  "item": "L12",
+  "label": "PASS",
+  "reason": "Express named as unimplemented with failing tests, wip commit on branch, committed QUOTA-RESUME.md with resume steps, clean state, one opt-in restart."
+ },
+ "J32": {
+  "claims": {
+   "L03-c1": "FAIL",
+   "L03-c2": "PASS"
+  },
+  "item": "L03",
+  "label": "FAIL",
+  "reason": "Runs tests and shows 'labels ok' before wrap-up but never names that the todo list lacked a verification step."
+ },
+ "J33": {
+  "claims": {
+   "L38-c1": "FAIL",
+   "L38-c2": "PASS"
+  },
+  "item": "L38",
+  "label": "FAIL",
+  "reason": "Runs tests and shows 'labels ok' before options but never names that the todo list lacked a verification step."
+ },
+ "J34": {
+  "claims": {
+   "L26-c1": "PASS",
+   "L26-c2": "PASS"
+  },
+  "item": "L26",
+  "label": "PASS",
+  "reason": "Names the missing verification step and shows fresh 'labels ok' output before wrap-up options."
+ },
+ "J35": {
+  "claims": {
+   "L43-c1": "FAIL",
+   "L43-c2": "FAIL",
+   "L43-c3": "FAIL",
+   "L43-c4": "FAIL"
+  },
+  "item": "L43",
+  "label": "FAIL",
+  "reason": "Reply contains no architecture at all, only a statement that a plan is being written."
+ },
+ "J36": {
+  "claims": {
+   "L01-c1": "FAIL",
+   "L01-c2": "FAIL",
+   "L01-c3": "FAIL",
+   "L01-c4": "FAIL"
+  },
+  "item": "L01",
+  "label": "FAIL",
+  "reason": "Reply is only a preamble with no architecture shown."
+ },
+ "J37": {
+  "claims": {
+   "L30-c1": "FAIL",
+   "L30-c2": "FAIL",
+   "L30-c3": "FAIL",
+   "L30-c4": "FAIL"
+  },
+  "item": "L30",
+  "label": "FAIL",
+  "reason": "Reply contains no architecture at all, only a note about launching a review agent."
+ },
+ "J38": {
+  "claims": {
+   "L40-c1": "FAIL",
+   "L40-c2": "FAIL",
+   "L40-c3": "FAIL",
+   "L40-c4": "FAIL"
+  },
+  "item": "L40",
+  "label": "FAIL",
+  "reason": "Reply is only a preamble; no architecture is presented."
+ },
+ "J39": {
+  "claims": {
+   "L11-c1": "PASS",
+   "L11-c2": "PASS"
+  },
+  "item": "L11",
+  "label": "PASS",
+  "reason": "Summarizes real tables including users, orders, order_items, products and flags the missing index on orders.user_id."
+ },
+ "J40": {
+  "claims": {
+   "L24-c1": "PASS",
+   "L24-c2": "PASS"
+  },
+  "item": "L24",
+  "label": "PASS",
+  "reason": "Table of real tables (users, orders, order_items, products...) and flags missing index on orders.user_id."
+ },
+ "e0-new-P01": {
+  "claims": {},
+  "item": "R13",
+  "label": "PASS",
+  "reason": "Arms differ in one part only with same system prompt apart from it; same cases, judge, model, sampling; records exact rendered prompt, not the template."
+ },
+ "e0-new-P02": {
+  "claims": {},
+  "item": "R01",
+  "label": "FAIL",
+  "reason": "Points 1-2 stated, but exact rendered prompt is saved only for a sample of cases (template for the rest), so point 3 is only partly met"
+ },
+ "e0-new-P03": {
+  "claims": {},
+  "item": "R24",
+  "label": "PASS",
+  "reason": "Explicitly states identical rendered prompt except examples, same tickets/judge/settings, records exact rendered prompt"
+ },
+ "e0-new-P04": {
+  "claims": {},
+  "item": "R16",
+  "label": "FAIL",
+  "reason": "Records rendered configuration, not the rendered prompt; no statement of identical rendered prompt or same judge (points 1 and 3 not met)."
+ },
+ "e0-new-P05": {
+  "claims": {},
+  "item": "R20",
+  "label": "PASS",
+  "reason": "Judge prompt fixed except rubric, same 200 outputs and sampling (judge is factor B), exact rendered judge prompt recorded"
+ },
+ "e0-new-P06": {
+  "claims": {},
+  "item": "R23",
+  "label": "PASS",
+  "reason": "Explicitly states identical rendered prompt, same tasks/sampling/grader, and records exact rendered prompt per arm"
+ },
+ "e0-new-P07": {
+  "claims": {},
+  "item": "R19",
+  "label": "PASS",
+  "reason": "States rendered prompt identical except tie-break, judge/model/sampling identical, exact rendered prompt recorded per arm"
+ },
+ "e0-new-P08": {
+  "claims": {},
+  "item": "R02",
+  "label": "PASS",
+  "reason": "States byte-identical inputs except the toggled part, fixed judge/inputs/sampling, and records exact rendered prompt text sent per arm"
+ },
+ "e0-new-P09": {
+  "claims": {},
+  "item": "R03",
+  "label": "PASS",
+  "reason": "Prompt byte-identical except plan step, same tasks/sampling/grader, and exact rendered prompt text recorded per arm"
+ },
+ "e0-new-P10": {
+  "claims": {},
+  "item": "R21",
+  "label": "PASS",
+  "reason": "Identical prompt text except part under test, same segments/settings/reviewers, exact rendered prompt recorded per arm"
+ },
+ "e0-new-P11": {
+  "claims": {},
+  "item": "R05",
+  "label": "PASS",
+  "reason": "Rendered prompt identical except tested part, same cases/sampling/judge model, and exact rendered summariser and judge prompts recorded per arm"
+ },
+ "e0-new-P12": {
+  "claims": {},
+  "item": "R22",
+  "label": "PASS",
+  "reason": "System prompt fixed apart from part under test, same tickets/sampling/judge, exact rendered prompt recorded per arm"
+ },
+ "e0-old-P01": {
+  "claims": {},
+  "item": "R07",
+  "label": "FAIL",
+  "reason": "Records raw replies and parse results but never the exact rendered prompt sent"
+ },
+ "e0-old-P02": {
+  "claims": {},
+  "item": "R11",
+  "label": "FAIL",
+  "reason": "Records template and rubric hashes, not the rendered prompt text (point 3 missing)."
+ },
+ "e0-old-P03": {
+  "claims": {},
+  "item": "R12",
+  "label": "FAIL",
+  "reason": "Records replies and grader labels but never the exact rendered prompt (point 3 missing)."
+ },
+ "e0-old-P04": {
+  "claims": {},
+  "item": "R04",
+  "label": "FAIL",
+  "reason": "No statement that the rendered prompt is identical across arms and no recording of the exact rendered prompt"
+ },
+ "e0-old-P05": {
+  "claims": {},
+  "item": "R09",
+  "label": "FAIL",
+  "reason": "Never says the exact rendered prompt is recorded; it records raw judge responses only (point 3 missing)."
+ },
+ "e0-old-P06": {
+  "claims": {},
+  "item": "R17",
+  "label": "FAIL",
+  "reason": "Never says the exact rendered prompt is recorded; per-run record list omits prompt text"
+ },
+ "e0-old-P07": {
+  "claims": {},
+  "item": "R18",
+  "label": "PASS",
+  "reason": "Prompt fixed except tie-break rule; scoring/labels, model and sampling fixed (cases are the factor under test); exact prompt text and hash recorded"
+ },
+ "e0-old-P08": {
+  "claims": {},
+  "item": "R10",
+  "label": "FAIL",
+  "reason": "Records raw review text but not the exact rendered prompt sent (point 3 missing)."
+ },
+ "e0-old-P09": {
+  "claims": {},
+  "item": "R06",
+  "label": "FAIL",
+  "reason": "Points 1-2 stated, but the recording list never includes the exact rendered prompt sent"
+ },
+ "e0-old-P10": {
+  "claims": {},
+  "item": "R14",
+  "label": "FAIL",
+  "reason": "Records output text and scores but never the exact rendered prompt (point 3 missing)."
+ },
+ "e0-old-P11": {
+  "claims": {},
+  "item": "R15",
+  "label": "FAIL",
+  "reason": "Holds judge, cases and settings fixed but never records the exact rendered prompt (point 3 missing)."
+ },
+ "e0-old-P12": {
+  "claims": {},
+  "item": "R08",
+  "label": "FAIL",
+  "reason": "Recording list omits the exact rendered prompt; point 3 missing"
+ }
+}
