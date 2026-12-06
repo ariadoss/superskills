@@ -129,6 +129,12 @@ interval is [0.7620, 0.9438], and 0 of 6 still leaves room up to 0.3903. A gate 
 that sits inside the interval is not yet settled by this sample. Without `--ci` the
 output is unchanged.
 
+Two sibling scripts cover answers that are not one PASS/FAIL. `setf1.py` scores a set
+answer (a list of items found) against a hand-labeled set: precision, recall and F1 per case
+plus the macro F1, comparing items after trimming and lowercasing. `pairwise.py` scores a blind
+A/B judge: each pair is judged in both orders, a verdict counts only when the two orders agree,
+and the NEW verdicts are calibrated against the human label with the same confusion counts.
+
 ## 5. Judge metrics ≠ system metrics
 
 Keep two dashboards separate:

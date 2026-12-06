@@ -17,18 +17,21 @@ Standard library only; exits 2 with a line-numbered message on bad input.
 
 import argparse
 import json
+import os
 import sys
 
 # Importing the sibling module would otherwise leave a __pycache__/ in the
 # toolkit directory, which the export and its idempotence checks must not see.
 sys.dont_write_bytecode = True
-from calibrate import DataError, _read_input
+# python3 -I drops the script directory from sys.path, so add it explicitly.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from calibrate import DataError, read_input
 
 USAGE = __doc__
 
 
 def normalize(items):
-    return {s.strip().lower() for s in items}
+    return {t for t in (s.strip().lower() for s in items) if t}
 
 
 def score(expected, predicted):
@@ -86,7 +89,7 @@ def main(argv=None):
               file=sys.stderr)
         return 1
     try:
-        cases = parse_cases(_read_input(args.file))
+        cases = parse_cases(read_input(args.file))
     except DataError as e:
         print("setf1.py: %s" % e, file=sys.stderr)
         return 2

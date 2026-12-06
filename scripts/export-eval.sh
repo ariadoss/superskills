@@ -69,7 +69,7 @@ is trusted. "It looks better" is not evidence.
 `~/.claude/skills/eval/` and ask your agent to evaluate a behavior change, or
 read it as a checklist and run the loop by hand.
 
-The toolkit is one dependency-free script:
+The toolkit is three dependency-free scripts, `calibrate.py` (below), `setf1.py` and `pairwise.py`:
 
 ```bash
 # judge the human-labeled subset, write one {"human","judge"} pair per line,
@@ -82,6 +82,10 @@ It prints the confusion counts (TP/TN/FP/FN), TPR (recall), TNR
 (specificity), accuracy and precision at 4 decimals, plus a one-line bias
 reading: harsh when the judge fails good work more than it waves bad work
 through, lenient when the reverse. A two-column CSV (human first) also reads.
+
+`toolkit/setf1.py` scores a set answer: per-case precision, recall and F1 plus the macro F1.
+
+`toolkit/pairwise.py` scores a blind A/B judge run in both orders against the human label.
 
 Python 3 standard library only; nothing to install, no model calls.
 

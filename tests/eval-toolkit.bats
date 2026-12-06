@@ -497,7 +497,22 @@ JSON
 @test "setf1 and pairwise: standard library only (pairwise reuses calibrate.py)" {
   run bash -c "grep -hE '^[[:space:]]*(import|from) ' '$TK/setf1.py' '$TK/pairwise.py' \
     | sed -E 's/^[[:space:]]+//' \
-    | grep -vE '^(import|from) (argparse|json|sys|calibrate)([. ]|\$)' \
+    | grep -vE '^(import|from) (argparse|json|os|sys|calibrate)([. ]|\$)' \
     | grep -c ."
   [ "$output" = "0" ] || { echo "non-stdlib imports found"; return 1; }
+}
+
+@test "setf1 and pairwise run under python3 -I (isolated mode drops the script dir)" {
+  run bash -c "printf '{\"expected\": [\"a\"], \"predicted\": [\"a\"]}\n' | python3 -I '$TK/setf1.py'"
+  [ "$status" -eq 0 ] || { echo "$status $output"; return 1; }
+  local f="$BATS_TEST_TMPDIR/pw-iso.jsonl"
+  printf '{"pair": 1, "order_ab": "A", "order_ba": "B", "human": "NEW"}\n' > "$f"
+  run python3 -I "$TK/pairwise.py" "$f"
+  [ "$status" -eq 0 ] || { echo "$status $output"; return 1; }
+}
+
+@test "setf1: whitespace-only items are not set members" {
+  run bash -c "printf '{\"expected\": [\"a\", \"  \"], \"predicted\": [\"a\"]}\n' | python3 -I '$TK/setf1.py'"
+  [ "$status" -eq 0 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"1.0000"* ]] || { echo "$output"; return 1; }
 }

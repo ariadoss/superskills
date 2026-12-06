@@ -227,7 +227,7 @@ def _parse_line(s, lineno):
     return pair
 
 
-def _read_input(path):
+def read_input(path):
     if path is None:
         data = sys.stdin.buffer.read()
         name = "<stdin>"
@@ -280,7 +280,7 @@ def main(argv=None):
               "(or pipe label pairs on stdin)", file=sys.stderr)
         return 1
     try:
-        pairs = parse_pairs(_read_input(args.file))
+        pairs = parse_pairs(read_input(args.file))
     except DataError as e:
         print("calibrate.py: %s" % e, file=sys.stderr)
         return 2

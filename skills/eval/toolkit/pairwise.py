@@ -28,12 +28,15 @@ Standard library only; exits 2 with a line-numbered message on bad input.
 
 import argparse
 import json
+import os
 import sys
 
 # Importing the sibling module would otherwise leave a __pycache__/ in the
 # toolkit directory, which the export and its idempotence checks must not see.
 sys.dont_write_bytecode = True
-from calibrate import DataError, _read_input, confusion, metrics
+# python3 -I drops the script directory from sys.path, so add it explicitly.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from calibrate import DataError, read_input, confusion, metrics
 
 USAGE = __doc__
 
@@ -94,7 +97,7 @@ def main(argv=None):
               file=sys.stderr)
         return 1
     try:
-        pairs = parse_pairs(_read_input(args.file))
+        pairs = parse_pairs(read_input(args.file))
     except DataError as e:
         print("pairwise.py: %s" % e, file=sys.stderr)
         return 2
