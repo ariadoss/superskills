@@ -233,7 +233,7 @@ print(m2['TPR (recall)'], m2['TNR (specificity)'], m2['precision'])
 @test "standard library only: no third-party imports" {
   run bash -c "grep -hE '^[[:space:]]*(import|from) ' '$TK/calibrate.py' \
     | sed -E 's/^[[:space:]]+//' \
-    | grep -vE '^(import|from) (argparse|json|sys|collections|dataclasses)([. ]|\$)' \
+    | grep -vE '^(import|from) (argparse|json|sys|math|collections|dataclasses)([. ]|\$)' \
     | grep -c ."
   [ "$output" = "0" ] || { echo "non-stdlib imports found"; return 1; }
 }
@@ -282,4 +282,76 @@ skill_snippet() {
   # A ./toolkit fallback would run whatever toolkit/ the agent's cwd holds.
   run grep -cE '"\./toolkit"' "$SKILL_MD"
   [ "$output" = "0" ] || { echo "SKILL.md still falls back to ./toolkit"; return 1; }
+}
+
+# --ci: 95% Wilson score intervals. Expected values are computed from the
+# closed form (p + z^2/2n +- z*sqrt(p(1-p)/n + z^2/4n^2)) / (1 + z^2/n), z=1.959964,
+# independently of the implementation (see wilson_ref below).
+
+wilson_ref() { # k n -> "lo hi" at 4 decimals, via a separate formulation
+  python3 -c "
+from math import sqrt
+k, n, z = $1, $2, 1.959964
+p = k / n
+d = 1 + z * z / n
+c = p + z * z / (2 * n)
+h = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+print('%.4f %.4f' % ((c - h) / d, (c + h) / d))"
+}
+
+@test "--ci: worked example prints Wilson bounds with numerator/denominator" {
+  worked_example "$LABELS"
+  run python3 "$TK/calibrate.py" "$LABELS" --ci
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF 'TPR (recall)       0.8800 [0.7620, 0.9438] (44/50)' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF 'TNR (specificity)  0.7000 [0.5212, 0.8334] (21/30)' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF '[0.7134, 0.8829] (65/80)' || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF '[0.7077, 0.9080] (44/53)' || { echo "$output"; return 1; }
+}
+
+@test "--ci: bounds match the independent formula for 44/50 and 0/6" {
+  [ "$(wilson_ref 44 50)" = "0.7620 0.9438" ]
+  [ "$(wilson_ref 0 6)" = "0.0000 0.3903" ]
+  run python3 -B -c "
+import sys
+sys.path.insert(0, '$TK')
+from calibrate import wilson
+print('%.4f %.4f' % wilson(44, 50))
+print('%.4f %.4f' % wilson(0, 6))
+print(wilson(0, 0))"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "${lines[0]}" = "0.7620 0.9438" ] || { echo "${lines[0]}"; return 1; }
+  [ "${lines[1]}" = "0.0000 0.3903" ] || { echo "${lines[1]}"; return 1; }
+  [ "${lines[2]}" = "None" ] || { echo "${lines[2]}"; return 1; }
+}
+
+@test "--ci: zero denominator prints n/a, no crash" {
+  # one run, human FAIL / judge FAIL: TNR has 0/0, precision 1/1
+  printf '{"human": "FAIL", "judge": "FAIL"}\n' > "$LABELS"
+  run python3 "$TK/calibrate.py" "$LABELS" --ci
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qE '^TNR \(specificity\) +n/a \(0/0\)$' || { echo "$output"; return 1; }
+}
+
+@test "--ci: zero numerator, 0/6 TNR, prints [0.0000, 0.3903]" {
+  : > "$LABELS"
+  local i
+  for i in $(seq 6); do printf '{"human": "PASS", "judge": "FAIL"}\n' >> "$LABELS"; done
+  run python3 "$TK/calibrate.py" "$LABELS" --ci
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  printf '%s\n' "$output" | grep -qF '0.0000 [0.0000, 0.3903] (0/6)' || { echo "$output"; return 1; }
+}
+
+@test "without --ci the output is exactly seven lines (header, counts, four metrics, bias), no interval" {
+  worked_example "$LABELS"
+  run python3 "$TK/calibrate.py" "$LABELS"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "${#lines[@]}" -eq 7 ] || { echo "${#lines[@]} lines"; return 1; }
+  [ "${lines[2]}" = "TPR (recall)       0.8800" ] || { echo "${lines[2]}"; return 1; }
+}
+
+@test "--ci is documented in --help" {
+  run python3 "$TK/calibrate.py" --help
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"--ci"* ]] || false
 }

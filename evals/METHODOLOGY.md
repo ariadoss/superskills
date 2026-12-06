@@ -123,6 +123,12 @@ At small sample sizes report the **counts alongside the rates**: TPR 0.88
 over 50 labeled runs is a measurement; over 6 it is noise dressed up as a
 percentage.
 
+`calibrate.py --ci` adds a 95% Wilson score interval, with its numerator and denominator,
+to each of the four metrics. Read it before trusting a rate: 44 of 50 is 0.8800, but the
+interval is [0.7620, 0.9438], and 0 of 6 still leaves room up to 0.3903. A gate threshold
+that sits inside the interval is not yet settled by this sample. Without `--ci` the
+output is unchanged.
+
 ## 5. Judge metrics ≠ system metrics
 
 Keep two dashboards separate:
