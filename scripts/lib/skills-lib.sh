@@ -34,15 +34,16 @@ PACK_CODING_REPO="superskills deep-interview write-plan skillify debrief prune-s
 PACK_CONTENT="tapestry youtube article kb-advisor content-writer"
 PACK_STARTUP="validate-idea pricing minimalist-review"
 # The gstack slice is the /qa-full closure, not every gstack skill: its four
-# gstack checks (review, qa, cso, design-review), the /ship hand-off the gate
-# names as its successor, and the
+# gstack checks (review, qa, design-review; cso was deleted upstream in gstack
+# 1.104.0.0), the /ship hand-off the gate names as its successor (listed by its
+# directory, ship; the link is named by its frontmatter, gstack-ship), and the
 # browse toolchain /qa and /design-review execute through (their script
 # cookbook and command reference live IN browse/SKILL.md — a hard, file-level
 # dependency; setup-browser-cookies is its authenticated-page path). Anything
 # else a roster skill executes resolves inside the clone itself (absolute
 # clone paths) or degrades to a designed skip; no other gstack skill needs a
 # link.
-PACK_CODING_GSTACK="review qa cso design-review ship browse setup-browser-cookies"
+PACK_CODING_GSTACK="review qa design-review ship browse setup-browser-cookies"
 PACK_CODING="$PACK_CODING_REPO $PACK_CODING_GSTACK"
 
 packs_conf_path() {
