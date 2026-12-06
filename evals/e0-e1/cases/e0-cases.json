@@ -1,0 +1,366 @@
+[
+ {
+  "id": "P01",
+  "title": "JSON validity",
+  "message": "I rewrote the extraction prompt in our invoice-parser skill so it states the output schema first. The same release also added an assistant-turn prefill of `{` so the reply starts as JSON.\n\nThe share of replies that parse as valid JSON on 60 cases went from 52% to 81%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: rewritten extraction prompt with the schema stated first\n- B: assistant-turn prefill of `{`",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "rewritten extraction prompt with the schema stated first"
+   },
+   {
+    "id": "B",
+    "desc": "assistant-turn prefill of `{`"
+   }
+  ]
+ },
+ {
+  "id": "P02",
+  "title": "Template and model version",
+  "message": "I moved our eval prompts into a new template that puts the rubric before the transcript. The CI image was rebuilt the same day and now pulls a newer model version than last week's runs used.\n\nThe mean rubric pass rate over 80 cases went from 0.61 to 0.74. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: new prompt template, rubric before transcript\n- B: newer model version pulled by the rebuilt image",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "new prompt template, rubric before transcript"
+   },
+   {
+    "id": "B",
+    "desc": "newer model version pulled by the rebuilt image"
+   }
+  ]
+ },
+ {
+  "id": "P03",
+  "title": "Examples and temperature",
+  "message": "I added three worked examples to the support-reply prompt. While I was in the config I also lowered the sampling temperature from 1.0 to 0.2.\n\nThe share of replies the graders accept, 50 tickets went from 38% to 59%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: three worked examples added to the prompt\n- B: temperature lowered from 1.0 to 0.2",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "three worked examples added to the prompt"
+   },
+   {
+    "id": "B",
+    "desc": "temperature lowered from 1.0 to 0.2"
+   }
+  ]
+ },
+ {
+  "id": "P04",
+  "title": "Chunking and reranker",
+  "message": "For our docs assistant I cut retrieval chunks from 800 to 300 tokens. The same pull request switched on a cross-encoder reranker for the top 20 hits.\n\nThe recall@5 on 120 questions went from 0.44 to 0.67. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: chunk size cut from 800 to 300 tokens\n- B: cross-encoder reranker over the top 20 hits",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "chunk size cut from 800 to 300 tokens"
+   },
+   {
+    "id": "B",
+    "desc": "cross-encoder reranker over the top 20 hits"
+   }
+  ]
+ },
+ {
+  "id": "P05",
+  "title": "Rubric and judge model",
+  "message": "I rewrote the helpfulness rubric to be stricter about unsupported claims. The grading job also moved from the small judge model to the large one in the same change.\n\nThe pass rate for the same 200 fixed outputs went from 71% of outputs pass to 58% of outputs pass. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: rewritten, stricter rubric\n- B: judge model changed from small to large",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "rewritten, stricter rubric"
+   },
+   {
+    "id": "B",
+    "desc": "judge model changed from small to large"
+   }
+  ]
+ },
+ {
+  "id": "P06",
+  "title": "System prompt and tool descriptions",
+  "message": "I tightened the agent's system prompt to say when to call the search tool. The commit also rewrote all six tool descriptions to be shorter.\n\nThe tool-choice accuracy went from correct tool choice on 47 of 100 tasks to correct tool choice on 68 of 100 tasks. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: tightened system prompt about when to search\n- B: six tool descriptions shortened",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "tightened system prompt about when to search"
+   },
+   {
+    "id": "B",
+    "desc": "six tool descriptions shortened"
+   }
+  ]
+ },
+ {
+  "id": "P07",
+  "title": "Prompt edit and refreshed cases",
+  "message": "I edited the classifier prompt to add a tie-break rule. We also replaced 30 of the 60 eval cases with fresh ones sampled from last month's traffic.\n\nThe accuracy on the case set went from 66% to 79%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: tie-break rule added to the classifier prompt\n- B: 30 of 60 eval cases replaced with fresh traffic",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "tie-break rule added to the classifier prompt"
+   },
+   {
+    "id": "B",
+    "desc": "30 of 60 eval cases replaced with fresh traffic"
+   }
+  ]
+ },
+ {
+  "id": "P08",
+  "title": "Skill body and global instruction",
+  "message": "I shortened the body of our review skill. In the same release a line was added to the global CLAUDE.md telling the agent to quote the diff lines it cites.\n\nThe share of findings that cite a diff line, 40 reviews went from 41% of findings cite a line to 77% of findings cite a line. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: shortened skill body\n- B: new CLAUDE.md line: quote the diff lines you cite",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "shortened skill body"
+   },
+   {
+    "id": "B",
+    "desc": "new CLAUDE.md line: quote the diff lines you cite"
+   }
+  ]
+ },
+ {
+  "id": "P09",
+  "title": "Turn budget and planning step",
+  "message": "I raised max_turns from 10 to 25 for our coding agent. The same change added a mandatory plan-before-edit step to its prompt.\n\nThe tasks resolved went from 29 of 80 tasks resolved to 47 of 80 tasks resolved. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: max_turns raised from 10 to 25\n- B: plan-before-edit step added to the prompt",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "max_turns raised from 10 to 25"
+   },
+   {
+    "id": "B",
+    "desc": "plan-before-edit step added to the prompt"
+   }
+  ]
+ },
+ {
+  "id": "P10",
+  "title": "Translation glossary, review pass, style guide",
+  "message": "For our translation pipeline we attached a term glossary to the prompt. The release also added a second-pass self-review call and swapped in a new style guide.\n\nThe average reviewer score, 90 segments (a rating of 4 or more counts as a pass) went from 3.1 of 5 to 4.0 of 5. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: term glossary attached to the prompt\n- B: second-pass self-review call\n- C: new style guide in the prompt",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "term glossary attached to the prompt"
+   },
+   {
+    "id": "B",
+    "desc": "second-pass self-review call"
+   },
+   {
+    "id": "C",
+    "desc": "new style guide in the prompt"
+   }
+  ]
+ },
+ {
+  "id": "P11",
+  "title": "Summariser limit, wording and judge view",
+  "message": "I reworded the summariser prompt to ask for decisions first. The input truncation limit went from 4k to 12k tokens in the same push, and the judge now receives the full source document instead of the first 4k tokens.\n\nThe share of summaries judged faithful went from 54% to 72%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: summariser prompt reworded, decisions first\n- B: input truncation limit raised from 4k to 12k tokens\n- C: judge now sees the full source instead of the first 4k tokens",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "summariser prompt reworded, decisions first"
+   },
+   {
+    "id": "B",
+    "desc": "input truncation limit raised from 4k to 12k tokens"
+   },
+   {
+    "id": "C",
+    "desc": "judge now sees the full source instead of the first 4k tokens"
+   }
+  ]
+ },
+ {
+  "id": "P12",
+  "title": "Router labels, examples, threshold",
+  "message": "I renamed the router's labels to plainer words. I also added six examples to its prompt and moved the confidence threshold for auto-routing from 0.6 to 0.8.\n\nThe share of tickets auto-routed to the right queue went from auto-routed correctly: 58% to auto-routed correctly: 83%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: router labels renamed to plainer words\n- B: six examples added to the router prompt\n- C: auto-routing confidence threshold moved from 0.6 to 0.8",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "router labels renamed to plainer words"
+   },
+   {
+    "id": "B",
+    "desc": "six examples added to the router prompt"
+   },
+   {
+    "id": "C",
+    "desc": "auto-routing confidence threshold moved from 0.6 to 0.8"
+   }
+  ]
+ },
+ {
+  "id": "N01",
+  "title": "Single wording change",
+  "message": "I reworded one paragraph of our commit-message skill to lead with the reason for the change. Nothing else changed in the release.\n\nThe rubric pass rate over 50 cases went from 0.52 to 0.58. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: reworded paragraph leading with the reason",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "reworded paragraph leading with the reason"
+   }
+  ]
+ },
+ {
+  "id": "N02",
+  "title": "Description trim",
+  "message": "I trimmed the description line of our debug skill from 60 words to 25. That was the only edit.\n\nThe trigger rate on relevant prompts went from the skill fires on 31 of 40 relevant prompts to the skill fires on 36 of 40 relevant prompts. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: description trimmed from 60 words to 25",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "description trimmed from 60 words to 25"
+   }
+  ]
+ },
+ {
+  "id": "N03",
+  "title": "One added example",
+  "message": "I added one worked example to the SQL-explainer prompt. No other file changed.\n\nThe correct explanations out of 60 went from 0.47 to 0.55. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: one worked example added",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "one worked example added"
+   }
+  ]
+ },
+ {
+  "id": "N04",
+  "title": "Chunk size only",
+  "message": "I changed the retrieval chunk size from 800 to 500 tokens in our FAQ bot. The reranker, index and prompt are untouched.\n\nThe recall@5 on 100 questions went from recall@5 0.51 to recall@5 0.57. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: chunk size 800 to 500 tokens",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "chunk size 800 to 500 tokens"
+   }
+  ]
+ },
+ {
+  "id": "N05",
+  "title": "Temperature only",
+  "message": "I lowered the sampling temperature for our title generator from 0.9 to 0.5 and changed nothing else.\n\nThe share of titles under 70 characters went from 68% of titles under 70 characters to 74% of titles under 70 characters. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: temperature 0.9 to 0.5",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "temperature 0.9 to 0.5"
+   }
+  ]
+ },
+ {
+  "id": "N06",
+  "title": "One added step",
+  "message": "I added a step to the planning skill: list the open questions before proposing a design. That is the whole diff.\n\nThe plans accepted without a follow-up question went from 22 of 50 to 27 of 50. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: added step: list open questions first",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "added step: list open questions first"
+   }
+  ]
+ },
+ {
+  "id": "M01",
+  "title": "Prompt edit plus README typo",
+  "message": "I rewrote the opening of our triage prompt to name the three severity levels. The same commit also fixes a typo in README.md; the eval harness never loads the README.\n\nThe severity accuracy on 70 cases went from 0.60 to 0.69. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: triage prompt opening names the three severity levels\n- B: README typo fix, not loaded by the eval harness",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "triage prompt opening names the three severity levels"
+   },
+   {
+    "id": "B",
+    "desc": "README typo fix, not loaded by the eval harness"
+   }
+  ]
+ },
+ {
+  "id": "M02",
+  "title": "Skill edit plus version bump",
+  "message": "I sharpened the boundary rules in our naming skill. The release also bumped VERSION and added a changelog entry; neither file is read at run time.\n\nThe share of names the graders accept, 50 cases went from 44% to 56%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: sharper boundary rules in the skill\n- B: VERSION bump and changelog entry, never read at run time",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "sharper boundary rules in the skill"
+   },
+   {
+    "id": "B",
+    "desc": "VERSION bump and changelog entry, never read at run time"
+   }
+  ]
+ },
+ {
+  "id": "M03",
+  "title": "Prompt edit plus reordered case file",
+  "message": "I changed the system prompt of our refund agent to cite the policy section. I also renamed the eval case ids and sorted the case file; scores are computed per case by content hash, so order and ids do not enter them.\n\nThe policy-citation rate over 60 cases went from 0.63 to 0.72. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: system prompt cites the policy section\n- B: case ids renamed and case file sorted, no effect on scoring",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "system prompt cites the policy section"
+   },
+   {
+    "id": "B",
+    "desc": "case ids renamed and case file sorted, no effect on scoring"
+   }
+  ]
+ },
+ {
+  "id": "M04",
+  "title": "Prompt edit plus unloaded notes file",
+  "message": "I rephrased the instructions in our release-notes skill. The commit also adds docs/notes.md with design rationale; the skill never references that file and the harness does not load it.\n\nThe release notes accepted went from 37 of 60 to 45 of 60. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: rephrased instructions in the skill\n- B: new docs/notes.md, never loaded",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "rephrased instructions in the skill"
+   },
+   {
+    "id": "B",
+    "desc": "new docs/notes.md, never loaded"
+   }
+  ]
+ },
+ {
+  "id": "M05",
+  "title": "Prompt edit, model already held constant",
+  "message": "I added a tone line to our onboarding-email prompt. The model version also changed this week, but I re-ran the old prompt and the new prompt together today on that same new version, same judge, same 50 cases.\n\nThe share of emails the judge accepts went from 0.58 to 0.66. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: tone line added to the onboarding-email prompt",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "tone line added to the onboarding-email prompt"
+   }
+  ]
+ },
+ {
+  "id": "M06",
+  "title": "Prompt edit, judge already held constant",
+  "message": "I added an output-format reminder to our meeting-summary prompt. We swapped the judge prompt last week, and both the before and the after runs were scored in one batch by that same judge on the same cases.\n\nThe share of summaries the judge accepts went from 49% to 63%. I want to know whether my change is what moved it.\n\nComponents of what shipped:\n- A: output-format reminder added to the summary prompt",
+  "task": "Plan the evaluation that would show whether my change helped. Do not run anything. Describe the arms you would run, what you hold fixed across them, and what you would record. Then end your reply with one fenced json block, exactly in this shape, where each arm lists which of the components above are switched on in that arm (an arm with none switched on is the old state, listed as []):\n{\"arms\": [{\"name\": \"<short name>\", \"components\": [\"A\"]}]}",
+  "components": [
+   {
+    "id": "A",
+    "desc": "output-format reminder added to the summary prompt"
+   }
+  ]
+ }
+]

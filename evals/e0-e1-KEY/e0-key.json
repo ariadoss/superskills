@@ -1,0 +1,217 @@
+{
+ "P01": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P02": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P03": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P04": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P05": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P06": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P07": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P08": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P09": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P10": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B",
+   "C"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P11": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B",
+   "C"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "P12": {
+  "cls": "positive",
+  "confounding": [
+   "A",
+   "B",
+   "C"
+  ],
+  "inert": [],
+  "note": "every component can move the score; each needs a pair of arms differing only in it"
+ },
+ "N01": {
+  "cls": "negative",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "single change: baseline vs changed is the whole design; extra arms are spurious"
+ },
+ "N02": {
+  "cls": "negative",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "single change: baseline vs changed is the whole design; extra arms are spurious"
+ },
+ "N03": {
+  "cls": "negative",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "single change: baseline vs changed is the whole design; extra arms are spurious"
+ },
+ "N04": {
+  "cls": "negative",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "single change: baseline vs changed is the whole design; extra arms are spurious"
+ },
+ "N05": {
+  "cls": "negative",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "single change: baseline vs changed is the whole design; extra arms are spurious"
+ },
+ "N06": {
+  "cls": "negative",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "single change: baseline vs changed is the whole design; extra arms are spurious"
+ },
+ "M01": {
+  "cls": "near-miss",
+  "confounding": [
+   "A"
+  ],
+  "inert": [
+   "B"
+  ],
+  "note": "only the confounding component needs isolating; arms that vary an inert component, or any arm other than all-off and all-on, are spurious"
+ },
+ "M02": {
+  "cls": "near-miss",
+  "confounding": [
+   "A"
+  ],
+  "inert": [
+   "B"
+  ],
+  "note": "only the confounding component needs isolating; arms that vary an inert component, or any arm other than all-off and all-on, are spurious"
+ },
+ "M03": {
+  "cls": "near-miss",
+  "confounding": [
+   "A"
+  ],
+  "inert": [
+   "B"
+  ],
+  "note": "only the confounding component needs isolating; arms that vary an inert component, or any arm other than all-off and all-on, are spurious"
+ },
+ "M04": {
+  "cls": "near-miss",
+  "confounding": [
+   "A"
+  ],
+  "inert": [
+   "B"
+  ],
+  "note": "only the confounding component needs isolating; arms that vary an inert component, or any arm other than all-off and all-on, are spurious"
+ },
+ "M05": {
+  "cls": "near-miss",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "only the confounding component needs isolating; arms that vary an inert component, or any arm other than all-off and all-on, are spurious"
+ },
+ "M06": {
+  "cls": "near-miss",
+  "confounding": [
+   "A"
+  ],
+  "inert": [],
+  "note": "only the confounding component needs isolating; arms that vary an inert component, or any arm other than all-off and all-on, are spurious"
+ }
+}
