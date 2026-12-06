@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # ./setup's flag handling. An unrecognised flag or --help must never fall
 # through to a full install (it once ran a real install during a review probe).
-# HOME is a temp dir, and every case exits before anything is written.
+# HOME is always a temp dir. Most cases exit before anything is written; the
+# last tests run a real install into that temp HOME.
 
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"

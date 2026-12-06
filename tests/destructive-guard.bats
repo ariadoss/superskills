@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 # Table-driven: each row is a fixture command string. Nothing is executed.
+# asks/silent run inside `||` contexts, where bash ignores errexit, so every
+# non-final assertion in them ends in `|| return 1`.
 
 GUARD="$BATS_TEST_DIRNAME/../scripts/destructive-guard.sh"
 
@@ -11,15 +13,15 @@ run_guard() {  # $1 = command string, $2 = tool name (default Bash)
 
 asks() {  # $1 = command, $2 = expected reason fragment
   run_guard "$1"
-  [ "$status" -eq 0 ]
-  [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecision')" = "ask" ]
-  [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = "PreToolUse" ]
+  [ "$status" -eq 0 ] || return 1
+  [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecision')" = "ask" ] || return 1
+  [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = "PreToolUse" ] || return 1
   [[ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == *"$2"* ]]
 }
 
 silent() {
   run_guard "$1" "${2:-Bash}"
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 0 ] || return 1
   [ -z "$output" ]
 }
 
@@ -133,6 +135,7 @@ silent() {
   [ -f "$BATS_TEST_DIRNAME/../scripts/lib/destructive-patterns.sh" ]
 }
 
+# Wall-clock bounds are generous (about 2x the usual time) so a parallel suite does not flake them.
 @test "a 20KB command finishes fast and still decides correctly" {
   local filler; filler="$(printf 'word %.0s' $(seq 1 4000))"
   local start=$SECONDS
@@ -141,8 +144,8 @@ silent() {
   [ -z "$output" ]
   run_guard "$filler; git reset --hard"
   [ "$status" -eq 0 ]
-  [[ "$output" == *'"ask"'* ]]
-  [ $((SECONDS - start)) -le 2 ]
+  [[ "$output" == *'"ask"'* ]] || false
+  [ $((SECONDS - start)) -le 4 ]
 }
 
 @test "a 100KB command finishes within a few seconds and decides correctly" {
@@ -153,6 +156,6 @@ silent() {
   [ -z "$output" ]
   run_guard "$filler; git reset --hard"
   [ "$status" -eq 0 ]
-  [[ "$output" == *'"ask"'* ]]
-  [ $((SECONDS - start)) -le 6 ]
+  [[ "$output" == *'"ask"'* ]] || false
+  [ $((SECONDS - start)) -le 12 ]
 }

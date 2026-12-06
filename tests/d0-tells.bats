@@ -13,7 +13,12 @@ need_chrome() {
   [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || skip "Chrome not installed"
 }
 
-tells_of() { python3 -I "$D0" page "$FIX/$1.html" | python3 -I -c 'import json,sys; print(",".join(next(iter(json.load(sys.stdin).values()))))'; }
+# A crashed probe prints PROBE-ERROR (and fails), so an empty expectation cannot pass vacuously.
+tells_of() {
+  local out
+  out="$(python3 -I "$D0" page "$FIX/$1.html")" || { echo "PROBE-ERROR"; return 1; }
+  printf '%s' "$out" | python3 -I -c 'import json,sys; print(",".join(next(iter(json.load(sys.stdin).values()))))' || { echo "PROBE-ERROR"; return 1; }
+}
 
 @test "clean page shows no tell" { need_chrome; [ "$(tells_of clean)" = "" ]; }
 @test "uppercase eyebrow" { need_chrome; [ "$(tells_of eyebrow)" = "eyebrow" ]; }
@@ -38,8 +43,8 @@ mkprereg() {
   mkprereg
   run python3 -I "$D0" verify "$BATS_TEST_TMPDIR/prereg.md" "$BATS_TEST_TMPDIR/root"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"pages=1"* ]]
-  [[ "$output" == *"count_matches_plan=false"* ]]
+  [[ "$output" == *"pages=1"* ]] || false
+  [[ "$output" == *"count_matches_plan=false"* ]] || false
 }
 
 @test "verify stops on a changed file" {
@@ -47,7 +52,7 @@ mkprereg() {
   printf 'changed' > "$BATS_TEST_TMPDIR/root/C2/flat/new/B1.html"
   run python3 -I "$D0" verify "$BATS_TEST_TMPDIR/prereg.md" "$BATS_TEST_TMPDIR/root"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"SHA-256 mismatch"* ]]
+  [[ "$output" == *"SHA-256 mismatch"* ]] || false
 }
 
 @test "verify stops on a missing file" {
@@ -55,7 +60,7 @@ mkprereg() {
   rm "$BATS_TEST_TMPDIR/root/C2/flat/new/B1.html"
   run python3 -I "$D0" verify "$BATS_TEST_TMPDIR/prereg.md" "$BATS_TEST_TMPDIR/root"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"missing"* ]]
+  [[ "$output" == *"missing"* ]] || false
 }
 
 # gate_json <new-tells-each> <imp-tells-each> <n>: n pages per arm, each with that tell list.
@@ -75,19 +80,21 @@ PY
 @test "gate: 7 of 22 new pages with two tells passes, 6 does not" {
   gate_json 2 0 22 7
   run python3 -I "$D0" gate "$BATS_TEST_TMPDIR/res.json"
-  [[ "$output" == *"two_or_more_new=7/22"* ]]
-  [[ "$output" == *"verdict=ADOPT"* ]]
+  [[ "$output" == *"two_or_more_new=7/22"* ]] || false
+  [[ "$output" == *"passes_30pct=true"* ]] || false
+  [[ "$output" == *"verdict=ADOPT"* ]] || false
   gate_json 2 2 22 6
   run python3 -I "$D0" gate "$BATS_TEST_TMPDIR/res.json"
-  [[ "$output" == *"two_or_more_new=6/22"* ]]
-  [[ "$output" == *"verdict=not our failure mode"* ]]
+  [[ "$output" == *"two_or_more_new=6/22"* ]] || false
+  [[ "$output" == *"passes_30pct=false"* ]] || false
+  [[ "$output" == *"verdict=not our failure mode"* ]] || false
 }
 
 @test "gate: a difference of 4 pages on one tell passes, 3 does not" {
   gate_json 1 0 22 4
   run python3 -I "$D0" gate "$BATS_TEST_TMPDIR/res.json"
-  [[ "$output" == *"verdict=ADOPT"* ]]
+  [[ "$output" == *"verdict=ADOPT"* ]] || false
   gate_json 1 0 22 3
   run python3 -I "$D0" gate "$BATS_TEST_TMPDIR/res.json"
-  [[ "$output" == *"verdict=not our failure mode"* ]]
+  [[ "$output" == *"verdict=not our failure mode"* ]] || false
 }

@@ -35,7 +35,7 @@ listening() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
   run with_server -p "$PORT" -l "$LOG" -s "python3 $SRV $PORT" -- \
     bash -c "exec 3<>/dev/tcp/127.0.0.1/$PORT && echo reached"
   [ "$status" -eq 0 ]
-  [[ "$output" == *reached* ]]
+  [[ "$output" == *reached* ]] || false
   not listening
 }
 
@@ -69,8 +69,8 @@ PY
   run with_server -p "$PORT" -l "$LOG" -s "python3 $SRV $PORT" -- echo should-not-run
   kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
   [ "$status" -ne 0 ]
-  [[ "$output" == *"already in use"* ]]
-  [[ "$output" != *should-not-run* ]]
+  [[ "$output" == *"already in use"* ]] || false
+  [[ "$output" != *should-not-run* ]] || false
 }
 
 @test "bug 4: a server that dies early fails fast with its log tail" {
@@ -79,15 +79,15 @@ PY
     -s "bash -c 'echo boom-from-server >&2; exit 3'" -- echo should-not-run
   [ "$status" -ne 0 ]
   [ $((SECONDS - start)) -lt 10 ]
-  [[ "$output" == *"exited before"* ]]
-  [[ "$output" == *boom-from-server* ]]
-  [[ "$output" != *should-not-run* ]]
+  [[ "$output" == *"exited before"* ]] || false
+  [[ "$output" == *boom-from-server* ]] || false
+  [[ "$output" != *should-not-run* ]] || false
 }
 
 @test "times out with a clear message when the server never listens" {
   run with_server -t 2 -p "$PORT" -l "$LOG" -s "sleep 30" -- echo should-not-run
   [ "$status" -ne 0 ]
-  [[ "$output" == *"did not accept"* ]]
+  [[ "$output" == *"did not accept"* ]] || false
 }
 
 @test "a TERM delivered mid-command still stops the server" {
@@ -116,17 +116,17 @@ PY
 @test "caller's INT/TERM traps survive the call" {
   run bash -c "source '$REPO_ROOT/scripts/lib/with-server.sh'; trap 'echo mine' TERM
     with_server -p $PORT -l '$LOG' -s 'python3 $SRV $PORT' -- true; trap -p TERM"
-  [[ "$output" == *"echo mine"* ]]
+  [[ "$output" == *"echo mine"* ]] || false
 }
 
 @test "rejects a non-numeric timeout with a usage error" {
   run with_server -t abc -p "$PORT" -l "$LOG" -s "sleep 1" -- true
   [ "$status" -eq 2 ]
-  [[ "$output" == *usage* ]]
+  [[ "$output" == *usage* ]] || false
 }
 
 @test "usage error when required options are missing" {
   run with_server -p "$PORT" -- true
   [ "$status" -eq 2 ]
-  [[ "$output" == *usage* ]]
+  [[ "$output" == *usage* ]] || false
 }
