@@ -26,6 +26,9 @@ teardown() {
   pkill -f "$SRV" 2>/dev/null || true
 }
 
+# bats exempts "! cmd" from errexit, so negate explicitly.
+not() { if "$@" >/dev/null 2>&1; then return 1; fi; }
+
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
 
 @test "runs the command while the server is up and stops it afterwards" {
@@ -33,13 +36,13 @@ listening() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
     bash -c "exec 3<>/dev/tcp/127.0.0.1/$PORT && echo reached"
   [ "$status" -eq 0 ]
   [[ "$output" == *reached* ]]
-  ! listening
+  not listening
 }
 
 @test "propagates the command's exit status and still stops the server" {
   run with_server -p "$PORT" -l "$LOG" -s "python3 $SRV $PORT" -- bash -c 'exit 7'
   [ "$status" -eq 7 ]
-  ! listening
+  not listening
 }
 
 @test "bug 1: a server writing megabytes of output does not block on a pipe" {
@@ -52,8 +55,8 @@ listening() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
   run with_server -p "$PORT" -l "$LOG" -s "sh -c 'python3 $SRV $PORT; true'" -- true
   [ "$status" -eq 0 ]
   sleep 0.3
-  ! listening
-  ! pgrep -f "$SRV" >/dev/null
+  not listening
+  not pgrep -f "$SRV"
 }
 
 @test "bug 3: refuses to start when another process already holds the port" {
@@ -88,14 +91,38 @@ PY
 }
 
 @test "a TERM delivered mid-command still stops the server" {
-  ( with_server -p "$PORT" -l "$LOG" -s "python3 $SRV $PORT" -- sleep 20 ) &
+  ( with_server -p "$PORT" -l "$LOG" -s "python3 $SRV $PORT" -- bash -c "echo \$\$ > $PIDFILE; exec sleep 37" ) &
   wrapper=$!
   for _ in $(seq 50); do listening && break; sleep 0.1; done
   listening
+  sleep 0.3
+  kill -0 "$(cat "$PIDFILE")"
   kill -TERM "$wrapper"
   wait "$wrapper" 2>/dev/null || true
-  sleep 0.3
-  ! listening
+  sleep 0.5
+  not listening
+  not kill -0 "$(cat "$PIDFILE")"
+}
+
+@test "caller's job control state is preserved (on stays on, off stays off)" {
+  run bash -c "source '$REPO_ROOT/scripts/lib/with-server.sh'; set -m
+    with_server -p $PORT -l '$LOG' -s 'python3 $SRV $PORT' -- true; [[ \$- == *m* ]] && echo on"
+  [ "${lines[${#lines[@]}-1]}" = on ]
+  run bash -c "source '$REPO_ROOT/scripts/lib/with-server.sh'; set +m
+    with_server -p $PORT -l '$LOG' -s 'python3 $SRV $PORT' -- true; [[ \$- == *m* ]] && echo on || echo off"
+  [ "${lines[${#lines[@]}-1]}" = off ]
+}
+
+@test "caller's INT/TERM traps survive the call" {
+  run bash -c "source '$REPO_ROOT/scripts/lib/with-server.sh'; trap 'echo mine' TERM
+    with_server -p $PORT -l '$LOG' -s 'python3 $SRV $PORT' -- true; trap -p TERM"
+  [[ "$output" == *"echo mine"* ]]
+}
+
+@test "rejects a non-numeric timeout with a usage error" {
+  run with_server -t abc -p "$PORT" -l "$LOG" -s "sleep 1" -- true
+  [ "$status" -eq 2 ]
+  [[ "$output" == *usage* ]]
 }
 
 @test "usage error when required options are missing" {

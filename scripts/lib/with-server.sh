@@ -27,8 +27,23 @@ _ws_stop_group() {
   kill -KILL -- "-$pgid" 2>/dev/null || true
 }
 
+# State shared with the signal handler (a trap cannot see function locals).
+_WS_SPID="" _WS_CPID=""
+
+# _ws_restore <jobctl-was-on> <saved-trap-cmds> — put the caller's state back.
+_ws_restore() {
+  trap - INT TERM HUP
+  [ -n "$2" ] && eval "$2"
+  if [ "$1" = 1 ]; then set -m; else set +m; fi
+}
+
+_ws_on_signal() {
+  [ -n "$_WS_CPID" ] && _ws_stop_group "$_WS_CPID"
+  [ -n "$_WS_SPID" ] && _ws_stop_group "$_WS_SPID"
+}
+
 with_server() {
-  local timeout=30 port="" log="" server="" opt
+  local timeout=30 port="" log="" server=""
   while [ $# -gt 0 ]; do
     case "$1" in
       -t) timeout="$2"; shift 2 ;;
@@ -39,7 +54,8 @@ with_server() {
       *) break ;;
     esac
   done
-  if [ -z "$port" ] || [ -z "$log" ] || [ -z "$server" ] || [ $# -eq 0 ]; then
+  case "$timeout" in ''|*[!0-9]*) timeout="" ;; esac
+  if [ -z "$timeout" ] || [ -z "$port" ] || [ -z "$log" ] || [ -z "$server" ] || [ $# -eq 0 ]; then
     echo "usage: with_server [-t SECONDS] -p PORT -l LOGFILE -s 'SERVER CMD' -- CMD [ARGS...]" >&2
     return 2
   fi
@@ -49,23 +65,24 @@ with_server() {
     return 1
   fi
 
+  local jc=0 saved rc=0
+  [[ $- == *m* ]] && jc=1
+  saved="$(trap -p INT TERM HUP)"
+  _WS_SPID="" _WS_CPID=""
+
   : > "$log"
-  local spid cpid rc=0
-  # Job control gives the background server its own process group (pgid == pid).
+  # Job control gives each background job its own process group (pgid == pid).
   set -m
   bash -c "$server" >"$log" 2>&1 </dev/null &
-  spid=$!
-  set +m
-
-  # shellcheck disable=SC2064
-  trap "[ -n \"$cpid\" ] && kill \"$cpid\" 2>/dev/null; _ws_stop_group $spid; trap - INT TERM HUP; return 143" INT TERM HUP
+  _WS_SPID=$!
+  trap '_ws_on_signal; _ws_restore '"$jc"' "$saved"; return 143' INT TERM HUP
 
   local deadline=$((SECONDS + timeout)) ready=0
   while [ "$SECONDS" -le "$deadline" ]; do
-    if ! kill -0 "$spid" 2>/dev/null; then
+    if ! kill -0 "$_WS_SPID" 2>/dev/null; then
       echo "with_server: server exited before port $port accepted connections; log tail ($log):" >&2
       tail -n 20 "$log" >&2
-      _ws_stop_group "$spid"; trap - INT TERM HUP
+      _ws_on_signal; _ws_restore "$jc" "$saved"
       return 1
     fi
     if _ws_port_open "$port"; then ready=1; break; fi
@@ -74,16 +91,16 @@ with_server() {
   if [ "$ready" -ne 1 ]; then
     echo "with_server: server did not accept connections on port $port within ${timeout}s; log tail ($log):" >&2
     tail -n 20 "$log" >&2
-    _ws_stop_group "$spid"; trap - INT TERM HUP
+    _ws_on_signal; _ws_restore "$jc" "$saved"
     return 1
   fi
 
-  # Run the command in the background and wait, so a signal fires the trap now
-  # instead of after a long foreground command finishes.
+  # Background + wait so a signal fires the trap now, not after a long foreground
+  # command. Own process group so the whole command tree can be stopped.
   "$@" <&0 &
-  cpid=$!
-  wait "$cpid" || rc=$?
-  _ws_stop_group "$spid"
-  trap - INT TERM HUP
+  _WS_CPID=$!
+  wait "$_WS_CPID" || rc=$?
+  _ws_on_signal
+  _ws_restore "$jc" "$saved"
   return "$rc"
 }
