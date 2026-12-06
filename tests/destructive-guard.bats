@@ -1,0 +1,110 @@
+#!/usr/bin/env bats
+# Table-driven: each row is a fixture command string. Nothing is executed.
+
+GUARD="$BATS_TEST_DIRNAME/../scripts/destructive-guard.sh"
+
+run_guard() {  # $1 = command string, $2 = tool name (default Bash)
+  local payload
+  payload="$(jq -n --arg c "$1" --arg t "${2:-Bash}" '{tool_name:$t, tool_input:{command:$c}}')"
+  run bash -c 'printf "%s" "$1" | "$2"' _ "$payload" "$GUARD"
+}
+
+asks() {  # $1 = command, $2 = expected reason fragment
+  run_guard "$1"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecision')" = "ask" ]
+  [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = "PreToolUse" ]
+  [[ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.permissionDecisionReason')" == *"$2"* ]]
+}
+
+silent() {
+  run_guard "$1" "${2:-Bash}"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "asks on destructive commands" {
+  local rows=(
+    'rm -rf /|rm -rf'
+    'rm -rf ~/Sites|rm -rf'
+    'rm -fr ../other|rm -rf'
+    'rm -r -f src|rm -rf'
+    'rm --recursive --force docs|rm -rf'
+    'sudo rm -rf /var/lib/x|rm -rf'
+    'rm -rf node_modules /etc|rm -rf'
+    'rm -rf /tmp/../etc|rm -rf'
+    'git push --force|force push'
+    'git push -f origin main|force push'
+    'git push origin main --force|force push'
+    'git -C repo push -f|force push'
+    'git reset --hard HEAD~3|git reset --hard'
+    'git clean -fd|git clean'
+    'git clean -fdx|git clean'
+    'git checkout -- .|git checkout -- .'
+    'psql -c "DROP TABLE users"|DROP'
+    'mysql -e "drop database prod"|DROP'
+    'kubectl delete pod web-1|kubectl delete'
+    'docker system prune -af|docker system prune'
+    'echo done && git reset --hard|git reset --hard'
+    'ls; rm -rf /home/x|rm -rf'
+  )
+  local row
+  for row in "${rows[@]}"; do
+    asks "${row%%|*}" "${row##*|}" || { echo "should ask: ${row%%|*}" >&2; return 1; }
+  done
+}
+
+@test "stays silent on near-misses and safe commands" {
+  local rows=(
+    'git push --force-with-lease'
+    'git push --force-with-lease origin main'
+    'git push origin main'
+    'git push -u origin feature'
+    'git reset --soft HEAD~1'
+    'git reset HEAD file'
+    'git clean -n'
+    'git checkout -- file.txt'
+    'git checkout main'
+    'rm -rf node_modules'
+    'rm -rf dist build coverage'
+    'rm -rf ./target .next'
+    'rm -rf /tmp/scratch-123'
+    'rm -rf /private/tmp/x'
+    'rm file.txt'
+    'rm -r olddir'
+    'ls -la'
+    'kubectl get pods'
+    'docker ps'
+    'docker system df'
+    'select * from tables'
+    'echo "git push --force"'
+    'echo "rm -rf /"'
+    "printf 'DROP TABLE users'"
+    'git commit -m "never git reset --hard here"'
+    'grep -r "kubectl delete" docs'
+  )
+  local row
+  for row in "${rows[@]}"; do
+    silent "$row" || { echo "should be silent: $row" >&2; return 1; }
+  done
+}
+
+@test "ignores non-Bash tools, empty and malformed input" {
+  silent 'rm -rf /' Edit
+  run bash -c 'printf "" | "$1"' _ "$GUARD"
+  [ "$status" -eq 0 ]; [ -z "$output" ]
+  run bash -c 'printf "not json" | "$1"' _ "$GUARD"
+  [ "$status" -eq 0 ]; [ -z "$output" ]
+}
+
+@test "never executes the inspected command" {
+  local marker="$BATS_TEST_TMPDIR/ran"
+  run_guard "touch $marker; rm -rf /; \$(touch $marker)"
+  [ "$status" -eq 0 ]
+  [ ! -e "$marker" ]
+}
+
+@test "patterns come from the shared lib" {
+  grep -q 'destructive-patterns.sh' "$GUARD"
+  [ -f "$BATS_TEST_DIRNAME/../scripts/lib/destructive-patterns.sh" ]
+}
