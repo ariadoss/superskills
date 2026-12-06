@@ -17,15 +17,16 @@
 set -u
 input="$(cat 2>/dev/null || true)"
 [ -n "$input" ] || exit 0
+# shellcheck source=lib/destructive-patterns.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/destructive-patterns.sh"
+# Cheap rejection before the jq fork: this hook sees every Bash tool call.
+destructive_maybe "$input" || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
 tool="$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)" || exit 0
 [ "$tool" = "Bash" ] || exit 0
 cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)" || exit 0
 [ -n "$cmd" ] || exit 0
-
-# shellcheck source=lib/destructive-patterns.sh
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/destructive-patterns.sh"
 
 reason="$(destructive_reason "$cmd")" || exit 0
 jq -n --arg r "destructive-guard: $reason. Confirm to run it." '{

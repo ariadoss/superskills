@@ -4,7 +4,7 @@
 GUARD="$BATS_TEST_DIRNAME/../scripts/destructive-guard.sh"
 
 run_guard() {  # $1 = command string, $2 = tool name (default Bash)
-  local payload
+  local payload; ulimit -t 20
   payload="$(jq -n --arg c "$1" --arg t "${2:-Bash}" '{tool_name:$t, tool_input:{command:$c}}')"
   run bash -c 'printf "%s" "$1" | "$2"' _ "$payload" "$GUARD"
 }
@@ -47,6 +47,14 @@ silent() {
     'docker system prune -af|docker system prune'
     'echo done && git reset --hard|git reset --hard'
     'ls; rm -rf /home/x|rm -rf'
+    'git clean -d -f|git clean'
+    'git clean --force -d|git clean'
+    'git push origin +feature|force push'
+    'git push --force-with-lease -f|force push'
+    'git push --force-with-lease --force origin feat|force push'
+    '/bin/rm -rf x|rm -rf'
+    '(rm -rf x)|rm -rf'
+    'echo "$(rm -rf /home/x)"|rm -rf'
   )
   local row
   for row in "${rows[@]}"; do
@@ -63,6 +71,10 @@ silent() {
     'git reset --soft HEAD~1'
     'git reset HEAD file'
     'git clean -n'
+    'git clean -d -n'
+    'git clean --dry-run -d'
+    'git push origin feat:other'
+    'git push --force-with-lease=feat origin feat'
     'git checkout -- file.txt'
     'git checkout main'
     'rm -rf node_modules'
@@ -107,4 +119,16 @@ silent() {
 @test "patterns come from the shared lib" {
   grep -q 'destructive-patterns.sh' "$GUARD"
   [ -f "$BATS_TEST_DIRNAME/../scripts/lib/destructive-patterns.sh" ]
+}
+
+@test "a 20KB command finishes fast and still decides correctly" {
+  local filler; filler="$(printf 'word %.0s' $(seq 1 4000))"
+  local start=$SECONDS
+  run_guard "git commit -m \"$filler git reset --hard\""
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  run_guard "$filler; git reset --hard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"ask"'* ]]
+  [ $((SECONDS - start)) -le 4 ]
 }
