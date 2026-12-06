@@ -216,8 +216,9 @@ setup() {
   # Dangling gstack links are pruned ungated (must clean up after clone removal).
   run grep -cF 'prune_dangling_links "$CLAUDE_SKILLS_DIR" "$GSTACK_DIR"' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
-  # The gstack walk runs only from a validated install, never a partial dir.
-  run grep -cF 'real|vendor) walk_flat_claude "$GSTACK_DIR" gstack' "$REPO_ROOT/setup"
+  # The gstack walk (and saving its slice into gstack's own includes) runs
+  # only from a validated install, never a partial dir.
+  run grep -cF 'real|vendor) gstack_keep_skills "$GSTACK_DIR"; walk_flat_claude "$GSTACK_DIR" gstack' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
 }
 
