@@ -5,6 +5,11 @@ License:       MIT for upstream's SKILL.md, hand-written guides and pull-hig.mjs
                (see LICENSE). The 123 guideline pages and hig-lookup.md are
                Apple's text and stay under Apple's copyright, as upstream's
                README states, so they are NOT vendored in this public repo.
+               Exception: the curated guides repeat short guideline sentences
+               word for word. liquid-glass.md uses 13 as its bold rule lines,
+               and code-audit.md quotes 7 with page citations. Those sentences
+               are Apple's, not MIT. Each is short and names its Apple page,
+               so they stay as attributed quotations of the guidelines.
 Kept:          SKILL.md (with our frontmatter and a "where the files are" block
                prepended by the sync script; the body is upstream's, unmodified),
                LICENSE, references/code-audit.md, cross-platform.md, heritage.md,
