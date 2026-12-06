@@ -2,7 +2,7 @@
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-49 in-repo skills + 54 gstack skills + 174 marketing skills + 37 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+49 in-repo skills + 54 gstack skills + 174 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -40,7 +40,7 @@ pack is always on: no pack list excludes it.
 | `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer` |
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
-| `design` | the 37 design skills (UX, typography, SwiftUI, Vercel) |
+| `design` | the 48 design skills (UX, typography, SwiftUI, Vercel) |
 | `marketing` | the 174 marketing skills (SEO, content, pages, ads) |
 | `media` | the video-editing subtree |
 | `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the seven coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/qa`, `/cso`, `/design-review`, `/ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
@@ -100,7 +100,7 @@ gives you a native "updated" notification when a new version ships, no manual
 `git pull` needed.
 
 **Claude Code**: three plugins from one marketplace: `superskills` (the coding
-skills), `superskills-design` (the 37 design skills) and `superskills-marketing`
+skills), `superskills-design` (the 48 design skills) and `superskills-marketing`
 (the 174 marketing skills under their usual names, e.g.
 `/superskills-marketing:meta-description`):
 ```bash
@@ -455,7 +455,7 @@ From [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills), 
 | **Typography** | `/typography` |
 | **React / Next.js** | `/vercel-react-best-practices`, `/vercel-react-view-transitions`, `/vercel-composition-patterns`, `/vercel-react-native-skills` |
 | **Vercel** | `/deploy-to-vercel`, `/vercel-cli-with-tokens`, `/web-design-guidelines` |
-| **Swift / iOS** | `/ios-dev`, `/swiftui-toolbars`, `/swiftui-charts-3d`, `/swiftui-alarmkit`, `/swiftui-text-editing`, `/swiftui-webkit`, `/swiftui-eventkit` |
+| **Swift / iOS** | `/ios-dev`, `/swiftui-toolbars`, `/swiftui-charts-3d`, `/swiftui-alarmkit`, `/swiftui-text-editing`, `/swiftui-webkit`, `/swiftui-eventkit`, `/apple-design` |
 | **iOS / macOS app build** | `/ios-run-simulator`, `/ios-run-device`, `/ios-push-notifications`, `/ios-background-processing`, `/ios-cloudkit-sync`, `/ios-paywall-generator`, `/ios-subscription-lifecycle`, `/macos-capabilities`, `/apple-release-review` |
 | **App Marketing** | `/app-store-screenshots` |
 | **Architecture** | `/renaissance-architecture`, `/human-architect-mindset`, `/negentropy-lens`, `/relationship-design` |

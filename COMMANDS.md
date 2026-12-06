@@ -240,6 +240,7 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 | `/hooked-ux` | Design habit-forming product loops using the Hook Model (Trigger, Action, Variable Reward, Investment) |
 | `/human-architect-mindset` | Systematic architectural thinking emphasizing irreplaceable human capabilities in system design |
 | `/ios-dev` | iOS and Swift development covering SwiftUI, Human Interface Guidelines, accessibility, and app architecture |
+| `/apple-design` | Review iOS, macOS and cross-platform UI against Apple's Human Interface Guidelines, with citations to the guideline page |
 | `/apple-release-review` | Release review for macOS and iOS apps: security, privacy, UX and distribution issues with fixes |
 | `/ios-background-processing` | Background refresh, BGTaskScheduler, background downloads and silent push handling |
 | `/ios-cloudkit-sync` | CloudKit sync with CKSyncEngine, conflict resolution, sharing and account monitoring |

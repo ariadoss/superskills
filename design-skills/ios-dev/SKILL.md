@@ -34,6 +34,7 @@ Modern Swift patterns, architectural approaches, and code quality standards:
 
 ### UI Review
 Evaluate designs for HIG compliance:
+For a full review against Apple's guideline pages, with citations, use `/apple-design`.
 
 - **Typography**: Dynamic Type support, custom fonts with scaling
 - **Accessibility**: VoiceOver labels, color contrast (4.5:1 minimum), touch targets (44×44pt)
