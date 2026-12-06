@@ -14,7 +14,15 @@
 #     so an early death fails at once with the log tail
 # Exit status is CMD's, or 1 for a server problem, 2 for bad usage.
 
-_ws_port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+# True if PORT accepts a connection on IPv4 or IPv6 loopback (Node 17+ and Vite
+# bind ::1 on macOS, so probing 127.0.0.1 alone misses them).
+_ws_port_open() {
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null || (exec 3<>"/dev/tcp/::1/$1") 2>/dev/null
+}
+
+_ws_usage() {
+  echo "usage: with_server [-t SECONDS] -p PORT -l LOGFILE -s 'SERVER CMD' -- CMD [ARGS...]" >&2
+}
 
 # _ws_stop_group <pgid> — TERM the group, then KILL whatever is left.
 _ws_stop_group() {
@@ -46,17 +54,17 @@ with_server() {
   local timeout=30 port="" log="" server=""
   while [ $# -gt 0 ]; do
     case "$1" in
-      -t) timeout="$2"; shift 2 ;;
-      -p) port="$2"; shift 2 ;;
-      -l) log="$2"; shift 2 ;;
-      -s) server="$2"; shift 2 ;;
+      -t) [ $# -ge 2 ] || { _ws_usage; return 2; }; timeout="$2"; shift 2 ;;
+      -p) [ $# -ge 2 ] || { _ws_usage; return 2; }; port="$2"; shift 2 ;;
+      -l) [ $# -ge 2 ] || { _ws_usage; return 2; }; log="$2"; shift 2 ;;
+      -s) [ $# -ge 2 ] || { _ws_usage; return 2; }; server="$2"; shift 2 ;;
       --) shift; break ;;
       *) break ;;
     esac
   done
   case "$timeout" in ''|*[!0-9]*) timeout="" ;; esac
   if [ -z "$timeout" ] || [ -z "$port" ] || [ -z "$log" ] || [ -z "$server" ] || [ $# -eq 0 ]; then
-    echo "usage: with_server [-t SECONDS] -p PORT -l LOGFILE -s 'SERVER CMD' -- CMD [ARGS...]" >&2
+    _ws_usage
     return 2
   fi
 

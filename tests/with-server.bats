@@ -130,3 +130,41 @@ PY
   [ "$status" -eq 2 ]
   [[ "$output" == *usage* ]] || false
 }
+
+@test "an option missing its value is a usage error, not a hang" {
+  run timeout 10 bash -c 'source "$1"; with_server -p 1234 -l /dev/null -s' _ "$REPO_ROOT/scripts/lib/with-server.sh"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *usage* ]] || false
+}
+
+has_ipv6_loopback() {
+  python3 -c 'import socket;s=socket.socket(socket.AF_INET6);s.bind(("::1",0))' 2>/dev/null
+}
+
+v6_server() {  # $1 = file to write; server bound to ::1 only
+  cat > "$1" <<'PY'
+import socket, sys
+s = socket.socket(socket.AF_INET6); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(("::1", int(sys.argv[1]))); s.listen(8)
+while True:
+    c, _ = s.accept(); c.close()
+PY
+}
+
+@test "a server bound only to ::1 is seen as ready" {
+  has_ipv6_loopback || skip "no IPv6 loopback on this machine"
+  v6_server "$SRV"
+  run with_server -t 10 -p "$PORT" -l "$LOG" -s "python3 $SRV $PORT" -- true
+  [ "$status" -eq 0 ]
+}
+
+@test "a ::1 listener already on the port is refused as in use" {
+  has_ipv6_loopback || skip "no IPv6 loopback on this machine"
+  v6_server "$SRV"
+  python3 "$SRV" "$PORT" & local pid=$!
+  sleep 0.5
+  run with_server -t 5 -p "$PORT" -l "$LOG" -s "sleep 30" -- echo should-not-run
+  kill "$pid" 2>/dev/null || true
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"already in use"* ]] || false
+}
