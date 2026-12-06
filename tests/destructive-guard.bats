@@ -53,6 +53,9 @@ silent() {
     'git push --force-with-lease -f|force push'
     'git push --force-with-lease --force origin feat|force push'
     '/bin/rm -rf x|rm -rf'
+    'echo "a\"b" ; git reset --hard|git reset --hard'
+    'echo a\;b; git reset --hard|git reset --hard'
+    'echo hi `rm -rf /home/x`|rm -rf'
     '(rm -rf x)|rm -rf'
     'echo "$(rm -rf /home/x)"|rm -rf'
   )
@@ -72,6 +75,8 @@ silent() {
     'git reset HEAD file'
     'git clean -n'
     'git clean -d -n'
+    'echo "a\"b git reset --hard"'
+    'echo a\;git reset --hard'
     'git clean --dry-run -d'
     'git push origin feat:other'
     'git push --force-with-lease=feat origin feat'
@@ -130,5 +135,17 @@ silent() {
   run_guard "$filler; git reset --hard"
   [ "$status" -eq 0 ]
   [[ "$output" == *'"ask"'* ]]
-  [ $((SECONDS - start)) -le 4 ]
+  [ $((SECONDS - start)) -le 2 ]
+}
+
+@test "a 100KB command finishes within a few seconds and decides correctly" {
+  local filler; filler="$(printf 'word %.0s' $(seq 1 20000))"
+  local start=$SECONDS
+  run_guard "git commit -m \"$filler git reset --hard\""
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  run_guard "$filler; git reset --hard"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"ask"'* ]]
+  [ $((SECONDS - start)) -le 6 ]
 }

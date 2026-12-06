@@ -21,25 +21,35 @@ destructive_maybe() {
   return 1
 }
 
-# One linear pass (a single awk process). Splits CMD on newline and ; & |
-# outside quotes and prints, per segment: raw, US (0x1f), quote-blanked, RS (0x1e).
-# Quote-blanked means the inside of '...' and "..." is replaced with spaces.
+# One awk process. Splits CMD on newline and ; & | outside quotes and prints,
+# per segment: raw, US (0x1f), quote-blanked, RS (0x1e). Quote-blanked means the
+# inside of '...' and "..." is replaced with spaces. A backslash escapes the next
+# character outside quotes and inside double quotes. Text is copied in whole
+# runs at quote and separator boundaries, never character by character, so the
+# cost grows with the number of quotes and separators, not with every byte.
 _dp_segments() {
   CMD="$1" awk '
+    function sp(k) { return substr(SP, 1, k) }
     BEGIN {
-      s = ENVIRON["CMD"]; n = length(s); q = ""; raw = ""; blk = ""
+      s = ENVIRON["CMD"]; n = length(s)
+      SP = " "; while (length(SP) < n + 1) SP = SP SP
+      q = ""; seg = 1; plain = 1; blk = ""; cs = 0
       for (i = 1; i <= n; i++) {
         c = substr(s, i, 1)
         if (q != "") {
-          raw = raw c
-          if (c == q) { q = ""; blk = blk c } else blk = blk " "
+          if (q == "\"" && c == "\\") { i++; continue }
+          if (c == q) { blk = blk sp(i - cs); plain = i; q = "" }
+        } else if (c == "\\") { i++
         } else if (c == "\047" || c == "\"") {
-          q = c; raw = raw c; blk = blk c
+          blk = blk substr(s, plain, i - plain + 1); cs = i + 1; q = c
         } else if (c == ";" || c == "&" || c == "|" || c == "\n") {
-          printf "%s\037%s\036", raw, blk; raw = ""; blk = ""
-        } else { raw = raw c; blk = blk c }
+          blk = blk substr(s, plain, i - plain)
+          printf "%s\037%s\036", substr(s, seg, i - seg), blk
+          seg = i + 1; plain = i + 1; blk = ""
+        }
       }
-      printf "%s\037%s\036", raw, blk
+      if (q != "") blk = blk sp(n + 1 - cs); else blk = blk substr(s, plain, n + 1 - plain)
+      printf "%s\037%s\036", substr(s, seg, n + 1 - seg), blk
     }'
 }
 
@@ -59,37 +69,91 @@ _dp_rm_target_safe() {
 }
 
 # rm (also /bin/rm, (rm) with both recursive and force flags and at least one
-# target not known safe.
+# target not known safe. Iterates with for-in: indexing a bash array is O(index).
 _dp_rm_rf_unsafe() {
-  local -a w; local t rec=0 frc=0 seen=0 start=0 i
+  local -a w tg=(); local x t rec=0 frc=0 seen=0
   read -r -a w <<< "$1"
-  for ((i = 0; i < ${#w[@]}; i++)); do
-    t="${w[i]##*[(\"\'\`]}"
-    case "$t" in rm | */rm) start=$((i + 1)); seen=1; break ;; esac
-  done
-  [ "$seen" = 1 ] || return 1
-  for ((i = start; i < ${#w[@]}; i++)); do
-    t="${w[i]//[\'\"]/}"
+  for x in "${w[@]}"; do
+    t="${x//[\'\"]/}"
+    if [ "$seen" = 0 ]; then
+      t="${x##*[(\"\'\`]}"
+      case "$t" in rm | */rm) seen=1 ;; esac
+      continue
+    fi
     case "$t" in
       --recursive) rec=1 ;;
       --force) frc=1 ;;
       --*) ;;
       -*) [[ "$t" == *[rR]* ]] && rec=1; [[ "$t" == *f* ]] && frc=1 ;;
+      *) t="${t%)}"; tg+=("${t%\`}") ;;
     esac
   done
-  [ "$rec" = 1 ] && [ "$frc" = 1 ] || return 1
-  for ((i = start; i < ${#w[@]}; i++)); do
-    t="${w[i]//[\'\"]/}"; t="${t%)}"
-    [[ "$t" == -* ]] && continue
+  [ "$seen" = 1 ] && [ "$rec" = 1 ] && [ "$frc" = 1 ] || return 1
+  for t in "${tg[@]}"; do
     _dp_rm_target_safe "$t" || return 0
+  done
+  return 1
+}
+
+# Words of a quote-blanked segment into the array DP_W, with substitution
+# openers "(" and backtick and trailing ")" or backtick stripped. Word-based
+# matching with for-in loops keeps the cost linear in the segment length.
+_dp_words() {
+  local -a raw; local x t
+  read -r -a raw <<< "$1"
+  DP_W=()
+  for x in "${raw[@]}"; do
+    t="${x##*[(\`]}"; t="${t%%[)\`]*}"
+    [ -n "$t" ] && DP_W+=("$t")
+  done
+}
+
+# Prints the reason for a git destructive subcommand found in DP_W, if any.
+_dp_git_reason() {
+  local w st=0 sub="" prev="" force=0 dry=0 hard=0 plus=0 co=0
+  for w in "${DP_W[@]}"; do
+    case "$st" in
+      0) [ "${w##*/}" = git ] && st=1 ;;
+      1) case "$w" in push | reset | clean | checkout) sub="$w"; st=2 ;; esac ;;
+      *)
+        case "$w" in
+          --force) force=1 ;;
+          --dry-run) dry=1 ;;
+          --hard) hard=1 ;;
+          --*) ;;
+          -*) [[ "$w" == *f* ]] && force=1; [[ "$w" == *n* ]] && dry=1 ;;
+          +?*) plus=1 ;;
+          .) [ "$prev" = "--" ] && co=1 ;;
+        esac
+        prev="$w" ;;
+    esac
+  done
+  case "$sub" in
+    push) [ $((force + plus)) -gt 0 ] && { echo "git force push (use --force-with-lease)"; return 0; } ;;
+    reset) [ "$hard" = 1 ] && { echo "git reset --hard discards uncommitted work"; return 0; } ;;
+    clean) [ "$force" = 1 ] && [ "$dry" = 0 ] && { echo "git clean -f deletes untracked files"; return 0; } ;;
+    checkout) [ "$co" = 1 ] && { echo "git checkout -- . discards all unstaged changes"; return 0; } ;;
+  esac
+  return 1
+}
+
+# True when word $1 appears as a command name (path prefix allowed) and word $2
+# appears somewhere after it.
+_dp_word_pair() {
+  local w st=0
+  for w in "${DP_W[@]}"; do
+    if [ "$st" = 0 ]; then
+      [ "${w##*/}" = "$1" ] && st=1
+    elif [ "$w" = "$2" ]; then
+      return 0
+    fi
   done
   return 1
 }
 
 # $1 raw segment, $2 quote-blanked segment
 _dp_segment_reason() {
-  local seg="$1" blank="$2"
-  local ws='[[:space:]]' lead='(^|[[:space:](])'
+  local seg="$1" blank="$2" ws='[[:space:]]' w
   # A leading echo/printf only prints text, unless it expands $(...) or backticks.
   if [[ "$blank" =~ ^$ws*(echo|printf)($ws|$) ]]; then
     case "$seg" in
@@ -97,44 +161,46 @@ _dp_segment_reason() {
       *) return 1 ;;
     esac
   fi
-
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?rm$ws ]] && _dp_rm_rf_unsafe "$seg"; then
+  local rm_re='(^|[[:space:](`/])rm[[:space:]]'
+  if [[ "$blank" =~ $rm_re ]] && _dp_rm_rf_unsafe "$seg"; then
     echo "rm -rf on a path outside /tmp and the build dirs"; return 0
   fi
-  # Force: --force, a short flag holding f, or a +refspec. --force-with-lease is
-  # not matched, and does not hide a separate force flag in the same push.
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?git($ws+[^|;]*)?$ws+push($ws|$) ]] \
-     && [[ "$blank" =~ $ws(--force|-[a-zA-Z]*f[a-zA-Z]*|\+[^[:space:]]+)($ws|$|\)) ]]; then
-    echo "git force push (use --force-with-lease)"; return 0
-  fi
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?git($ws+[^|;]*)?$ws+reset($ws+[^;&|]*)?$ws--hard($ws|$|\)) ]]; then
-    echo "git reset --hard discards uncommitted work"; return 0
-  fi
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?git($ws+[^;&|]*)?$ws+clean($ws+[^;&|]*)?$ws(--force|-[a-zA-Z]*f[a-zA-Z]*)($ws|$|\)) ]] \
-     && ! [[ "$blank" =~ $ws(-[a-zA-Z]*n[a-zA-Z]*|--dry-run)($ws|$|\)) ]]; then
-    echo "git clean -f deletes untracked files"; return 0
-  fi
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?git($ws+[^;&|]*)?$ws+checkout$ws+--$ws+\.($ws|$|\)) ]]; then
-    echo "git checkout -- . discards all unstaged changes"; return 0
-  fi
-  if [[ "$seg" =~ [Dd][Rr][Oo][Pp]$ws+([Tt][Aa][Bb][Ll][Ee]|[Dd][Aa][Tt][Aa][Bb][Aa][Ss][Ee])($ws|\;|\"|\'|$) ]] \
-     && [[ "$blank" =~ $lead(psql|mysql|mariadb|sqlite3|sqlcmd|mongosh|duckdb|clickhouse-client|cockroach|usql|sudo)($ws|$) ]]; then
-    echo "DROP TABLE/DATABASE statement"; return 0
-  fi
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?kubectl($ws+[^;&|]*)?$ws+delete($ws|$) ]]; then
-    echo "kubectl delete removes cluster resources"; return 0
-  fi
-  if [[ "$blank" =~ $lead(/[^[:space:]]*/)?docker$ws+system$ws+prune($ws|$) ]]; then
-    echo "docker system prune removes unused images, containers and volumes"; return 0
-  fi
+  case "$blank$seg" in
+    *git* | *kubectl* | *docker* | *[Dd][Rr][Oo][Pp]*) _dp_words "$blank" ;;
+    *) return 1 ;;
+  esac
+  case "$blank" in
+    *git*) _dp_git_reason && return 0 ;;
+  esac
+  case "$blank" in
+    *kubectl*) _dp_word_pair kubectl delete && { echo "kubectl delete removes cluster resources"; return 0; } ;;
+    *docker*)
+      if _dp_word_pair docker system && _dp_word_pair system prune; then
+        echo "docker system prune removes unused images, containers and volumes"; return 0
+      fi ;;
+  esac
+  case "$seg" in
+    *[Dd][Rr][Oo][Pp]*)
+      if [[ "$seg" =~ [Dd][Rr][Oo][Pp]$ws+([Tt][Aa][Bb][Ll][Ee]|[Dd][Aa][Tt][Aa][Bb][Aa][Ss][Ee])($ws|\;|\"|\'|$) ]]; then
+        for w in "${DP_W[@]}"; do
+          case "$w" in psql | mysql | mariadb | sqlite3 | sqlcmd | mongosh | duckdb | clickhouse-client | cockroach | usql | sudo)
+            echo "DROP TABLE/DATABASE statement"; return 0 ;;
+          esac
+        done
+      fi ;;
+  esac
   return 1
 }
 
 destructive_reason() {
-  local raw blank reason
-  while IFS= read -r -d $'\036' rec; do
-    raw="${rec%%$'\037'*}"; blank="${rec#*$'\037'}"
-    reason="$(_dp_segment_reason "$raw" "$blank")" && { printf '%s' "$reason"; return 0; }
-  done < <(_dp_segments "$1")
+  # Split the awk output with one IFS read into raw, blanked, raw, blanked, ...
+  # (the "${x%%pat*}" and "${x#*pat}" forms are quadratic on large strings).
+  local -a flat; local x raw="" have=0 reason
+  IFS=$'\037\036' read -r -d '' -a flat <<< "$(_dp_segments "$1")"
+  for x in "${flat[@]}"; do
+    if [ "$have" = 0 ]; then raw="$x"; have=1; continue; fi
+    have=0
+    reason="$(_dp_segment_reason "$raw" "$x")" && { printf '%s' "$reason"; return 0; }
+  done
   return 1
 }
