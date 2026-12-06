@@ -14,3 +14,7 @@ evals/_lib/.selftest-tmp/
 /handoff.md
 /handoff-*.md
 .zcode/
+
+# /apple-design: Apple's HIG pages are downloaded per machine (fetch-hig.sh), never committed
+design-skills/apple-design/references/hig/
+design-skills/apple-design/references/hig-lookup.md
