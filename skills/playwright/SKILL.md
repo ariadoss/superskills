@@ -30,6 +30,10 @@ npm install -D @playwright/test && npx playwright install
 
 ## Workflow
 
+### Starting the app
+
+Start the app under test through the `webServer` option in `playwright.config.ts` instead of launching servers by hand. Set `command` to the start command, `url` (or `port`) to what Playwright should wait on before running tests, `reuseExistingServer: !process.env.CI` so a server you already have running is reused locally, and `timeout` (milliseconds) for slow starts. Playwright then starts the server before the tests and stops it afterward.
+
 ### 1. Analyze
 Read the source files for the page/component to test. Understand routes, interactive elements, and expected behaviors.
 
