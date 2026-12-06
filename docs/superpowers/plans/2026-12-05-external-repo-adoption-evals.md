@@ -163,7 +163,7 @@ Order: D-0 (free) → E-0 + E-1 → B → H review/plan cells → M pilot → F 
 
 ## Eng review (2026-12-05, /plan-eng-review)
 
-**Decision D1 (accepted): split into five plans by dependency; this file stays as the verdict index.** (1) free and cheap: D-0, E-0, E-1, untrusted-text rule; (2) review and security: R-A/B/C/D/E; (3) packs: M and F; (4) eval tooling and browser: E, B, browser chain; (5) head-to-head and design: H, D-A/B/C. Each gets its own PREREG, version bump and stop point; cross-plan dependencies (R-A to R-D, R-B to R-C, native `/qa` to H) are restated at each boundary. The split itself is task T1 and not yet done.
+**Decision D1 (accepted): split into five plans by dependency; this file stays as the verdict index.** (1) free and cheap: D-0, E-0, E-1, untrusted-text rule; (2) review and security: R-A/B/C/D/E; (3) packs: M and F; (4) eval tooling and browser: E, B, browser chain; (5) head-to-head and design: H, D-A/B/C. Each gets its own PREREG, version bump and stop point; cross-plan dependencies (R-A to R-D, R-B to R-C, native `/qa` to H) are restated at each boundary. The split itself is task T1 and not yet done [done in 597eadb].
 
 **Findings (verified against the tree on 2026-12-05):**
 1. [CRITICAL] (9/10) `scripts/lib/skills-lib.sh:45` `PACK_CODING_GSTACK="review qa cso design-review ship browse setup-browser-cookies"`: `cso` has no directory in the live gstack, and `ship/SKILL.md` declares `name: gstack-ship`. The section 4 "every name resolves" test [now plan 1, Owner exceptions] fails on today's list, so it must land in the same change as the list fix.
