@@ -100,10 +100,45 @@ teardown() { rm -rf "$WORK"; }
 @test "a second run waits for the first run's lock, then proceeds" {
   mkdir -p "$APPLE_HIG_CACHE/.lock"
   ( sleep 3; rmdir "$APPLE_HIG_CACHE/.lock" ) >/dev/null 2>&1 3>&- &
+  start=$(date +%s)
   run bash "$SKILL/scripts/fetch-hig.sh"
   [ "$status" -eq 0 ]
+  [ $(( $(date +%s) - start )) -ge 2 ] || { echo "did not wait for the lock"; return 1; }
   [ -f "$APPLE_HIG_CACHE/.pulled" ]
   [ ! -e "$APPLE_HIG_CACHE/.lock" ]
+}
+
+@test "a cache path with spaces works" {
+  export APPLE_HIG_CACHE="$WORK/with space/cache"
+  run bash "$SKILL/scripts/fetch-hig.sh"
+  [ "$status" -eq 0 ]
+  [ -f "$APPLE_HIG_CACHE/hig/design-principles.md" ]
+  [ -f "$APPLE_HIG_CACHE/.pulled" ]
+}
+
+@test "a run killed mid-swap is repaired by the next run" {
+  bash "$SKILL/scripts/fetch-hig.sh"
+  # The state a kill between the two moves leaves: only the old copies remain.
+  mv "$APPLE_HIG_CACHE/hig" "$APPLE_HIG_CACHE/hig.old"
+  mv "$APPLE_HIG_CACHE/hig-lookup.md" "$APPLE_HIG_CACHE/hig-lookup.md.old"
+  FAKE_NODE_FAIL=1 run bash "$SKILL/scripts/fetch-hig.sh" --force
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"intact"* ]] || false
+  grep -qF "# Design principles" "$APPLE_HIG_CACHE/hig/design-principles.md"
+  [ -f "$APPLE_HIG_CACHE/hig-lookup.md" ]
+}
+
+@test "a first download that fails does not claim old pages are intact" {
+  FAKE_NODE_FAIL=1 run bash "$SKILL/scripts/fetch-hig.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *"intact"* ]] || false
+  [[ "$output" == *"developer.apple.com"* ]] || false
+}
+
+@test "an unknown argument exits 64 without downloading" {
+  run bash "$SKILL/scripts/fetch-hig.sh" --froce
+  [ "$status" -eq 64 ]
+  [ ! -e "$FAKE_NODE_LOG" ]
 }
 
 @test "a lock left by a killed run is cleared after 30 minutes" {
