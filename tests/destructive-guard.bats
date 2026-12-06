@@ -45,6 +45,10 @@ silent() {
     'git checkout -- .|git checkout -- .'
     'psql -c "DROP TABLE users"|DROP'
     'mysql -e "drop database prod"|DROP'
+    'psql mydb <<EOF
+DROP TABLE users;
+EOF|DROP'
+    'psql -c "drop schema app cascade"|DROP'
     'kubectl delete pod web-1|kubectl delete'
     'docker system prune -af|docker system prune'
     'echo done && git reset --hard|git reset --hard'
@@ -70,6 +74,10 @@ silent() {
   for row in "${rows[@]}"; do
     asks "${row%%|*}" "${row##*|}" || { echo "should ask: ${row%%|*}" >&2; return 1; }
   done
+}
+
+@test "asks on DROP TABLE piped into a SQL client" {
+  asks 'echo "DROP TABLE users" | psql mydb' DROP
 }
 
 @test "stays silent on near-misses and safe commands" {
@@ -108,6 +116,10 @@ silent() {
     "printf 'DROP TABLE users'"
     'git commit -m "never git reset --hard here"'
     'grep -r "kubectl delete" docs'
+    'echo "DROP TABLE users"'
+    'grep DROP schema.sql'
+    'sudo grep "DROP TABLE" schema.sql'
+    'psql mydb < dump.sql'
   )
   local row
   for row in "${rows[@]}"; do

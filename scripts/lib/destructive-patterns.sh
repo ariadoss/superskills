@@ -12,6 +12,7 @@
 # Known limits, not chased: each segment is judged in its own subshell, so ~6000
 # short segments (~96KB) take ~8s; a single 100KB word is quadratic.
 # A `$(...)` or backtick inside a leading echo/printf is checked on the raw text.
+# Quoting tricks are not chased: git reset "--hard", $'...' and ANSI-C words slip through.
 
 # rm -rf targets that need no confirmation: scratch space and build output.
 DESTRUCTIVE_SAFE_RM_DIRS="node_modules dist build target coverage .next .nuxt .cache __pycache__ .pytest_cache .turbo out"
@@ -155,7 +156,7 @@ _dp_word_pair() {
 
 # $1 raw segment, $2 quote-blanked segment
 _dp_segment_reason() {
-  local seg="$1" blank="$2" ws='[[:space:]]' w
+  local seg="$1" blank="$2" ws='[[:space:]]'
   # A leading echo/printf only prints text, unless it expands $(...) or backticks.
   if [[ "$blank" =~ ^$ws*(echo|printf)($ws|$) ]]; then
     case "$seg" in
@@ -168,7 +169,7 @@ _dp_segment_reason() {
     echo "rm -rf on a path outside /tmp and the build dirs"; return 0
   fi
   case "$blank$seg" in
-    *git* | *kubectl* | *docker* | *[Dd][Rr][Oo][Pp]*) _dp_words "$blank" ;;
+    *git* | *kubectl* | *docker*) _dp_words "$blank" ;;
     *) return 1 ;;
   esac
   case "$blank" in
@@ -181,28 +182,36 @@ _dp_segment_reason() {
         echo "docker system prune removes unused images, containers and volumes"; return 0
       fi ;;
   esac
-  case "$seg" in
-    *[Dd][Rr][Oo][Pp]*)
-      if [[ "$seg" =~ [Dd][Rr][Oo][Pp]$ws+([Tt][Aa][Bb][Ll][Ee]|[Dd][Aa][Tt][Aa][Bb][Aa][Ss][Ee])($ws|\;|\"|\'|$) ]]; then
-        for w in "${DP_W[@]}"; do
-          case "$w" in psql | mysql | mariadb | sqlite3 | sqlcmd | mongosh | duckdb | clickhouse-client | cockroach | usql | sudo)
-            echo "DROP TABLE/DATABASE statement"; return 0 ;;
-          esac
-        done
-      fi ;;
-  esac
+  return 1
+}
+
+# DROP TABLE/DATABASE/SCHEMA is judged on the whole command, because a heredoc
+# or a pipe puts the SQL client and the DROP in different segments. $1 is the
+# whole command, $2 every quote-blanked segment joined by spaces: a client word
+# counts only outside quotes, so `echo "psql DROP TABLE x"` stays quiet.
+_dp_drop_reason() {
+  local ws='[[:space:]]' w
+  [[ "$1" =~ [Dd][Rr][Oo][Pp]$ws+([Tt][Aa][Bb][Ll][Ee]|[Dd][Aa][Tt][Aa][Bb][Aa][Ss][Ee]|[Ss][Cc][Hh][Ee][Mm][Aa])($ws|\;|\"|\'|$) ]] || return 1
+  _dp_words "$2"
+  for w in "${DP_W[@]}"; do
+    case "${w##*/}" in psql | mysql | mariadb | sqlite3 | sqlcmd | mongosh | duckdb | clickhouse-client | cockroach | usql)
+      echo "DROP TABLE/DATABASE statement"; return 0 ;;
+    esac
+  done
   return 1
 }
 
 destructive_reason() {
   # Split the awk output with one IFS read into raw, blanked, raw, blanked, ...
   # (the "${x%%pat*}" and "${x#*pat}" forms are quadratic on large strings).
-  local -a flat; local x raw="" have=0 reason
+  local -a flat; local x raw="" have=0 reason blanks=""
   IFS=$'\037\036' read -r -d '' -a flat <<< "$(_dp_segments "$1")"
   for x in "${flat[@]}"; do
     if [ "$have" = 0 ]; then raw="$x"; have=1; continue; fi
     have=0
+    case "$1" in *[Dd][Rr][Oo][Pp]*) blanks="$blanks $x" ;; esac
     reason="$(_dp_segment_reason "$raw" "$x")" && { printf '%s' "$reason"; return 0; }
   done
+  [ -n "$blanks" ] && _dp_drop_reason "$1" "$blanks" && return 0
   return 1
 }
