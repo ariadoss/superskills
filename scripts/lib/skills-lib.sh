@@ -33,17 +33,17 @@
 PACK_CODING_REPO="superskills deep-interview write-plan skillify debrief prune-skills plan-eng-review worktrees tdd debug verify eval quota-resilience handoff test-coverage qa-full finish-branch daily-qa superskills-doctor superskills-upgrade clean-code basic-review humanize cli-for-agent executing-plans subagent-driven-development diff-walkthrough defense iac-scan pentest fuzz vet-skill dbmap dbmap-auto-off db-optimize cache-strategy web-perf perf-profile a11y playwright"
 PACK_CONTENT="tapestry youtube article kb-advisor content-writer"
 PACK_STARTUP="validate-idea pricing minimalist-review"
-# The gstack slice is the /qa-full closure, not every gstack skill: its four
+# The gstack slice is the /qa-full closure, not every gstack skill: its three
 # gstack checks (review, qa, design-review; cso was deleted upstream in gstack
-# 1.104.0.0), the /ship hand-off the gate names as its successor (listed by its
-# directory, ship; the link is named by its frontmatter, gstack-ship), and the
+# 1.104.0.0), the /ship hand-off the gate names as its successor, and the
 # browse toolchain /qa and /design-review execute through (their script
 # cookbook and command reference live IN browse/SKILL.md — a hard, file-level
 # dependency; setup-browser-cookies is its authenticated-page path). Anything
 # else a roster skill executes resolves inside the clone itself (absolute
 # clone paths) or degrades to a designed skip; no other gstack skill needs a
-# link.
-PACK_CODING_GSTACK="review qa design-review ship browse setup-browser-cookies"
+# link. Entries are the frontmatter names setup selects on (skill_name_from),
+# not directory names: gstack's ship/ directory declares `name: gstack-ship`.
+PACK_CODING_GSTACK="review qa design-review gstack-ship browse setup-browser-cookies"
 PACK_CODING="$PACK_CODING_REPO $PACK_CODING_GSTACK"
 
 packs_conf_path() {
