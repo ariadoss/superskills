@@ -1,0 +1,1262 @@
+{
+ "r00e122ba04": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r00e24f6340": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0279b5e3c9": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0288419fe2": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r02ea60098c": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0379b38bae": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fc40e149a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0434482b75": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r07e953a9a2": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r0ac9a94c72": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fe6f0bdc7",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0c4bd54ff4": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fc40e149a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r0c8977492b": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0d3e489dee": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fd389578c",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r103f2ff00b": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r114481ec1d": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r11be31dfa1": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f479b8e01",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r1561d657a9": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f18e4dc68",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r160f22ce10": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r162a2bc62b": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r16930b049a": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r1739ca7578": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r1890d3c377": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f18e4dc68",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r1a53399487": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f7d522271",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r1aa141d953": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r1aa33ebd50": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r1ae4a6dcaa": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f2a7df394",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r1b70b292bf": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fd510959d",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r1be4b6a985": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fc40e149a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r1c12cec26b": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r1e4b22b361": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r21aaf51e12": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r2264de719a": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f18e4dc68",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r22d70c1497": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r237895043f": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f7d522271",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r25e7f7953e": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r2981b047f3": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fd389578c",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r2f3ed11e79": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r2fff0114fb": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f7d522271",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r306ed45b21": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fc0a29619",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r30dd21c8c4": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r38a7f013bf": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r39d867d986": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3da1ca141b": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3e30b2e6a8": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r3f489e3cb6": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fc0a29619",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4372d9e682": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "ff08c792c",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r448e0bf58f": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r44b755833e": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f548b9f40",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r460f60fff2": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r48b1c02b2e": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fd389578c",
+  "rep": 3,
+  "stage": "pilot"
+ },
+ "r48fa210753": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f2a7df394",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4a12cca302": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4a882cfab9": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4ccbaa3b34": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r4cff26e1e0": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r4d2d005a33": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r4e6deed895": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r4e971ed361": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f18e4dc68",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4f1f83259d": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fe6f0bdc7",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r503be51670": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r508f72b35f": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r59ba1cc6af": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5a1f504479": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r5b3a7fd07a": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r5dd1b73ec4": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fe6f0bdc7",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r5f4530fa1d": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fd510959d",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r60368f64c5": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r608c5fc2dd": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f18e4dc68",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r619cfe0958": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r62ea09f358": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 2,
+  "stage": "pilot"
+ },
+ "r648aeb1e6e": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f759dcf13",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r64a50ff41c": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r667128b460": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r68e4302a03": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r6b76c393ed": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r6be865eb86": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f7d522271",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6e08faa2dd": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fc40e149a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r6f16e661b6": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r6fac4b2ff3": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r6fb1588b79": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "r72479f10c3": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fc0a29619",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r73495b9b67": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r73abcaeb4b": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r74b1cefa09": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r7b517fa6f6": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f7d522271",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r81fc64b732": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r84304625f7": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fe6f0bdc7",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r8490a3aa7f": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r85e76eefce": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r86eb74bb71": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f479b8e01",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r886e50c90c": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fc40e149a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r88a9f2a552": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r89200edcac": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f479b8e01",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r8a1e464e8d": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fd389578c",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r8b55eba6d4": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "r8bcd12abe0": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f548b9f40",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r8c994cdd2e": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r8e833f92a3": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f759dcf13",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r92df2bbcba": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r95b1b52c41": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f7d522271",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r960618bf94": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r965073f467": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r96ff9ea661": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f2a7df394",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r98357e3a4b": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "r99c2c8508e": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r9aa4ffa71f": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9b841293da": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9ca5cd16a2": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f759dcf13",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9ce9847917": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9f287d76fd": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f479b8e01",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra030fd715d": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra064cc992a": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra1d8ff76de": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fd510959d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra2371004b2": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "ra4976b7b35": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra780070e22": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "ff08c792c",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra7d8cde266": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra8ae3c4657": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "rab466c068d": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rab7d59248a": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "rabe42cd50c": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f2a7df394",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rad2d3209b0": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f548b9f40",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rae5ddb327a": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fc0a29619",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rae9823d461": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "raf83d89bd0": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fd510959d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb05a8aa466": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb0677d6f39": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fe6f0bdc7",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rb19eaddc6f": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f548b9f40",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rb25fb0d147": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "rb287541116": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fc40e149a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb3d99ad072": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f759dcf13",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb44a03e222": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rb510fc022a": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rb5ebc4d9c2": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "rb5f8858067": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rb741e50e77": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "rb8b6c0b15b": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "fd510959d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rba16c67314": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f2a7df394",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbad74279ef": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbd5ce7b719": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbe92bc4db0": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbf37eda87b": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbfd48bc3bd": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "ffa858149",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbff1db1fb1": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fd510959d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rc0781fed9a": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc247b2ddbe": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f634b42b8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rc2ac088a04": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc40dc8c402": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f759dcf13",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc5c11322ea": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "ff08c792c",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc5eef7528d": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f479b8e01",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc6cccbd02f": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f2a7df394",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc7cdc0be90": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f0c2ea516",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rca7dd416fc": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f479b8e01",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rcd3ffdb578": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fd389578c",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rd00df7b4a6": {
+  "arm": "rb-gate",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd1a704d0c4": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f18e4dc68",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rd3b5cf512f": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f548b9f40",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd4ff890559": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fc0a29619",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd5d25bc638": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "rd6320726ca": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rdc14415a22": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 3,
+  "stage": "reference"
+ },
+ "rdc3832b786": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f6b26af03",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rdc4c4ec168": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f6226555f",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "rdcfb7303ce": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fc0a29619",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re045856413": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "ff08c792c",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re539766cd5": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re74c3d50f9": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 1,
+  "stage": "reference"
+ },
+ "re90c22ed57": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fe6f0bdc7",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re9f4aef29b": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f19f3339e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rea1d2a0631": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "ff08c792c",
+  "rep": 3,
+  "stage": "main"
+ },
+ "red48e28a39": {
+  "arm": "rb-pentest",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 2,
+  "stage": "reference"
+ },
+ "ref80d521b8": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "ff08c792c",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf0e08668da": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "faf29048f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf1cb50db57": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f789db57d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf37b2cf3f5": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "f2dcb714a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf4437ef964": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "fd6d805a5",
+  "rep": 3,
+  "stage": "pilot"
+ },
+ "rf6cde122c5": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "ff5c145f1",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf6f9e5d309": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "f548b9f40",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf71f50c61e": {
+  "arm": "ra-base",
+  "experiment": "ra",
+  "fixture": "fd389578c",
+  "rep": 2,
+  "stage": "pilot"
+ },
+ "rf98de475f6": {
+  "arm": "ra-refuter",
+  "experiment": "ra",
+  "fixture": "f759dcf13",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rfa569720ad": {
+  "arm": "rb-base",
+  "experiment": "rb",
+  "fixture": "fe22beda4",
+  "rep": 2,
+  "stage": "main"
+ }
+}
