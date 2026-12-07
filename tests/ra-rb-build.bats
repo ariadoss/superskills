@@ -53,10 +53,12 @@ PY
   done
 }
 
-@test "prompts never name the key directory or the arm" {
+@test "a prompt holds the arm skill text, its own fixture path and the output file" {
   build a
-  run grep -rlE 'ra-rb-KEY|runmap|keys\.json' "$T/a/p"
-  [ "$status" -ne 0 ]
+  id=$(head -1 "$T/a/m.jsonl" | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
+  grep -q "$id" "$T/a/p/$id.md"
+  grep -q "$T/a/w/runs/$id" "$T/a/p/$id.md"
+  grep -q "skill_applied" "$T/a/p/$id.md"
 }
 
 @test "manifest rows carry only id, prompt_file and out_file" {
@@ -97,4 +99,88 @@ c = {"bait_fp": 0, "clean": 10, "found": 30, "fix_ok": 28, "found_safe": 15}
 assert lib.gate_ra(dict(c, bait_fp=7), c)["verdict"] == "null"
 PY
   [ "$status" -eq 0 ]
+}
+
+# fabricated ra-base outputs: valid, firing, zero findings. Optionally delete some.
+fake_outputs() {
+  python3 - "$T/a/k" "$T/a/o" <<'PY'
+import json, os, sys
+rm = json.load(open(os.path.join(sys.argv[1], "runmap.json")))
+os.makedirs(sys.argv[2], exist_ok=True)
+for rid, m in rm.items():
+    if m["arm"] == "ra-base":
+        json.dump({"skill_applied": True, "evidence": "ran checklist", "arm_steps": {"checklist_applied": True},
+                   "findings": [], "verdict": "ok"}, open(os.path.join(sys.argv[2], rid + ".json"), "w"))
+PY
+}
+
+@test "staged report: baseline-only outputs give a baseline null verdict" {
+  build a; fake_outputs
+  python3 "$ROOT/evals/ra-rb/score.py" locate "$T/a/k" "$T/a/o" --arms ra-base > "$T/runs.json"
+  echo '{}' > "$T/labels.json"
+  python3 "$ROOT/evals/ra-rb/score.py" report "$T/runs.json" "$T/labels.json" "$T/a/k" > "$T/rep.json"
+  run python3 -c "
+import json
+d = json.load(open('$T/rep.json'))
+assert d['voided_fixtures'] == []
+assert d['baseline_null']['R-A'] is True, d['baseline_null']
+assert d['arms']['ra-base']['raw']['bait_fp'] == 0 and d['arms']['ra-base']['raw']['clean'] == 12
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "two missing runs on a fixture score FAIL and keep the fixture" {
+  build a; fake_outputs
+  python3 - "$T/a/k" "$T/a/o" <<'PY'
+import json, os, sys
+rm = json.load(open(os.path.join(sys.argv[1], "runmap.json")))
+keys = json.load(open(os.path.join(sys.argv[1], "keys.json")))
+fid = next(f for f, k in keys.items() if k["domain"] == "review" and len(k["bait"]) == 2 and k["planted"])
+rids = sorted(r for r, m in rm.items() if m["arm"] == "ra-base" and m["fixture"] == fid)[:2]
+for r in rids:
+    os.remove(os.path.join(sys.argv[2], r + ".json"))
+json.dump(len(keys[fid]["bait"]) * 2, open(os.path.join(sys.argv[2], "expect.txt"), "w"))
+PY
+  python3 "$ROOT/evals/ra-rb/score.py" locate "$T/a/k" "$T/a/o" --arms ra-base > "$T/runs.json"
+  echo '{}' > "$T/labels.json"
+  python3 "$ROOT/evals/ra-rb/score.py" report "$T/runs.json" "$T/labels.json" "$T/a/k" > "$T/rep.json"
+  run python3 -c "
+import json
+d = json.load(open('$T/rep.json'))
+r = d['arms']['ra-base']['raw']
+assert d['voided_fixtures'] == []
+assert r['missing'] == 2 and r['bait_fp'] == 4, r
+"
+  [ "$status" -eq 0 ]
+  python3 "$ROOT/evals/ra-rb/score.py" report "$T/runs.json" "$T/labels.json" "$T/a/k" --drop-missing > "$T/rep2.json"
+  run python3 -c "
+import json
+r = json.load(open('$T/rep2.json'))['arms']['ra-base']['raw']
+assert r['bait_fp'] == 0 and r['missing'] == 2
+"
+  [ "$status" -eq 0 ]
+}
+
+@test "calib reports per-arm TPR, TNR and J from fabricated labels" {
+  mkdir -p "$T/c"
+  python3 - "$T/c" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+tasks, judge, opus = [], {}, {}
+for i in range(20):
+    t = "r%d|mech|b1|0" % i
+    tasks.append({"task": t, "jid": "j%d" % i, "dim": "mech", "arm": "ra-base"})
+    human = "FAIL" if i < 10 else "PASS"
+    opus[t] = human
+    judge[t] = human if i not in (0, 10) else ("PASS" if human == "FAIL" else "UNKNOWN")
+json.dump(tasks, open(d + "/tasks.json", "w")); json.dump(judge, open(d + "/judge.json", "w")); json.dump(opus, open(d + "/opus.json", "w"))
+PY
+  run python3 "$ROOT/evals/ra-rb/score.py" calib x "$T/c/tasks.json" "$T/c/judge.json" "$T/c/opus.json" --keydir "$T/c"
+  [ "$status" -eq 0 ]
+  python3 -c "
+import json,sys
+d = json.loads(sys.argv[1])['ra-base/mech']
+assert d['confusion']['tp'] == 9 and d['confusion']['fn'] == 1 and d['unknown'] == 1, d
+assert d['confusion']['fp'] == 1 and abs(d['J'] - 0.8) < 1e-9, d
+" "$output"
 }

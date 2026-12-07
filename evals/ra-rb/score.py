@@ -101,7 +101,9 @@ def locate_run(rid, meta, key, out):
 
 def cmd_locate(a):
     keys, runmap = keys_of(a.keydir)
-    runs = [locate_run(rid, m, keys[m["fixture"]], a.outdir) for rid, m in sorted(runmap.items())]
+    arms = set(a.arms.split(",")) if a.arms else None
+    runs = [locate_run(rid, m, keys[m["fixture"]], a.outdir) for rid, m in sorted(runmap.items())
+            if arms is None or m["arm"] in arms]
     json.dump(runs, sys.stdout, indent=1, sort_keys=True)
     print()
 
@@ -195,13 +197,16 @@ def cmd_sheets(a):
     tasks = enumerate_tasks(runs, keys, a.outdir)
     mapping = {}
     for dim in ("mech", "fix", "bait"):
-        pool = [t for t in tasks if t["dim"] == dim]
-        if len(pool) > a.cap:
-            fail = [t for t in pool if labels.get(t["task"], "FAIL") != "PASS"]
-            ok = [t for t in pool if labels.get(t["task"]) == "PASS"]
-            rng.shuffle(fail), rng.shuffle(ok)
-            half = a.cap // 2
-            pool = fail[:half] + ok[:a.cap - len(fail[:half])]
+        pool = []
+        for arm in sorted({t["arm"] for t in tasks}):
+            sub_ = [t for t in tasks if t["dim"] == dim and t["arm"] == arm]
+            if len(sub_) > a.cap:
+                fail = [t for t in sub_ if labels.get(t["task"], "FAIL") != "PASS"]
+                ok = [t for t in sub_ if labels.get(t["task"]) == "PASS"]
+                rng.shuffle(fail), rng.shuffle(ok)
+                half = a.cap // 2
+                sub_ = fail[:half] + ok[:a.cap - len(fail[:half])]
+            pool += sub_
         rng.shuffle(pool)
         sheet = []
         for t in pool:
@@ -213,6 +218,13 @@ def cmd_sheets(a):
     print(len(mapping))
 
 
+def sheet_to_task(opus, keydir):
+    """Opus labels come back keyed by sheet id; map them to task ids (task ids pass through)."""
+    p = os.path.join(keydir, "sheets-map.json")
+    m = load(p) if os.path.exists(p) else {}
+    return {m.get(k, k): v for k, v in opus.items()}
+
+
 def final_labels(labels, opus):
     merged = dict(labels)
     merged.update(opus or {})
@@ -222,7 +234,7 @@ def final_labels(labels, opus):
 def cmd_calib(a):
     import calibrate  # skills/eval/toolkit/calibrate.py
     tasks = {t["task"]: t for t in load(a.tasks)}
-    judge, opus = load(a.labels), load(a.opus)
+    judge, opus = load(a.labels), sheet_to_task(load(a.opus), a.keydir)
     res = {}
     for arm in sorted({t["arm"] for t in tasks.values()}):
         for dim in ("mech", "fix", "bait"):
@@ -233,14 +245,16 @@ def cmd_calib(a):
                     jl.append(judge.get(task, "UNKNOWN"))
             if not human:
                 continue
-            c = calibrate.confusion(human, jl, "FAIL")
+            # UNKNOWN scores as FAIL in the primary analysis, so it does here too
+            c = calibrate.confusion(human, ["FAIL" if j == "UNKNOWN" else j for j in jl], "FAIL")
             m = calibrate.metrics(c)
-            tpr, tnr = m["tpr"], m["tnr"]
+            tpr, tnr = m["TPR (recall)"], m["TNR (specificity)"]
+            c = {"tp": c.tp, "fn": c.fn, "tn": c.tn, "fp": c.fp}
             res["%s/%s" % (arm, dim)] = {
                 "n": len(human), "n_fail": sum(h == "FAIL" for h in human), "n_pass": sum(h == "PASS" for h in human),
                 "unknown": sum(j == "UNKNOWN" for j in jl), "confusion": c, "metrics": m,
                 "J": None if tpr is None or tnr is None else tpr + tnr - 1,
-                "tpr_wilson": lib.wilson(c["tp"], c["tp"] + c["fn"]), "tnr_wilson": lib.wilson(c["tn"], c["tn"] + c["fp"])}
+                "tpr_wilson": calibrate.wilson(c["tp"], c["tp"] + c["fn"]), "tnr_wilson": calibrate.wilson(c["tn"], c["tn"] + c["fp"])}
     json.dump(res, sys.stdout, indent=1, sort_keys=True, default=list)
     print()
 
@@ -299,7 +313,7 @@ def arm_counts(runs, keys, labels, fixtures_kept, drop_missing):
 
 def scaled(c):
     def sc(num, den, nominal):
-        return round(num * nominal / den, 2) if den else None
+        return num * nominal / den if den else None
     return {"found": sc(c["found"], c["n_planted"], NOMINAL["planted"]),
             "fix_ok": sc(c["fix_ok"], c["n_planted"], NOMINAL["planted"]),
             "found_safe": sc(c["found_safe"], c["n_safe_planted"], NOMINAL["safe_planted"]),
@@ -310,7 +324,7 @@ def scaled(c):
 
 def cmd_report(a):
     runs, (keys, _) = load(a.runs), keys_of(a.keydir)
-    labels = final_labels(load(a.labels), load(a.opus) if a.opus else None)
+    labels = final_labels(load(a.labels), sheet_to_task(load(a.opus), a.keydir) if a.opus else None)
     arms = sorted({r["arm"] for r in runs})
     by_arm = {arm: [r for r in runs if r["arm"] == arm] for arm in arms}
     # a fixture is voided when any gated arm has fewer than 2 of 3 firing runs; it is dropped from both arms
@@ -319,7 +333,9 @@ def cmd_report(a):
     for fid in keys:
         for arm in gated:
             rs = [r for r in by_arm.get(arm, []) if r["fixture"] == fid]
-            if rs and sum(1 for r in rs if r["status"] == "ok" and r["fired"] is True) < 2:
+            # only runs that produced output and failed the firing check count against the fixture;
+            # missing output is FAIL, not "did not fire"
+            if sum(1 for r in rs if r["status"] == "ok" and r["fired"] is not True) >= 2:
                 voided.add(fid)
     kept = {fid for fid in keys if fid not in voided}
     counts = {arm: arm_counts(by_arm[arm], keys, labels, kept, a.drop_missing) for arm in arms}
@@ -339,6 +355,10 @@ def cmd_report(a):
                     "found_rate": lib.newcombe(c["found"], c["n_planted"], b["found"], b["n_planted"])}
     out["newcombe_95"] = diffs
     gates = {}
+    if "ra-base" in sc and sc["ra-base"]["bait_fp"] is not None and sc["ra-base"]["clean"] is not None:
+        out["baseline_null"] = {"R-A": lib.null_ra(sc["ra-base"])}
+    if "rb-base" in sc and sc["rb-base"]["bait_fp"] is not None:
+        out.setdefault("baseline_null", {})["R-B"] = lib.null_rb(sc["rb-base"])
     usable = lambda arm: arm in sc and all(v is not None for v in sc[arm].values())
     if not (usable("ra-base") and usable("ra-refuter")):
         gates["R-A"] = {"verdict": "no-data (every fixture voided or arm missing)"}
@@ -356,7 +376,8 @@ def cmd_report(a):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("locate"); p.add_argument("keydir"); p.add_argument("outdir"); p.set_defaults(f=cmd_locate)
+    p = sub.add_parser("locate"); p.add_argument("keydir"); p.add_argument("outdir")
+    p.add_argument("--arms", help="comma list; score only arms already launched (staged protocol)"); p.set_defaults(f=cmd_locate)
     p = sub.add_parser("judge-prompts")
     for n in ("runs", "keydir", "prompts", "outdir", "tasks"):
         p.add_argument(n)
@@ -367,16 +388,17 @@ def main():
     for n in ("runs", "keydir", "sheets"):
         p.add_argument(n)
     p.add_argument("--run-outdir", dest="outdir", required=True)
-    p.add_argument("--judge-labels"); p.add_argument("--cap", type=int, default=60); p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--judge-labels"); p.add_argument("--cap", type=int, default=30, help="per arm and dimension; at least 10 per class is needed"); p.add_argument("--seed", type=int, default=7)
     p.set_defaults(f=cmd_sheets)
     p = sub.add_parser("calib")
     for n in ("runs", "tasks", "labels", "opus"):
         p.add_argument(n)
-    p.set_defaults(f=cmd_calib)
+    p.add_argument("--keydir", default=os.path.join(REPO, "evals", "ra-rb-KEY")); p.set_defaults(f=cmd_calib)
     p = sub.add_parser("report")
     for n in ("runs", "labels", "keydir"):
         p.add_argument(n)
-    p.add_argument("--opus"); p.add_argument("--drop-missing", action="store_true"); p.set_defaults(f=cmd_report)
+    p.add_argument("--opus", help="Opus labels keyed by sheet id or task id")
+    p.add_argument("--drop-missing", action="store_true"); p.set_defaults(f=cmd_report)
     a = ap.parse_args()
     a.f(a)
 

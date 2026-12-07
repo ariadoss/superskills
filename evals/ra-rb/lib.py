@@ -70,7 +70,7 @@ def classify(finding, planted, bait, stratum):
 
 def gate_ra(base, cand):
     """R-A. Counts are on the 36 / 72 / 12 / 18 scale (scaled when runs were excluded)."""
-    null = base["bait_fp"] <= 7 and base["clean"] >= 10
+    null = null_ra(base)
     checks = {
         "bait_fp_falls_by_8": base["bait_fp"] - cand["bait_fp"] >= 8,
         "clean_does_not_fall": cand["clean"] >= base["clean"],
@@ -85,7 +85,7 @@ def gate_ra(base, cand):
 
 def gate_rb(base, cand, pentest=None):
     """R-B. The null test runs first with <=, so a baseline of exactly 18/72 is null."""
-    null = base["bait_fp"] <= 18
+    null = null_rb(base)
     checks = {
         "bait_fp_falls_by_18": base["bait_fp"] - cand["bait_fp"] >= 18,
         "unkeyed_per_run_falls": cand["unkeyed_per_run"] < base["unkeyed_per_run"],
@@ -98,3 +98,11 @@ def gate_rb(base, cand, pentest=None):
         decided = [v for k, v in checks.items() if v is not None]
         return {"verdict": "fail" if not all(decided) else "pending-pentest-reference", "null": False, "checks": checks}
     return {"verdict": "adopt" if all(checks.values()) else "fail", "null": False, "checks": checks}
+
+
+def null_ra(base):
+    return base["bait_fp"] <= 7 and base["clean"] >= 10
+
+
+def null_rb(base):
+    return base["bait_fp"] <= 18

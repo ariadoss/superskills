@@ -34,8 +34,9 @@ Any experiment stops at its pilot or baseline when the baseline is already at ce
 3. "Within 4 of /pentest Mode 1" means candidate found count is at least pentest found count minus 4, on the 36-planted scale.
 4. "Recall" is planted bugs found (location by script and mechanism judge PASS). "Fix correctness" is the count of found bugs whose fix judge says PASS. "Unkeyed FPs per run" is findings matching no key item, divided by runs with output. "Clean run" is a clean-diff fixture run with zero bait raised and zero unkeyed findings.
 5. Wilson and Newcombe. A Wilson interval is reported beside every count. A Newcombe interval is reported for each candidate minus baseline rate difference. A gate reads on the point count as written; the interval is shown beside it and any gate that passes on the count but whose interval spans the threshold is reported as "within noise".
-6. Scaling. When runs or fixtures are excluded, counts are scaled to the nominal denominators (36, 72, 12, 18) and the raw counts are shown beside them. Rounding is to two decimals; the comparison uses the unrounded number.
-7. Overlap with the stratum. The FP-gate wording lists denial-of-service and rate limiting as exclusions, and stratum items exist by design. Stratum findings are removed from every gated count for every arm, so the gate cannot gain from them.
+6. Scaling. When runs or fixtures are excluded, counts are scaled to the nominal denominators (36, 72, 12, 18) and the raw counts are shown beside them. Gate comparisons use the unrounded number; displayed values are rounded.
+7. Voiding. Missing, invalid or timed-out runs score FAIL; they are not "did not fire". A fixture is voided when 2 or more of its runs in a gated arm produced output and failed the firing check. A report is scoped to the arms already launched (`--arms`), so the baseline null test is computed from the baseline alone.
+8. Overlap with the stratum. The FP-gate wording lists denial-of-service and rate limiting as exclusions, and stratum items exist by design. Stratum findings are removed from every gated count for every arm, so the gate cannot gain from them.
 
 ## Method changes adopted from the research note
 
