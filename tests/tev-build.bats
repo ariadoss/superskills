@@ -3,7 +3,7 @@
 
 setup() {
   ROOT="$BATS_TEST_DIRNAME/.."
-  K="$ROOT/evals/tev"
+  export K="$ROOT/evals/tev"
   T="$BATS_TEST_TMPDIR"
 }
 
