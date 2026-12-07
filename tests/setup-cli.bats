@@ -286,6 +286,21 @@ setup() {
   [ ! -e "$HOME/.dsh/skills/node_modules" ] || false
 }
 
+@test "a real gstack install gets the coding pack's gstack slice saved in its skill_includes" {
+  # Behavioral pin for the walk site in setup (the grep pin above only checks
+  # the call exists): a validated real install with packs ends up with the
+  # opt-in members of the slice saved, and the core names left out.
+  G="$HOME/.claude/skills/gstack"
+  mkdir -p "$G/.git" "$G/bin" "$G/packs"
+  echo 1.109.0.0 > "$G/VERSION"
+  printf '#!/bin/sh\nf="$(dirname "$0")/../.includes"\ncase "$1" in get) cat "$f" 2>/dev/null || true ;; set) printf "%%s" "$3" > "$f" ;; esac\n' > "$G/bin/gstack-config"
+  chmod +x "$G/bin/gstack-config"
+  printf '{"skills": [\n {"name": "browse"},\n {"name": "design-review"},\n {"name": "setup-browser-cookies"},\n {"name": "browse-extra"}\n]}\n' > "$G/packs/opt-in-manifest.json"
+  run bash "$REPO_ROOT/setup" -q --no-knowledge < /dev/null
+  [ "$status" -eq 0 ] || false
+  [ "$(cat "$G/.includes")" = "design-review,browse,setup-browser-cookies" ] || false
+}
+
 @test "setup without ~/.dsh never creates the DSH skills dir" {
   run bash "$REPO_ROOT/setup" -q --no-knowledge < /dev/null
   [ "$status" -eq 0 ] || false
