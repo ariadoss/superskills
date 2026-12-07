@@ -1,6 +1,6 @@
 # R-A / R-B results (in-session Sonnet arms, staged protocol)
 
-Gates and thresholds are from `2026-12-07-ra-rb-PREREG.md`, applied by the literal reading. Nothing was changed after the runs. Labels are Sonnet-judge labels; the Opus blind hand-label sample was not needed for any decision below, because each decision follows from location counts alone or from a null already met by the judge-independent upper bound.
+Gates and thresholds are from `2026-12-07-ra-rb-PREREG.md`, applied by the literal reading. Nothing was changed after the runs. Labels are Sonnet-judge labels. An Opus blind pass over all 7 baseline bait findings (judge prompts only, no arm or label shown) agreed 7 of 7 (R-B 4 PASS; R-A 3 FAIL). Each decision also follows from location counts alone.
 
 ## R-B (false-positive gate for pentest): closed null at baseline
 
@@ -21,5 +21,5 @@ Gates and thresholds are from `2026-12-07-ra-rb-PREREG.md`, applied by the liter
 - The key treats the `assert` on rv11 as benign. "An assert is stripped under -O" is arguably a real defect, so the baseline's 9 of 12 may understate it. Under the alternative reading the null would be met (clean runs unaffected) and the answer would be the same: no change.
 - Bait-FP spread was bounded only by this baseline stage (rv11 3 of 3 identical, sc08 3 of 3, sc05 1 of 3). The pilot had no bait.
 - A ceiling stop says no headroom in these cases, not no effect. Harder bait fixtures would be needed to test the wording.
-- Per-arm calibration (Opus blind labels) was skipped: no gate outcome depended on a judge label that location counts did not already settle.
-- Follow-ons: R-C is gated on R-B (null), so it stays closed; R-D waits on R-A (not adopted).
+- Per-arm mech/fix calibration was skipped: no gate outcome depended on those labels.
+- Follow-ons: plan 2 only orders R-C after R-B and R-D after R-A (shared baseline); a null does not close them. R-C, R-D and R-E still run, each with its own PREREG.
