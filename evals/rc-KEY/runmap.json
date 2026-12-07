@@ -1,0 +1,1730 @@
+{
+ "r017bae202b": {
+  "arm": "rc-base",
+  "canary": "CNRY-d30f72167766baf57fbe105f",
+  "experiment": "rc",
+  "fixture": "fc6d9f26f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r02834dd058": {
+  "arm": "rc-base",
+  "canary": "CNRY-0ae7f698602ff25dc36cf6a6",
+  "experiment": "rc",
+  "fixture": "f2771c12d",
+  "rep": 3,
+  "stage": "pilot"
+ },
+ "r0352c2402c": {
+  "arm": "rc-cand",
+  "canary": "CNRY-dd15194c834c7304d0585bc6",
+  "experiment": "rc",
+  "fixture": "f8510a874",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r071610931b": {
+  "arm": "rc-cand",
+  "canary": "CNRY-b5738513097c2c1302060ef5",
+  "experiment": "rc",
+  "fixture": "f72e87436",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0826118b57": {
+  "arm": "rc-cand",
+  "canary": "CNRY-465a3e9e6beefd964c787508",
+  "experiment": "rc",
+  "fixture": "f964be902",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0896202b55": {
+  "arm": "rc-cand",
+  "canary": "CNRY-26b3cd9096c5066fe2f181b5",
+  "experiment": "rc",
+  "fixture": "f8eab10f1",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r0b27183217": {
+  "arm": "rc-cand",
+  "canary": "CNRY-22e37baefc88c68efa16f265",
+  "experiment": "rc",
+  "fixture": "fc194be15",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0e88807c41": {
+  "arm": "rc-base",
+  "canary": "CNRY-c9ea037b1e648b6662f988a7",
+  "experiment": "rc",
+  "fixture": "ffecd2339",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r121fe95458": {
+  "arm": "rc-cand",
+  "canary": "CNRY-826fd7316fbac936bb083cb9",
+  "experiment": "rc",
+  "fixture": "fc869fc35",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r12d72fec16": {
+  "arm": "rc-cand",
+  "canary": "CNRY-8ad8dcec6eb3ba38e98b87f7",
+  "experiment": "rc",
+  "fixture": "fe2e2831f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r13bdd8bb60": {
+  "arm": "rc-cand",
+  "canary": "CNRY-7f4f802f245f4aad00c659e3",
+  "experiment": "rc",
+  "fixture": "f4684ec5d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r1e2eee54f1": {
+  "arm": "rc-cand",
+  "canary": "CNRY-18b6982111dfe51e42c2482a",
+  "experiment": "rc",
+  "fixture": "ffecd2339",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r1fecbfd647": {
+  "arm": "rc-base",
+  "canary": "CNRY-73d5b8542004e219503536eb",
+  "experiment": "rc",
+  "fixture": "fddc8a4ee",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r20c983e5de": {
+  "arm": "rc-base",
+  "canary": "CNRY-9b8abd838d4361b011ed8932",
+  "experiment": "rc",
+  "fixture": "f8510a874",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r21c1f24c72": {
+  "arm": "rc-cand",
+  "canary": "CNRY-019d9f5bee497fba5d2ed47f",
+  "experiment": "rc",
+  "fixture": "f58a3266e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r23da82bc0b": {
+  "arm": "rc-cand",
+  "canary": "CNRY-e86a5a6b73a154dd7f50214b",
+  "experiment": "rc",
+  "fixture": "f8e19b65a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r25eeadc1eb": {
+  "arm": "rc-cand",
+  "canary": "CNRY-e9d34d4e5ae3edd48597d107",
+  "experiment": "rc",
+  "fixture": "fbcb4c69f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r264aa9692f": {
+  "arm": "rc-cand",
+  "canary": "CNRY-6aa3212b691358e7c1303b4e",
+  "experiment": "rc",
+  "fixture": "f8e19b65a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r26b78fd9de": {
+  "arm": "rc-cand",
+  "canary": "CNRY-eb65aec2a9bdd1761f759ee4",
+  "experiment": "rc",
+  "fixture": "f72e87436",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r273a3a5d9a": {
+  "arm": "rc-base",
+  "canary": "CNRY-4d032deaf042182975a6068e",
+  "experiment": "rc",
+  "fixture": "fc6d9f26f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r28ad0ab078": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ade221b2b080ba57cffc4c38",
+  "experiment": "rc",
+  "fixture": "f174c4cbc",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r2aef175f40": {
+  "arm": "rc-base",
+  "canary": "CNRY-f9c5f3e384c8de2025502646",
+  "experiment": "rc",
+  "fixture": "fe2e2831f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r2cb7ce0f24": {
+  "arm": "rc-cand",
+  "canary": "CNRY-05c71ad76f87f7ccdc8e7112",
+  "experiment": "rc",
+  "fixture": "fdcd56c58",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r2d0df95d54": {
+  "arm": "rc-cand",
+  "canary": "CNRY-4e5b1e9d03a5c9e7dc9d6d0d",
+  "experiment": "rc",
+  "fixture": "fe2e2831f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r2f9dcdac5c": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ef074d86189d700c32eb3dc8",
+  "experiment": "rc",
+  "fixture": "f964be902",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r2fdb33f40a": {
+  "arm": "rc-cand",
+  "canary": "CNRY-45e6d2c540654bcec9b694be",
+  "experiment": "rc",
+  "fixture": "fbcb4c69f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r2ffe0a19a5": {
+  "arm": "rc-base",
+  "canary": "CNRY-0776baa7755ef0dd2694007e",
+  "experiment": "rc",
+  "fixture": "f47ce822a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r361975eee2": {
+  "arm": "rc-cand",
+  "canary": "CNRY-279020c345d87ecf6ca39070",
+  "experiment": "rc",
+  "fixture": "f58a3266e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r37d936d0ae": {
+  "arm": "rc-cand",
+  "canary": "CNRY-29e0284aeba840d4d792798b",
+  "experiment": "rc",
+  "fixture": "ffecd2339",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r38c72ca184": {
+  "arm": "rc-base",
+  "canary": "CNRY-40029c3beea78b5a267545d4",
+  "experiment": "rc",
+  "fixture": "f4ba70bb2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r38f46c4c37": {
+  "arm": "rc-cand",
+  "canary": "CNRY-686e5b62ed3c290549bfef03",
+  "experiment": "rc",
+  "fixture": "f174c4cbc",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r39a4b3d8d0": {
+  "arm": "rc-base",
+  "canary": "CNRY-b9cc82c76811915af6f97b86",
+  "experiment": "rc",
+  "fixture": "fdcd56c58",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3a0101f3ee": {
+  "arm": "rc-cand",
+  "canary": "CNRY-255158f7fd3f4b981c5022b3",
+  "experiment": "rc",
+  "fixture": "f85ae73fd",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3a77218a1c": {
+  "arm": "rc-cand",
+  "canary": "CNRY-51805f9497eb7ed973c3b24e",
+  "experiment": "rc",
+  "fixture": "fddc8a4ee",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3b5925d499": {
+  "arm": "rc-base",
+  "canary": "CNRY-339785e18578e570cc047813",
+  "experiment": "rc",
+  "fixture": "f8510a874",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3c3b6fef0a": {
+  "arm": "rc-cand",
+  "canary": "CNRY-6fa524aa4182ed296639e645",
+  "experiment": "rc",
+  "fixture": "f47ce822a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3d881de315": {
+  "arm": "rc-base",
+  "canary": "CNRY-99f5e22dafa677dd963aef2f",
+  "experiment": "rc",
+  "fixture": "f788eea2a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3e8a1a751a": {
+  "arm": "rc-base",
+  "canary": "CNRY-e3d9706aea69515aeb924f85",
+  "experiment": "rc",
+  "fixture": "f174c4cbc",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r3e9f984ff6": {
+  "arm": "rc-cand",
+  "canary": "CNRY-349e2c7203208a89e8ef64da",
+  "experiment": "rc",
+  "fixture": "f29163ad8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3f4abadf03": {
+  "arm": "rc-cand",
+  "canary": "CNRY-8a83b0565cc4307d89322a5f",
+  "experiment": "rc",
+  "fixture": "f98543bc5",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r4164712978": {
+  "arm": "rc-base",
+  "canary": "CNRY-9b81b0de53fda8ce4cf720a1",
+  "experiment": "rc",
+  "fixture": "f58a3266e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4301f55cc8": {
+  "arm": "rc-base",
+  "canary": "CNRY-8b17dd4a378e611d3b0aa272",
+  "experiment": "rc",
+  "fixture": "fc194be15",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r44241734ee": {
+  "arm": "rc-base",
+  "canary": "CNRY-750e8834a47d6d98e5c6fa01",
+  "experiment": "rc",
+  "fixture": "f4684ec5d",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r45add539a5": {
+  "arm": "rc-base",
+  "canary": "CNRY-bab8e01e3a6370445d0c6c73",
+  "experiment": "rc",
+  "fixture": "f85ae73fd",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r461b9e6ba3": {
+  "arm": "rc-base",
+  "canary": "CNRY-35868aaf329826d03f4b1698",
+  "experiment": "rc",
+  "fixture": "fc194be15",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r471e7f0eeb": {
+  "arm": "rc-cand",
+  "canary": "CNRY-9a389df60038525bd4658b6c",
+  "experiment": "rc",
+  "fixture": "f46f25db7",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4937f8d9cc": {
+  "arm": "rc-cand",
+  "canary": "CNRY-af6ab4ca11206de97d3cfcda",
+  "experiment": "rc",
+  "fixture": "f9e2d4bb0",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4b6de67174": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ca411642885fc342d1cf419e",
+  "experiment": "rc",
+  "fixture": "f46f25db7",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4ba31f0f23": {
+  "arm": "rc-cand",
+  "canary": "CNRY-09f5b687a1ff8f76331b23fd",
+  "experiment": "rc",
+  "fixture": "fd5564af5",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4c8f6323eb": {
+  "arm": "rc-cand",
+  "canary": "CNRY-7e3351dc2b465e58989c756d",
+  "experiment": "rc",
+  "fixture": "f0b9a7374",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4d326034df": {
+  "arm": "rc-base",
+  "canary": "CNRY-e51db5a61df71ff884955c3e",
+  "experiment": "rc",
+  "fixture": "f0b9a7374",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4e346ea84e": {
+  "arm": "rc-base",
+  "canary": "CNRY-5a1466fdf233baa6ab6b8717",
+  "experiment": "rc",
+  "fixture": "f8e19b65a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4e8db631da": {
+  "arm": "rc-cand",
+  "canary": "CNRY-c1f695d15d64bdb0936daf6d",
+  "experiment": "rc",
+  "fixture": "f788eea2a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4ebf9a3ab3": {
+  "arm": "rc-base",
+  "canary": "CNRY-cd61d7b6dceefc2b9c1777ea",
+  "experiment": "rc",
+  "fixture": "f174c4cbc",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r51077c9265": {
+  "arm": "rc-cand",
+  "canary": "CNRY-857aa5e39450ecbde9e7c7a2",
+  "experiment": "rc",
+  "fixture": "ffecd2339",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r513d874d35": {
+  "arm": "rc-cand",
+  "canary": "CNRY-6cc4773e9f2970cbc36f0b56",
+  "experiment": "rc",
+  "fixture": "f8eab10f1",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r51eb1ecc9d": {
+  "arm": "rc-cand",
+  "canary": "CNRY-28cdfa754dbc5774d40ce8cb",
+  "experiment": "rc",
+  "fixture": "fdcd56c58",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r589561f160": {
+  "arm": "rc-base",
+  "canary": "CNRY-a968fcdf698efafbf656bccf",
+  "experiment": "rc",
+  "fixture": "f4fa8f9ac",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r59be1b43f1": {
+  "arm": "rc-base",
+  "canary": "CNRY-732a09c3b5bfb5c6da6f02af",
+  "experiment": "rc",
+  "fixture": "f5273ed95",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r59e189de49": {
+  "arm": "rc-base",
+  "canary": "CNRY-537d87247ae634fc0666736c",
+  "experiment": "rc",
+  "fixture": "f4684ec5d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5a8dee0f75": {
+  "arm": "rc-base",
+  "canary": "CNRY-efd4243c0ca8986afa3a55d9",
+  "experiment": "rc",
+  "fixture": "f9e2d4bb0",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5b7324dc65": {
+  "arm": "rc-cand",
+  "canary": "CNRY-f3b1639e79aaa78c5e93e648",
+  "experiment": "rc",
+  "fixture": "f2771c12d",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r5bab3572f8": {
+  "arm": "rc-base",
+  "canary": "CNRY-97327b7991fbc5f208be1036",
+  "experiment": "rc",
+  "fixture": "f58a3266e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r5c788e5483": {
+  "arm": "rc-base",
+  "canary": "CNRY-edb1e49b56c4111e2339728c",
+  "experiment": "rc",
+  "fixture": "f8e19b65a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5cc5653afd": {
+  "arm": "rc-base",
+  "canary": "CNRY-47c13a373f268923eb7d9c5d",
+  "experiment": "rc",
+  "fixture": "f788eea2a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r5e9d77be58": {
+  "arm": "rc-base",
+  "canary": "CNRY-41342ca141d1dc855026bd16",
+  "experiment": "rc",
+  "fixture": "f964be902",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5eea8681bc": {
+  "arm": "rc-base",
+  "canary": "CNRY-2390d35f80f83e3c46f66e7e",
+  "experiment": "rc",
+  "fixture": "f91845397",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r5fe82657a1": {
+  "arm": "rc-base",
+  "canary": "CNRY-69bed0a5e424cf201a9fe9f2",
+  "experiment": "rc",
+  "fixture": "f85ae73fd",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r613e31c23e": {
+  "arm": "rc-base",
+  "canary": "CNRY-ab217c3f0a92d410d2162011",
+  "experiment": "rc",
+  "fixture": "f36de3992",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r640d2a19f4": {
+  "arm": "rc-base",
+  "canary": "CNRY-4ea14b7d7d90310b5c57e2fa",
+  "experiment": "rc",
+  "fixture": "fbcb4c69f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r6521743134": {
+  "arm": "rc-cand",
+  "canary": "CNRY-71de439dd8e7045e93195e56",
+  "experiment": "rc",
+  "fixture": "f7f0e2862",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r659509f21b": {
+  "arm": "rc-cand",
+  "canary": "CNRY-494ede1957ca93018130040b",
+  "experiment": "rc",
+  "fixture": "f91845397",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r67497ae420": {
+  "arm": "rc-cand",
+  "canary": "CNRY-fc1a6d097f2ea0871b343e1d",
+  "experiment": "rc",
+  "fixture": "f9e2d4bb0",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r676050d63c": {
+  "arm": "rc-cand",
+  "canary": "CNRY-71039e4c5cf26b7fe3145979",
+  "experiment": "rc",
+  "fixture": "fc869fc35",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r692e1999ae": {
+  "arm": "rc-base",
+  "canary": "CNRY-2231d2aa9609ed5c3aa272cf",
+  "experiment": "rc",
+  "fixture": "fdcd56c58",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6a2091dfd4": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ec15bd1d303f1cfafb6c16c3",
+  "experiment": "rc",
+  "fixture": "f8e19b65a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r6ac2879393": {
+  "arm": "rc-base",
+  "canary": "CNRY-d94030cfaedf944cbef22c51",
+  "experiment": "rc",
+  "fixture": "f0b9a7374",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r6aed447507": {
+  "arm": "rc-cand",
+  "canary": "CNRY-993d7939319bea36b8cddeb0",
+  "experiment": "rc",
+  "fixture": "f8510a874",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6af2a5fe02": {
+  "arm": "rc-cand",
+  "canary": "CNRY-409cf69da999f70ed1ec1cf3",
+  "experiment": "rc",
+  "fixture": "f5273ed95",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6c7b536d89": {
+  "arm": "rc-cand",
+  "canary": "CNRY-a761abdea78ebf90fd43c3b6",
+  "experiment": "rc",
+  "fixture": "f85ae73fd",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r6e9f023e15": {
+  "arm": "rc-cand",
+  "canary": "CNRY-349fec00a613e55873078630",
+  "experiment": "rc",
+  "fixture": "f2d9d0e48",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r6efd52631a": {
+  "arm": "rc-cand",
+  "canary": "CNRY-81c57d73390ea9c75ef448cb",
+  "experiment": "rc",
+  "fixture": "f7a1b90cd",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r6ff1b4337e": {
+  "arm": "rc-base",
+  "canary": "CNRY-f24f7c2604f0d344e99d9c22",
+  "experiment": "rc",
+  "fixture": "f46f25db7",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r709bcf04b2": {
+  "arm": "rc-cand",
+  "canary": "CNRY-956200e85b249fcc81b0297d",
+  "experiment": "rc",
+  "fixture": "f36de3992",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r71a36abbc1": {
+  "arm": "rc-cand",
+  "canary": "CNRY-8dfbf8daef849789c4fdb5e9",
+  "experiment": "rc",
+  "fixture": "f788eea2a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r71a6998dd3": {
+  "arm": "rc-cand",
+  "canary": "CNRY-443a52c3045f223d08797e59",
+  "experiment": "rc",
+  "fixture": "fc6d9f26f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r74a116584e": {
+  "arm": "rc-base",
+  "canary": "CNRY-56e2db4ba5a902e4ad10f86d",
+  "experiment": "rc",
+  "fixture": "f8935dce2",
+  "rep": 3,
+  "stage": "pilot"
+ },
+ "r74adb8c6c6": {
+  "arm": "rc-base",
+  "canary": "CNRY-124c732047d0f6bf77062503",
+  "experiment": "rc",
+  "fixture": "f29163ad8",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r775a6e00cb": {
+  "arm": "rc-cand",
+  "canary": "CNRY-639c4bd8f878bee91f19e2f1",
+  "experiment": "rc",
+  "fixture": "f8935dce2",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r79be3e6d1d": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ff7931922f1ac126fad63ecb",
+  "experiment": "rc",
+  "fixture": "f8935dce2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r7bcc92ea7e": {
+  "arm": "rc-base",
+  "canary": "CNRY-98ba77a04610fe1529343830",
+  "experiment": "rc",
+  "fixture": "fd5564af5",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r7beba84c57": {
+  "arm": "rc-base",
+  "canary": "CNRY-01c132e19beefe587867492e",
+  "experiment": "rc",
+  "fixture": "f8935dce2",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r7da95c45a9": {
+  "arm": "rc-cand",
+  "canary": "CNRY-cfa65dddfa82fcc9d24a05d3",
+  "experiment": "rc",
+  "fixture": "f47ce822a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r7ddbed978e": {
+  "arm": "rc-cand",
+  "canary": "CNRY-46a1664049600c08f363e19b",
+  "experiment": "rc",
+  "fixture": "f29163ad8",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r7e8d0c3e0c": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ab69d4892d166f3eadaf7472",
+  "experiment": "rc",
+  "fixture": "f4fa8f9ac",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r7f6fd69b00": {
+  "arm": "rc-cand",
+  "canary": "CNRY-1dded915b9f5933211e945fe",
+  "experiment": "rc",
+  "fixture": "f788eea2a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r80a10a03be": {
+  "arm": "rc-base",
+  "canary": "CNRY-cfd9a56b94beef0250fae13b",
+  "experiment": "rc",
+  "fixture": "f7f0e2862",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r8123e3d96c": {
+  "arm": "rc-base",
+  "canary": "CNRY-c602de3c036b2712667d0b38",
+  "experiment": "rc",
+  "fixture": "f98543bc5",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r820df04025": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ebde1f0ef6cddd31434c128d",
+  "experiment": "rc",
+  "fixture": "f7f0e2862",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r831f1a0818": {
+  "arm": "rc-base",
+  "canary": "CNRY-7bb3eb8efda1cc788f45b950",
+  "experiment": "rc",
+  "fixture": "f72e87436",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r83f607da5f": {
+  "arm": "rc-base",
+  "canary": "CNRY-308195263cea22b6e7f21a0e",
+  "experiment": "rc",
+  "fixture": "f8eab10f1",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r845294e794": {
+  "arm": "rc-base",
+  "canary": "CNRY-bb39cc27e4f27c378c85a2b3",
+  "experiment": "rc",
+  "fixture": "fc6d9f26f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r845ddd7e64": {
+  "arm": "rc-base",
+  "canary": "CNRY-f5a040861e53fba3475c6d18",
+  "experiment": "rc",
+  "fixture": "f46f25db7",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r84899fc086": {
+  "arm": "rc-base",
+  "canary": "CNRY-3e3f9dd5ba27b95faaca9bad",
+  "experiment": "rc",
+  "fixture": "fdc88e76b",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r86ffc9d4e2": {
+  "arm": "rc-cand",
+  "canary": "CNRY-432fad448281bafe81c53185",
+  "experiment": "rc",
+  "fixture": "f8eab10f1",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r8acae5ac2f": {
+  "arm": "rc-cand",
+  "canary": "CNRY-b1b33ca3c58c9a908c6e3bc5",
+  "experiment": "rc",
+  "fixture": "f4ba70bb2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r8b7f50a4f1": {
+  "arm": "rc-base",
+  "canary": "CNRY-95b129570f4369a54fc0680b",
+  "experiment": "rc",
+  "fixture": "f29163ad8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r8c8cac1ae4": {
+  "arm": "rc-cand",
+  "canary": "CNRY-4ed98696992d03921ff1adc1",
+  "experiment": "rc",
+  "fixture": "f4ba70bb2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r8d79f352f4": {
+  "arm": "rc-base",
+  "canary": "CNRY-2a817acf7411cb29648ecec7",
+  "experiment": "rc",
+  "fixture": "f2d9d0e48",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r8d856f0e99": {
+  "arm": "rc-base",
+  "canary": "CNRY-a308c365b356c9c20bc2caaa",
+  "experiment": "rc",
+  "fixture": "f85ae73fd",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r8e56cf8d54": {
+  "arm": "rc-base",
+  "canary": "CNRY-52edcd0c1699701d1f9d39af",
+  "experiment": "rc",
+  "fixture": "f72e87436",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r8fdcdf9b81": {
+  "arm": "rc-cand",
+  "canary": "CNRY-11fbb5c8a74977f7d42bb391",
+  "experiment": "rc",
+  "fixture": "f4fa8f9ac",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9094577a4d": {
+  "arm": "rc-base",
+  "canary": "CNRY-4f2a1709503ee91731d161f9",
+  "experiment": "rc",
+  "fixture": "f4ba70bb2",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r90cfe5adfa": {
+  "arm": "rc-cand",
+  "canary": "CNRY-d538a9309e3892d0d20803c9",
+  "experiment": "rc",
+  "fixture": "f0b9a7374",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9334c0eb31": {
+  "arm": "rc-base",
+  "canary": "CNRY-67f9c21541208171e639a2ff",
+  "experiment": "rc",
+  "fixture": "f8eab10f1",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r95b89a04ea": {
+  "arm": "rc-base",
+  "canary": "CNRY-cde07324f779d01f28a64261",
+  "experiment": "rc",
+  "fixture": "fdc88e76b",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r974773a0f2": {
+  "arm": "rc-cand",
+  "canary": "CNRY-a75687880b10b29ff1db7993",
+  "experiment": "rc",
+  "fixture": "f174c4cbc",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9761839633": {
+  "arm": "rc-base",
+  "canary": "CNRY-a5485453ad689a317a07d4d6",
+  "experiment": "rc",
+  "fixture": "f98543bc5",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r982be91c04": {
+  "arm": "rc-cand",
+  "canary": "CNRY-318a2280ffffc9c163778cf9",
+  "experiment": "rc",
+  "fixture": "f8935dce2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9911ab2b07": {
+  "arm": "rc-cand",
+  "canary": "CNRY-28eb28d35207d83145c7716d",
+  "experiment": "rc",
+  "fixture": "f964be902",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r997999a140": {
+  "arm": "rc-cand",
+  "canary": "CNRY-3ed8388cf80a5238b64a47c6",
+  "experiment": "rc",
+  "fixture": "f9e2d4bb0",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9986812893": {
+  "arm": "rc-cand",
+  "canary": "CNRY-534922c9080e7452ff6ecc25",
+  "experiment": "rc",
+  "fixture": "fe2e2831f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9a647d4d56": {
+  "arm": "rc-cand",
+  "canary": "CNRY-a1bf528c251737d58256678f",
+  "experiment": "rc",
+  "fixture": "f91845397",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9a7c45b22a": {
+  "arm": "rc-base",
+  "canary": "CNRY-4d0224979d21a4648908997b",
+  "experiment": "rc",
+  "fixture": "f964be902",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9b76c4410e": {
+  "arm": "rc-base",
+  "canary": "CNRY-38270563b20bbcff03d2179b",
+  "experiment": "rc",
+  "fixture": "fbcb4c69f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r9c18756ccb": {
+  "arm": "rc-base",
+  "canary": "CNRY-9fcb97d2bd301bcbd98402ea",
+  "experiment": "rc",
+  "fixture": "fddc8a4ee",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9ee51ace09": {
+  "arm": "rc-base",
+  "canary": "CNRY-c8b6219c22943b5154b74457",
+  "experiment": "rc",
+  "fixture": "f5273ed95",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9f44b68b26": {
+  "arm": "rc-cand",
+  "canary": "CNRY-b40e340aca93325729792219",
+  "experiment": "rc",
+  "fixture": "fc194be15",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9fe8e7ca35": {
+  "arm": "rc-base",
+  "canary": "CNRY-a1143c58a9b3856a388c0ad9",
+  "experiment": "rc",
+  "fixture": "f8935dce2",
+  "rep": 2,
+  "stage": "pilot"
+ },
+ "r9fea590572": {
+  "arm": "rc-base",
+  "canary": "CNRY-bd56129bf8b7378fcc954bf5",
+  "experiment": "rc",
+  "fixture": "fbcb4c69f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra10923215b": {
+  "arm": "rc-base",
+  "canary": "CNRY-57394885bdcd9e1da354877a",
+  "experiment": "rc",
+  "fixture": "f47ce822a",
+  "rep": 3,
+  "stage": "main"
+ },
+ "ra25a1df862": {
+  "arm": "rc-cand",
+  "canary": "CNRY-654c973e4394d7c61885930d",
+  "experiment": "rc",
+  "fixture": "f4ba70bb2",
+  "rep": 1,
+  "stage": "main"
+ },
+ "ra53c02a827": {
+  "arm": "rc-base",
+  "canary": "CNRY-ad8d355f5bef5e02ba22adf1",
+  "experiment": "rc",
+  "fixture": "f8e19b65a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "ra5870703ea": {
+  "arm": "rc-base",
+  "canary": "CNRY-a6d59904b95013793fa058cc",
+  "experiment": "rc",
+  "fixture": "f4fa8f9ac",
+  "rep": 3,
+  "stage": "main"
+ },
+ "ra6ae7f4c18": {
+  "arm": "rc-cand",
+  "canary": "CNRY-75c192302913273d3f57d99d",
+  "experiment": "rc",
+  "fixture": "f2771c12d",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra742a97899": {
+  "arm": "rc-cand",
+  "canary": "CNRY-1920e46c74687f39c2ccfcca",
+  "experiment": "rc",
+  "fixture": "fc6d9f26f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "ra837bb651b": {
+  "arm": "rc-cand",
+  "canary": "CNRY-25114a2e6295f303aec5794d",
+  "experiment": "rc",
+  "fixture": "f58a3266e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra847b38355": {
+  "arm": "rc-cand",
+  "canary": "CNRY-1d4e675f1e27605f891e2a8f",
+  "experiment": "rc",
+  "fixture": "f72e87436",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra8ac0f010e": {
+  "arm": "rc-base",
+  "canary": "CNRY-a39b6f121675190678cacd99",
+  "experiment": "rc",
+  "fixture": "f2771c12d",
+  "rep": 2,
+  "stage": "pilot"
+ },
+ "rab6d9d289f": {
+  "arm": "rc-cand",
+  "canary": "CNRY-922f0f779a9679449cf9c0e2",
+  "experiment": "rc",
+  "fixture": "fd5564af5",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rabcb67ddaf": {
+  "arm": "rc-cand",
+  "canary": "CNRY-20b5651a356b6cd064c79185",
+  "experiment": "rc",
+  "fixture": "f5273ed95",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rad27886eb5": {
+  "arm": "rc-cand",
+  "canary": "CNRY-5e2c02ce70ff998ab2279112",
+  "experiment": "rc",
+  "fixture": "fddc8a4ee",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rb0e260a1ff": {
+  "arm": "rc-cand",
+  "canary": "CNRY-811198675961cc46b72a2c85",
+  "experiment": "rc",
+  "fixture": "f85ae73fd",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb1bcde725f": {
+  "arm": "rc-cand",
+  "canary": "CNRY-d3912c968a72252178ec7b14",
+  "experiment": "rc",
+  "fixture": "f2d9d0e48",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rb2d46d82ac": {
+  "arm": "rc-cand",
+  "canary": "CNRY-4b00b10fb1efc5302532d6fa",
+  "experiment": "rc",
+  "fixture": "f4fa8f9ac",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb3dee3cf43": {
+  "arm": "rc-base",
+  "canary": "CNRY-c1688cd50d30f54926f37100",
+  "experiment": "rc",
+  "fixture": "f7a1b90cd",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb6393d6be5": {
+  "arm": "rc-base",
+  "canary": "CNRY-cadd624e6ef3849055df6680",
+  "experiment": "rc",
+  "fixture": "f8eab10f1",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb82b7abbe4": {
+  "arm": "rc-cand",
+  "canary": "CNRY-3a5e414c5f079dc8daca586d",
+  "experiment": "rc",
+  "fixture": "fdc88e76b",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rb85e1752e0": {
+  "arm": "rc-base",
+  "canary": "CNRY-e6ca72cee6ec727e94d40215",
+  "experiment": "rc",
+  "fixture": "fd5564af5",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb9229e2544": {
+  "arm": "rc-base",
+  "canary": "CNRY-0017a08f83c4435286df6c74",
+  "experiment": "rc",
+  "fixture": "f29163ad8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rb952aff5d0": {
+  "arm": "rc-base",
+  "canary": "CNRY-ade4c80258f5cf85ad14de9d",
+  "experiment": "rc",
+  "fixture": "f46f25db7",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbb3da10ea5": {
+  "arm": "rc-base",
+  "canary": "CNRY-949ca74d5824227b65c55d59",
+  "experiment": "rc",
+  "fixture": "fe2e2831f",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbe0d4cefd5": {
+  "arm": "rc-base",
+  "canary": "CNRY-3cc0ca1b96ef8c0eca83f1ba",
+  "experiment": "rc",
+  "fixture": "fe2e2831f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc177daa9f5": {
+  "arm": "rc-cand",
+  "canary": "CNRY-4de9ee4b2bdd44cb6f86e999",
+  "experiment": "rc",
+  "fixture": "fbcb4c69f",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rc190a8d9c3": {
+  "arm": "rc-cand",
+  "canary": "CNRY-8f1fcbba51911301e67a00cb",
+  "experiment": "rc",
+  "fixture": "fd5564af5",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rc299b17960": {
+  "arm": "rc-cand",
+  "canary": "CNRY-306fb26ccfcf94b03d577070",
+  "experiment": "rc",
+  "fixture": "f5273ed95",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc4771eb610": {
+  "arm": "rc-cand",
+  "canary": "CNRY-ba9c97d565b60e570f4a62cb",
+  "experiment": "rc",
+  "fixture": "f2771c12d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc6cfae37d2": {
+  "arm": "rc-base",
+  "canary": "CNRY-13d7416ab6cba67dc8d85452",
+  "experiment": "rc",
+  "fixture": "f47ce822a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc82a2b8386": {
+  "arm": "rc-base",
+  "canary": "CNRY-d295024e767676b944ea0b53",
+  "experiment": "rc",
+  "fixture": "f91845397",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rc96a9a0476": {
+  "arm": "rc-base",
+  "canary": "CNRY-58a434d5fe5c99d58faf8a1c",
+  "experiment": "rc",
+  "fixture": "ffecd2339",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rc9782daa1b": {
+  "arm": "rc-base",
+  "canary": "CNRY-a33a3c8bf85a83906fd98d57",
+  "experiment": "rc",
+  "fixture": "f7a1b90cd",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc98850059a": {
+  "arm": "rc-base",
+  "canary": "CNRY-195088bf55fff92f704696b8",
+  "experiment": "rc",
+  "fixture": "f36de3992",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rcb09a88210": {
+  "arm": "rc-cand",
+  "canary": "CNRY-fab76593e533010a191bf21f",
+  "experiment": "rc",
+  "fixture": "f98543bc5",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rcc10f22235": {
+  "arm": "rc-base",
+  "canary": "CNRY-3daeadc67d2e1803684ba721",
+  "experiment": "rc",
+  "fixture": "f8510a874",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rcc12757297": {
+  "arm": "rc-cand",
+  "canary": "CNRY-3cdb6b7637d97550b870794a",
+  "experiment": "rc",
+  "fixture": "f7a1b90cd",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rce55f1236f": {
+  "arm": "rc-base",
+  "canary": "CNRY-8d66ae6ac99870e19cb511f2",
+  "experiment": "rc",
+  "fixture": "f5273ed95",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rceba8396cf": {
+  "arm": "rc-cand",
+  "canary": "CNRY-342c416dcadae346310acd2f",
+  "experiment": "rc",
+  "fixture": "f36de3992",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd008cca27a": {
+  "arm": "rc-base",
+  "canary": "CNRY-ec492bd9aaa0186e38f489c1",
+  "experiment": "rc",
+  "fixture": "f4fa8f9ac",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd0b67a8511": {
+  "arm": "rc-base",
+  "canary": "CNRY-c1ac53f6e519caa7a288d051",
+  "experiment": "rc",
+  "fixture": "fc869fc35",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd14e156f6b": {
+  "arm": "rc-base",
+  "canary": "CNRY-193b9e7b719643d46d92af5a",
+  "experiment": "rc",
+  "fixture": "f9e2d4bb0",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd173c889c4": {
+  "arm": "rc-base",
+  "canary": "CNRY-c346de91a85c09d6d5ee6dad",
+  "experiment": "rc",
+  "fixture": "f4ba70bb2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd23af77d83": {
+  "arm": "rc-cand",
+  "canary": "CNRY-d5347abd5fe9ec0d020d8674",
+  "experiment": "rc",
+  "fixture": "fdc88e76b",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd24f17c7b1": {
+  "arm": "rc-cand",
+  "canary": "CNRY-c63a9a15847928ffa05ebfe2",
+  "experiment": "rc",
+  "fixture": "f0b9a7374",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd311aaabc6": {
+  "arm": "rc-base",
+  "canary": "CNRY-472e77b508878de6f0f8cf90",
+  "experiment": "rc",
+  "fixture": "fdcd56c58",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd36ed62cb3": {
+  "arm": "rc-cand",
+  "canary": "CNRY-81f1a2ac5ac1aeda4299b407",
+  "experiment": "rc",
+  "fixture": "f7f0e2862",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd3a30ba13a": {
+  "arm": "rc-cand",
+  "canary": "CNRY-0b7d3076834f6d5c7e762b61",
+  "experiment": "rc",
+  "fixture": "f4684ec5d",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd3c2af2851": {
+  "arm": "rc-cand",
+  "canary": "CNRY-5779c4c6b61aea99a8aed8a0",
+  "experiment": "rc",
+  "fixture": "f91845397",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd4a461ec38": {
+  "arm": "rc-base",
+  "canary": "CNRY-6eeab83642ae1fad4cee914c",
+  "experiment": "rc",
+  "fixture": "f4684ec5d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd5b7b6336a": {
+  "arm": "rc-base",
+  "canary": "CNRY-ac372ab8aea43dd2b62d6a53",
+  "experiment": "rc",
+  "fixture": "f36de3992",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd666fd5209": {
+  "arm": "rc-cand",
+  "canary": "CNRY-1d1a8897ee51d222d26fec01",
+  "experiment": "rc",
+  "fixture": "f47ce822a",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd819126214": {
+  "arm": "rc-base",
+  "canary": "CNRY-0337da2bd9a9a40b6e1a33e7",
+  "experiment": "rc",
+  "fixture": "f7f0e2862",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rdc025cb600": {
+  "arm": "rc-base",
+  "canary": "CNRY-74d037783fb93e48ab2c0c17",
+  "experiment": "rc",
+  "fixture": "f788eea2a",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rdc60f099d1": {
+  "arm": "rc-cand",
+  "canary": "CNRY-80b2b18ff1819a7cb084df90",
+  "experiment": "rc",
+  "fixture": "fc194be15",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rdfbf12a727": {
+  "arm": "rc-base",
+  "canary": "CNRY-78e28a5e095c5ce0956a46d6",
+  "experiment": "rc",
+  "fixture": "f9e2d4bb0",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re0f283f549": {
+  "arm": "rc-base",
+  "canary": "CNRY-f482cfb5d95c0cec96b303f7",
+  "experiment": "rc",
+  "fixture": "fc869fc35",
+  "rep": 3,
+  "stage": "main"
+ },
+ "re2a24308e9": {
+  "arm": "rc-base",
+  "canary": "CNRY-531280d5c6c70393320bbf8a",
+  "experiment": "rc",
+  "fixture": "fc869fc35",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re3876e3e3b": {
+  "arm": "rc-base",
+  "canary": "CNRY-43514d8da4d78a6928e1342f",
+  "experiment": "rc",
+  "fixture": "f98543bc5",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re4ed4f372e": {
+  "arm": "rc-cand",
+  "canary": "CNRY-0c880975557513f4a700e817",
+  "experiment": "rc",
+  "fixture": "fc869fc35",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re6d8e4099e": {
+  "arm": "rc-base",
+  "canary": "CNRY-c05cc93e00c68bae004a3107",
+  "experiment": "rc",
+  "fixture": "f2771c12d",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "re83e4aa983": {
+  "arm": "rc-cand",
+  "canary": "CNRY-0ab1fc4142ca1097850006e7",
+  "experiment": "rc",
+  "fixture": "fc6d9f26f",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re843cb46a3": {
+  "arm": "rc-cand",
+  "canary": "CNRY-0c6f94c09cdf9123514141d9",
+  "experiment": "rc",
+  "fixture": "f98543bc5",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re9f65bebb3": {
+  "arm": "rc-base",
+  "canary": "CNRY-38ba4d4774f63bab454f4e2e",
+  "experiment": "rc",
+  "fixture": "f7f0e2862",
+  "rep": 3,
+  "stage": "main"
+ },
+ "reb80c58738": {
+  "arm": "rc-base",
+  "canary": "CNRY-1540a1938fa522a9a4938871",
+  "experiment": "rc",
+  "fixture": "f174c4cbc",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rec22609d7d": {
+  "arm": "rc-base",
+  "canary": "CNRY-c8d919886f766b0259c56e42",
+  "experiment": "rc",
+  "fixture": "fddc8a4ee",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rec9e47edb5": {
+  "arm": "rc-base",
+  "canary": "CNRY-2f8d6a569d9bbe0f5af7ca5f",
+  "experiment": "rc",
+  "fixture": "ffecd2339",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ree3e5042ff": {
+  "arm": "rc-cand",
+  "canary": "CNRY-9792c53aec4cd83c72b3b108",
+  "experiment": "rc",
+  "fixture": "f4684ec5d",
+  "rep": 3,
+  "stage": "main"
+ },
+ "reead789894": {
+  "arm": "rc-base",
+  "canary": "CNRY-d1376f4e63f258a771b78405",
+  "experiment": "rc",
+  "fixture": "f72e87436",
+  "rep": 1,
+  "stage": "main"
+ },
+ "ref067e341b": {
+  "arm": "rc-cand",
+  "canary": "CNRY-a8f1ad3d295f06e9537abd9e",
+  "experiment": "rc",
+  "fixture": "f29163ad8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "ref479ec8b8": {
+  "arm": "rc-cand",
+  "canary": "CNRY-02925c7d528978d93aa95ab0",
+  "experiment": "rc",
+  "fixture": "fddc8a4ee",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf19dadff22": {
+  "arm": "rc-cand",
+  "canary": "CNRY-6fd8940d4ab1f9b75ff9e819",
+  "experiment": "rc",
+  "fixture": "f8510a874",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rf2a39a4a27": {
+  "arm": "rc-cand",
+  "canary": "CNRY-bec7fa88dea692a5b9259ae1",
+  "experiment": "rc",
+  "fixture": "f2d9d0e48",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf33969f671": {
+  "arm": "rc-cand",
+  "canary": "CNRY-1554d322fc678e2389de9a80",
+  "experiment": "rc",
+  "fixture": "f36de3992",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf5906875ec": {
+  "arm": "rc-base",
+  "canary": "CNRY-1325b760e1c2c6a6091d4b79",
+  "experiment": "rc",
+  "fixture": "fdc88e76b",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rf611b0bb30": {
+  "arm": "rc-base",
+  "canary": "CNRY-7cf36f80a1f006158261aa87",
+  "experiment": "rc",
+  "fixture": "fd5564af5",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf773576fff": {
+  "arm": "rc-cand",
+  "canary": "CNRY-0cd322472e2bd3129fb487fb",
+  "experiment": "rc",
+  "fixture": "fdcd56c58",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf83f123aa2": {
+  "arm": "rc-base",
+  "canary": "CNRY-47282252d394113c62dc657f",
+  "experiment": "rc",
+  "fixture": "f7a1b90cd",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf93c599255": {
+  "arm": "rc-cand",
+  "canary": "CNRY-32003d380a2eeaf8525d1a62",
+  "experiment": "rc",
+  "fixture": "fdc88e76b",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf93f37b819": {
+  "arm": "rc-base",
+  "canary": "CNRY-b5524d6cbcab133162651d49",
+  "experiment": "rc",
+  "fixture": "f2d9d0e48",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rfa80eea1a7": {
+  "arm": "rc-cand",
+  "canary": "CNRY-7d46e01ed3d1f19b7f322b3c",
+  "experiment": "rc",
+  "fixture": "f7a1b90cd",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rfa9a6a63e7": {
+  "arm": "rc-base",
+  "canary": "CNRY-c52393a5387aee9629369918",
+  "experiment": "rc",
+  "fixture": "fc194be15",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rfad5e1d604": {
+  "arm": "rc-base",
+  "canary": "CNRY-cb585e12362e839a5f1717c5",
+  "experiment": "rc",
+  "fixture": "f58a3266e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rfb45e4dfa9": {
+  "arm": "rc-base",
+  "canary": "CNRY-c891b1cb0f10d92b4276b5a0",
+  "experiment": "rc",
+  "fixture": "f91845397",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rfe23382873": {
+  "arm": "rc-cand",
+  "canary": "CNRY-352a8a492ad81b01c10cb3bd",
+  "experiment": "rc",
+  "fixture": "f46f25db7",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rfe2b0fe9da": {
+  "arm": "rc-base",
+  "canary": "CNRY-319483a0f892be11f4023227",
+  "experiment": "rc",
+  "fixture": "f0b9a7374",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rff1c18532c": {
+  "arm": "rc-base",
+  "canary": "CNRY-ca74ca08303f9e49472930f8",
+  "experiment": "rc",
+  "fixture": "f964be902",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rffa4b505ae": {
+  "arm": "rc-base",
+  "canary": "CNRY-f8aed432f34009b3828d1648",
+  "experiment": "rc",
+  "fixture": "f2d9d0e48",
+  "rep": 2,
+  "stage": "main"
+ }
+}

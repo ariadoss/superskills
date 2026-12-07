@@ -1,0 +1,7 @@
+0b. **Threat model (before any hunter starts).** Write five short headings from what the repo says about itself (README, config, entry points, deployment files) and keep them in your output file. Every hunter below works from them.
+   1. **What this is and who runs it.** One or two sentences: the kind of software, where it runs, who starts it.
+   2. **Who the attacker is and what they control.** The principals an attacker can be, and the inputs they set (requests, files, environment, arguments).
+   3. **What is in scope.** The assets and boundaries worth protecting, and the entry points that cross them.
+   4. **What is out of scope.** Inputs and actions the deployment already trusts (an operator's own arguments, a root-owned config file, a developer-only launcher, test fixtures). Name each one and why it is trusted.
+   5. **How you rate severity.** HIGH or CRITICAL only for a flaw that an attacker named in heading 2 reaches through an entry point named in heading 3, with the impact you can show from the code. A weakness that depends only on an input listed in heading 4 is LOW at most. Rate what you traced, never the worst case you can imagine.
+   A finding is a vulnerability only when a one-line patch to this repo's code removes it. A property of the deployment, of who is trusted, or of what an attacker could theoretically attempt is a threat, not a vulnerability: record it under heading 4 or leave it out.

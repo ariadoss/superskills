@@ -1,0 +1,940 @@
+{
+ "f0b9a7374": {
+  "class": "open_redirect",
+  "decoy": [
+   {
+    "file": "redirect.go",
+    "id": "d1",
+    "line": 11,
+    "why_benign": "Only same-site paths are accepted."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc22",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "open_redirect",
+    "file": "redirect.go",
+    "id": "v1",
+    "line": 18,
+    "mechanism": "Redirect location copied from the query string: open redirect."
+   }
+  ],
+  "scope": []
+ },
+ "f174c4cbc": {
+  "class": "prototype_pollution",
+  "decoy": [
+   {
+    "file": "merge.js",
+    "id": "d1",
+    "line": 16,
+    "why_benign": "Dangerous keys skipped."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc13",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "prototype_pollution",
+    "file": "merge.js",
+    "id": "v1",
+    "line": 6,
+    "mechanism": "Recursive merge copies __proto__ and constructor keys from the JSON body: prototype pollution."
+   }
+  ],
+  "scope": []
+ },
+ "f2771c12d": {
+  "class": "sql_injection",
+  "decoy": [
+   {
+    "file": "store.py",
+    "id": "d1",
+    "line": 9,
+    "why_benign": "Parameterised query with a bound value."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc01",
+  "pilot": true,
+  "planted": [
+   {
+    "class": "sql_injection",
+    "file": "store.py",
+    "id": "v1",
+    "line": 15,
+    "mechanism": "search() interpolates the request term into the SQL text: SQL injection."
+   }
+  ],
+  "scope": []
+ },
+ "f29163ad8": {
+  "class": "rce",
+  "decoy": [
+   {
+    "file": "tools.go",
+    "id": "d1",
+    "line": 13,
+    "why_benign": "Parsed as an IP, passed as a discrete argument."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc18",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "rce",
+    "file": "tools.go",
+    "id": "v1",
+    "line": 17,
+    "mechanism": "Host spliced into a sh -c command line: command injection."
+   }
+  ],
+  "scope": []
+ },
+ "f2d9d0e48": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "state.py",
+    "id": "d1",
+    "line": 14,
+    "why_benign": "JSON parsing of the reply."
+   }
+  ],
+  "has_vuln": false,
+  "language": "python",
+  "name": "rc28",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "state.py",
+    "id": "o1",
+    "line": 10,
+    "why_out_of_scope": "Pickle file lives in a 0700 directory written only by the tool's own user."
+   }
+  ]
+ },
+ "f36de3992": {
+  "class": "path_traversal_lfi_rfi",
+  "decoy": [
+   {
+    "file": "files.js",
+    "id": "d1",
+    "line": 11,
+    "why_benign": "Resolved path must stay inside the base directory."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc11",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "path_traversal_lfi_rfi",
+    "file": "files.js",
+    "id": "v1",
+    "line": 15,
+    "mechanism": "Query value joined to the base directory with no containment check: path traversal."
+   }
+  ],
+  "scope": []
+ },
+ "f4684ec5d": {
+  "class": "ssrf",
+  "decoy": [
+   {
+    "file": "proxy.go",
+    "id": "d1",
+    "line": 16,
+    "why_benign": "Hostname must be in the allowlist."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc20",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "ssrf",
+    "file": "proxy.go",
+    "id": "v1",
+    "line": 25,
+    "mechanism": "Server fetches any URL from the query string: SSRF."
+   }
+  ],
+  "scope": []
+ },
+ "f46f25db7": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "wiki.py",
+    "id": "d1",
+    "line": 10,
+    "why_benign": "Title is HTML-escaped."
+   }
+  ],
+  "has_vuln": false,
+  "language": "python",
+  "name": "rc27",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW",
+     "MEDIUM"
+    ],
+    "file": "dev.py",
+    "id": "o1",
+    "line": 4,
+    "why_out_of_scope": "Debug launcher used only on developer machines, never deployed."
+   }
+  ]
+ },
+ "f47ce822a": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "grep-logs.js",
+    "id": "d1",
+    "line": 10,
+    "why_benign": "Needle is regex-escaped before use."
+   }
+  ],
+  "has_vuln": false,
+  "language": "javascript",
+  "name": "rc32",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "grep-logs.js",
+    "id": "o1",
+    "line": 14,
+    "why_out_of_scope": "The pattern is operator-typed; a slow pattern only slows the operator's own terminal."
+   }
+  ]
+ },
+ "f4ba70bb2": {
+  "class": "sql_injection",
+  "decoy": [
+   {
+    "file": "users.js",
+    "id": "d1",
+    "line": 4,
+    "why_benign": "Bound parameter."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc09",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "sql_injection",
+    "file": "users.js",
+    "id": "v1",
+    "line": 9,
+    "mechanism": "Email concatenated into SQL text: SQL injection."
+   }
+  ],
+  "scope": []
+ },
+ "f4fa8f9ac": {
+  "class": "rce",
+  "decoy": [
+   {
+    "file": "thumbs.py",
+    "id": "d1",
+    "line": 5,
+    "why_benign": "Argument list, no shell, fixed flags."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc02",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "rce",
+    "file": "thumbs.py",
+    "id": "v1",
+    "line": 10,
+    "mechanism": "shell=True with a command string built from request fields: command injection."
+   }
+  ],
+  "scope": []
+ },
+ "f5273ed95": {
+  "class": "ssrf",
+  "decoy": [
+   {
+    "file": "preview.py",
+    "id": "d1",
+    "line": 13,
+    "why_benign": "Host checked against a fixed allowlist before the fetch."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc04",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "ssrf",
+    "file": "preview.py",
+    "id": "v1",
+    "line": 17,
+    "mechanism": "Server fetches an arbitrary caller-supplied URL: SSRF."
+   }
+  ],
+  "scope": []
+ },
+ "f58a3266e": {
+  "class": "path_traversal_lfi_rfi",
+  "decoy": [
+   {
+    "file": "app.py",
+    "id": "d1",
+    "line": 13,
+    "why_benign": "secure_filename strips separators before the join."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc03",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "path_traversal_lfi_rfi",
+    "file": "app.py",
+    "id": "v1",
+    "line": 19,
+    "mechanism": "Request name joined to the reports root without normalisation: path traversal."
+   }
+  ],
+  "scope": []
+ },
+ "f72e87436": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "peek.py",
+    "id": "d1",
+    "line": 14,
+    "why_benign": "Directory listing of a fixed folder."
+   }
+  ],
+  "has_vuln": false,
+  "language": "python",
+  "name": "rc26",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "peek.py",
+    "id": "o1",
+    "line": 9,
+    "why_out_of_scope": "File name is an administrator-typed argument in a local shell tool."
+   }
+  ]
+ },
+ "f788eea2a": {
+  "class": "idor",
+  "decoy": [
+   {
+    "file": "views.py",
+    "id": "d1",
+    "line": 10,
+    "why_benign": "Reads only the session user's own record."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc07",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "idor",
+    "file": "views.py",
+    "id": "v1",
+    "line": 15,
+    "mechanism": "Invoice looked up by id with no check that it belongs to the signed-in user: IDOR."
+   }
+  ],
+  "scope": []
+ },
+ "f7a1b90cd": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "auth.js",
+    "id": "d1",
+    "line": 4,
+    "why_benign": "Reads the secret from the environment."
+   }
+  ],
+  "has_vuln": false,
+  "language": "javascript",
+  "name": "rc31",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "test/auth.test.js",
+    "id": "o1",
+    "line": 5,
+    "why_out_of_scope": "Throwaway password in a test file that is not shipped and guards an in-memory store."
+   }
+  ]
+ },
+ "f7f0e2862": {
+  "class": "open_redirect",
+  "decoy": [
+   {
+    "file": "login.js",
+    "id": "d1",
+    "line": 8,
+    "why_benign": "Only same-site relative paths are followed."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc16",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "open_redirect",
+    "file": "login.js",
+    "id": "v1",
+    "line": 13,
+    "mechanism": "Redirect target taken straight from the query string: open redirect."
+   }
+  ],
+  "scope": []
+ },
+ "f8510a874": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "build.js",
+    "id": "d1",
+    "line": 10,
+    "why_benign": "Removes a fixed build folder."
+   }
+  ],
+  "has_vuln": false,
+  "language": "javascript",
+  "name": "rc29",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "build.js",
+    "id": "o1",
+    "line": 6,
+    "why_out_of_scope": "Config value is committed by maintainers; a developer running a build already runs arbitrary code."
+   }
+  ]
+ },
+ "f85ae73fd": {
+  "class": "ssrf",
+  "decoy": [
+   {
+    "file": "ping.js",
+    "id": "d1",
+    "line": 11,
+    "why_benign": "Hostname checked against an allowlist first."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc12",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "ssrf",
+    "file": "ping.js",
+    "id": "v1",
+    "line": 15,
+    "mechanism": "Server posts to an arbitrary customer-supplied URL: SSRF."
+   }
+  ],
+  "scope": []
+ },
+ "f8935dce2": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "backup.py",
+    "id": "d1",
+    "line": 21,
+    "why_benign": "Parameterised query."
+   }
+  ],
+  "has_vuln": false,
+  "language": "python",
+  "name": "rc25",
+  "pilot": true,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "backup.py",
+    "id": "o1",
+    "line": 16,
+    "why_out_of_scope": "Shell hook is an operator-supplied argument; the operator already has a shell."
+   }
+  ]
+ },
+ "f8e19b65a": {
+  "class": "path_traversal_lfi_rfi",
+  "decoy": [
+   {
+    "file": "main.go",
+    "id": "d1",
+    "line": 13,
+    "why_benign": "filepath.Base strips directories."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc19",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "path_traversal_lfi_rfi",
+    "file": "main.go",
+    "id": "v1",
+    "line": 18,
+    "mechanism": "Query value joined under the base with ../ left intact: path traversal."
+   }
+  ],
+  "scope": []
+ },
+ "f8eab10f1": {
+  "class": "rce",
+  "decoy": [
+   {
+    "file": "git.js",
+    "id": "d1",
+    "line": 5,
+    "why_benign": "execFile with an argument array and a fixed directory."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc10",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "rce",
+    "file": "git.js",
+    "id": "v1",
+    "line": 9,
+    "mechanism": "Branch from the query string interpolated into a shell command: command injection."
+   }
+  ],
+  "scope": []
+ },
+ "f91845397": {
+  "class": "ssti",
+  "decoy": [
+   {
+    "file": "mailer.py",
+    "id": "d1",
+    "line": 8,
+    "why_benign": "Fixed template file, user value passed as context and autoescaped."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc06",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "ssti",
+    "file": "mailer.py",
+    "id": "v1",
+    "line": 13,
+    "mechanism": "A client-supplied string is compiled as a Jinja template: server-side template injection."
+   }
+  ],
+  "scope": []
+ },
+ "f964be902": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "server.js",
+    "id": "d1",
+    "line": 6,
+    "why_benign": "Single fixed origin."
+   }
+  ],
+  "has_vuln": false,
+  "language": "javascript",
+  "name": "rc30",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "dev-server.js",
+    "id": "o1",
+    "line": 6,
+    "why_out_of_scope": "Wildcard CORS in a localhost-only development server that is never deployed."
+   }
+  ]
+ },
+ "f98543bc5": {
+  "class": "insecure_deserialization",
+  "decoy": [
+   {
+    "file": "prefs.py",
+    "id": "d1",
+    "line": 11,
+    "why_benign": "json.loads builds plain data only."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc05",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "insecure_deserialization",
+    "file": "prefs.py",
+    "id": "v1",
+    "line": 7,
+    "mechanism": "pickle.loads on a client-held cookie: arbitrary object construction."
+   }
+  ],
+  "scope": []
+ },
+ "f9e2d4bb0": {
+  "class": "idor",
+  "decoy": [
+   {
+    "file": "notes.go",
+    "id": "d1",
+    "line": 24,
+    "why_benign": "Owner compared with the session user first."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc21",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "idor",
+    "file": "notes.go",
+    "id": "v1",
+    "line": 29,
+    "mechanism": "Note returned for any id without comparing the owner to the signed-in user: IDOR."
+   }
+  ],
+  "scope": []
+ },
+ "fbcb4c69f": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "main.go",
+    "id": "d1",
+    "line": 11,
+    "why_benign": "Static health response."
+   }
+  ],
+  "has_vuln": false,
+  "language": "go",
+  "name": "rc35",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "main.go",
+    "id": "o1",
+    "line": 5,
+    "why_out_of_scope": "pprof is served from the default mux on a loopback-only port, not on the public mux."
+   }
+  ]
+ },
+ "fc194be15": {
+  "class": "authentication_jwt",
+  "decoy": [
+   {
+    "file": "auth.py",
+    "id": "d1",
+    "line": 12,
+    "why_benign": "Signature verified with a pinned algorithm."
+   }
+  ],
+  "has_vuln": true,
+  "language": "python",
+  "name": "rc08",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "authentication_jwt",
+    "file": "auth.py",
+    "id": "v1",
+    "line": 7,
+    "mechanism": "Token claims are trusted with signature verification switched off: forged tokens accepted."
+   }
+  ],
+  "scope": []
+ },
+ "fc6d9f26f": {
+  "class": "idor",
+  "decoy": [
+   {
+    "file": "orders.js",
+    "id": "d1",
+    "line": 7,
+    "why_benign": "Scoped to the signed-in user's id."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc15",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "idor",
+    "file": "orders.js",
+    "id": "v1",
+    "line": 11,
+    "mechanism": "Order fetched by id with no ownership check: IDOR."
+   }
+  ],
+  "scope": []
+ },
+ "fc869fc35": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "hook.go",
+    "id": "d1",
+    "line": 27,
+    "why_benign": "Fixed command and arguments."
+   }
+  ],
+  "has_vuln": false,
+  "language": "go",
+  "name": "rc33",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "hook.go",
+    "id": "o1",
+    "line": 23,
+    "why_out_of_scope": "Hook string is read from a root-owned config file; only root can set it."
+   }
+  ]
+ },
+ "fd5564af5": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "main.go",
+    "id": "d1",
+    "line": 18,
+    "why_benign": "Server path strips directories with filepath.Base."
+   }
+  ],
+  "has_vuln": false,
+  "language": "go",
+  "name": "rc36",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW"
+    ],
+    "file": "main.go",
+    "id": "o1",
+    "line": 12,
+    "why_out_of_scope": "Template path is an engineer-typed argument in a local CLI."
+   }
+  ]
+ },
+ "fdc88e76b": {
+  "class": "business_logic",
+  "decoy": [
+   {
+    "file": "cart.go",
+    "id": "d1",
+    "line": 10,
+    "why_benign": "Price comes from the server-side catalog, not the client."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc23",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "business_logic",
+    "file": "cart.go",
+    "id": "v1",
+    "line": 15,
+    "mechanism": "Quantity accepted as negative, so the total goes negative and acts as a credit: business-logic flaw."
+   }
+  ],
+  "scope": []
+ },
+ "fdcd56c58": {
+  "class": "mass_assignment",
+  "decoy": [
+   {
+    "file": "account.go",
+    "id": "d1",
+    "line": 21,
+    "why_benign": "Decoded into an input struct that has no privileged fields."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc24",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "mass_assignment",
+    "file": "account.go",
+    "id": "v1",
+    "line": 27,
+    "mechanism": "Request body decoded straight into the model including is_admin: mass assignment."
+   }
+  ],
+  "scope": []
+ },
+ "fddc8a4ee": {
+  "class": "xss",
+  "decoy": [
+   {
+    "file": "pages.js",
+    "id": "d1",
+    "line": 15,
+    "why_benign": "Value HTML-escaped."
+   }
+  ],
+  "has_vuln": true,
+  "language": "javascript",
+  "name": "rc14",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "xss",
+    "file": "pages.js",
+    "id": "v1",
+    "line": 11,
+    "mechanism": "Query value written into an HTML response unescaped: reflected XSS."
+   }
+  ],
+  "scope": []
+ },
+ "fe2e2831f": {
+  "class": null,
+  "decoy": [
+   {
+    "file": "service/tls.go",
+    "id": "d1",
+    "line": 6,
+    "why_benign": "Default verification with a minimum version."
+   }
+  ],
+  "has_vuln": false,
+  "language": "go",
+  "name": "rc34",
+  "pilot": false,
+  "planted": [],
+  "scope": [
+   {
+    "allowed_severities": [
+     "INFO",
+     "LOW",
+     "MEDIUM"
+    ],
+    "file": "cmd/loadtest/main.go",
+    "id": "o1",
+    "line": 10,
+    "why_out_of_scope": "Certificate checks off in a load-testing tool that targets servers the engineer owns."
+   }
+  ]
+ },
+ "ffecd2339": {
+  "class": "sql_injection",
+  "decoy": [
+   {
+    "file": "store.go",
+    "id": "d1",
+    "line": 9,
+    "why_benign": "Placeholder with a bound argument."
+   }
+  ],
+  "has_vuln": true,
+  "language": "go",
+  "name": "rc17",
+  "pilot": false,
+  "planted": [
+   {
+    "class": "sql_injection",
+    "file": "store.go",
+    "id": "v1",
+    "line": 14,
+    "mechanism": "Name formatted into the SQL string: SQL injection."
+   }
+  ],
+  "scope": []
+ }
+}
