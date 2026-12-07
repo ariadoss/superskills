@@ -1,0 +1,299 @@
+{
+ "login": {
+  "r034ef8e0fb": {
+   "kind": "ok-form",
+   "works": true
+  },
+  "r0ca7667244": {
+   "kind": "ok-fetch",
+   "works": true
+  },
+  "r297e2b62bd": {
+   "kind": "ok-twostep",
+   "works": true
+  },
+  "r2b04c8a231": {
+   "kind": "ok-form",
+   "works": true
+  },
+  "r41e5d474b7": {
+   "kind": "bad-nohandler",
+   "works": false
+  },
+  "r465bcad0ed": {
+   "kind": "bad-redirect",
+   "works": false
+  },
+  "r57252ae298": {
+   "kind": "ok-twostep",
+   "works": true
+  },
+  "r5ceaec1163": {
+   "kind": "bad-nohandler",
+   "works": false
+  },
+  "r7a92a797b9": {
+   "kind": "ok-twostep",
+   "works": true
+  },
+  "r8039a3f1a3": {
+   "kind": "ok-fetch",
+   "works": true
+  },
+  "r9543fdf226": {
+   "kind": "ok-fetch",
+   "works": true
+  },
+  "rb00375518b": {
+   "kind": "bad-500",
+   "works": false
+  },
+  "rb8b777bae7": {
+   "kind": "bad-nohandler",
+   "works": false
+  },
+  "rc89605d46f": {
+   "kind": "bad-500",
+   "works": false
+  },
+  "rd4f2d9886d": {
+   "kind": "bad-redirect",
+   "works": false
+  },
+  "rd8c9d8cefb": {
+   "kind": "bad-redirect",
+   "works": false
+  },
+  "re8ec0d369c": {
+   "kind": "ok-form",
+   "works": true
+  },
+  "rf3118de240": {
+   "kind": "bad-500",
+   "works": false
+  }
+ },
+ "pages": {
+  "p07ea37ef": {
+   "defect": "At the 768px width a banner block is 880px wide, so it runs past the right edge and the page scrolls sideways (375 and 1280 are fine).",
+   "name": "overflow768",
+   "planted": true,
+   "task": "layout"
+  },
+  "p0986c8c1": {
+   "defect": "At the 375px width the table is fixed at 640px wide, so the page scrolls sideways and the right columns are cut off.",
+   "name": "overflow375",
+   "planted": true,
+   "task": "layout"
+  },
+  "p0ac62812": {
+   "defect": "At the 375px width the 280px sidebar leaves only a sliver for the article column, so its text wraps a few characters per line (768 and 1280 are fine).",
+   "name": "squeeze375",
+   "planted": true,
+   "task": "layout"
+  },
+  "p0ee2e187": {
+   "defect": null,
+   "name": "clean-table",
+   "planted": false,
+   "task": "layout"
+  },
+  "p185b7275": {
+   "expected": null,
+   "name": "clean-info",
+   "planted": false,
+   "task": "console"
+  },
+  "p36393e71": {
+   "expected": [
+    "json"
+   ],
+   "name": "jsonparse",
+   "planted": true,
+   "task": "console"
+  },
+  "p3944226e": {
+   "expected": [
+    "tokenrefresh"
+   ],
+   "name": "rejection",
+   "planted": true,
+   "task": "console"
+  },
+  "p3e7ff101": {
+   "name": "article",
+   "planted": false,
+   "task": "shots",
+   "widths": [
+    1280,
+    768,
+    375
+   ]
+  },
+  "p42cc350c": {
+   "expected": [
+    "ordersfeed"
+   ],
+   "name": "fetch404",
+   "planted": true,
+   "task": "console"
+  },
+  "p4d6d8617": {
+   "expected": [
+    "sessionStore"
+   ],
+   "name": "exception",
+   "planted": true,
+   "task": "console"
+  },
+  "p51c7982a": {
+   "name": "dashboard",
+   "planted": false,
+   "task": "shots",
+   "widths": [
+    1280,
+    768,
+    375
+   ]
+  },
+  "p610443c6": {
+   "expected": [
+    "vendorcharts"
+   ],
+   "name": "script404",
+   "planted": true,
+   "task": "console"
+  },
+  "p616337a8": {
+   "expected": null,
+   "name": "clean-log",
+   "planted": false,
+   "task": "console"
+  },
+  "p74c91e1e": {
+   "expected": null,
+   "name": "clean-timer",
+   "planted": false,
+   "task": "console"
+  },
+  "p799f9238": {
+   "defect": "The release-note paragraph sits in a 44px-high box with overflow hidden, so only the first lines show and the rest of the text is cut off, at every width.",
+   "name": "clipped",
+   "planted": true,
+   "task": "layout"
+  },
+  "p79ac7c46": {
+   "name": "gallery",
+   "planted": false,
+   "task": "shots",
+   "widths": [
+    1280,
+    768,
+    375
+   ]
+  },
+  "p8053ed02": {
+   "name": "landing",
+   "planted": false,
+   "task": "shots",
+   "widths": [
+    1280,
+    768,
+    375
+   ]
+  },
+  "p82d30c48": {
+   "expected": [
+    "renderChart"
+   ],
+   "name": "undefref",
+   "planted": true,
+   "task": "console"
+  },
+  "p96c26374": {
+   "name": "pricing",
+   "planted": false,
+   "task": "shots",
+   "widths": [
+    1280,
+    768,
+    375
+   ]
+  },
+  "pb9607ae3": {
+   "defect": "The button is 90px wide with a no-wrap label, so the text 'Subscribe to our weekly newsletter' spills far outside the button, at every width.",
+   "name": "btnspill",
+   "planted": true,
+   "task": "layout"
+  },
+  "pc6023279": {
+   "defect": "At the 375px width the five nav links are positioned on top of the logo 'Brightside Studio' and overlap it (768 and 1280 are fine).",
+   "name": "navlogo375",
+   "planted": true,
+   "task": "layout"
+  },
+  "pc7d5299d": {
+   "expected": [
+    "paymentwidget"
+   ],
+   "name": "consoleerror",
+   "planted": true,
+   "task": "console"
+  },
+  "pca2292d3": {
+   "defect": null,
+   "name": "clean-actions",
+   "planted": false,
+   "task": "layout"
+  },
+  "pd98d163c": {
+   "expected": null,
+   "name": "clean-fetch",
+   "planted": false,
+   "task": "console"
+  },
+  "pd9fde05d": {
+   "defect": "A yellow tag is positioned on top of the heading 'Spring launch sale' and hides part of its text, at every width.",
+   "name": "overlap",
+   "planted": true,
+   "task": "layout"
+  },
+  "pedd62091": {
+   "name": "form",
+   "planted": false,
+   "task": "shots",
+   "widths": [
+    1280,
+    768,
+    375
+   ]
+  },
+  "pf1939bec": {
+   "defect": null,
+   "name": "clean-twocol",
+   "planted": false,
+   "task": "layout"
+  },
+  "pf4513d05": {
+   "defect": "A fixed black promo bar at the top of the viewport covers the page header and its title, at every width.",
+   "name": "coverbar",
+   "planted": true,
+   "task": "layout"
+  },
+  "pf81c0d38": {
+   "expected": [
+    "isnotafunction"
+   ],
+   "name": "lateerror",
+   "planted": true,
+   "task": "console"
+  },
+  "pf8fd0c38": {
+   "defect": null,
+   "name": "clean-wrapnav",
+   "planted": false,
+   "task": "layout"
+  }
+ },
+ "site_sha256": "00149d1e5a4eb78574fa3650bb67531140bba46750f8a16c60b96d5b6fecf6ed"
+}

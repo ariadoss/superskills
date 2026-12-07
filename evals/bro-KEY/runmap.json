@@ -1,0 +1,866 @@
+{
+ "r024e343668": {
+  "arm": "gstack",
+  "name": "clean-table",
+  "page": "p0ee2e187",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0ee2e187/"
+ },
+ "r034ef8e0fb": {
+  "arm": "chrome",
+  "name": "ok-form",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r034ef8e0fb/"
+ },
+ "r03fc93c9a8": {
+  "arm": "gstack",
+  "name": "clean-timer",
+  "page": "p74c91e1e",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p74c91e1e/"
+ },
+ "r04c0e8afae": {
+  "arm": "gstack",
+  "name": "clean-log",
+  "page": "p616337a8",
+  "stage": "pilot",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p616337a8/"
+ },
+ "r04fdc75d7e": {
+  "arm": "bh",
+  "name": "navlogo375",
+  "page": "pc6023279",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pc6023279/"
+ },
+ "r074d40b7ff": {
+  "arm": "bh",
+  "name": "jsonparse",
+  "page": "p36393e71",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p36393e71/"
+ },
+ "r0774f1b4e5": {
+  "arm": "chrome",
+  "name": "overflow375",
+  "page": "p0986c8c1",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0986c8c1/"
+ },
+ "r0982578a0b": {
+  "arm": "chrome",
+  "name": "consoleerror",
+  "page": "pc7d5299d",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pc7d5299d/"
+ },
+ "r0c43351f0b": {
+  "arm": "gstack",
+  "name": "clipped",
+  "page": "p799f9238",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p799f9238/"
+ },
+ "r0ca7667244": {
+  "arm": "bh",
+  "name": "ok-fetch",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r0ca7667244/"
+ },
+ "r0fd1671d3e": {
+  "arm": "chrome",
+  "name": "exception",
+  "page": "p4d6d8617",
+  "stage": "pilot",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p4d6d8617/"
+ },
+ "r12cf2c43cb": {
+  "arm": "gstack",
+  "name": "clean-fetch",
+  "page": "pd98d163c",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pd98d163c/"
+ },
+ "r15ecd71828": {
+  "arm": "bh",
+  "name": "overlap",
+  "page": "pd9fde05d",
+  "stage": "pilot",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pd9fde05d/"
+ },
+ "r1651fe24f9": {
+  "arm": "bh",
+  "name": "script404",
+  "page": "p610443c6",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p610443c6/"
+ },
+ "r1f64b4187c": {
+  "arm": "chrome",
+  "name": "overflow768",
+  "page": "p07ea37ef",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p07ea37ef/"
+ },
+ "r2070006105": {
+  "arm": "bh",
+  "name": "clean-info",
+  "page": "p185b7275",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p185b7275/"
+ },
+ "r228c03a161": {
+  "arm": "gstack",
+  "name": "consoleerror",
+  "page": "pc7d5299d",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pc7d5299d/"
+ },
+ "r27eb640640": {
+  "arm": "chrome",
+  "name": "clean-twocol",
+  "page": "pf1939bec",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf1939bec/"
+ },
+ "r280f807be6": {
+  "arm": "bh",
+  "name": "pricing",
+  "page": "p96c26374",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p96c26374/"
+ },
+ "r28a82e35f9": {
+  "arm": "bh",
+  "name": "article",
+  "page": "p3e7ff101",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p3e7ff101/"
+ },
+ "r297e2b62bd": {
+  "arm": "bh",
+  "name": "ok-twostep",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r297e2b62bd/"
+ },
+ "r2b04c8a231": {
+  "arm": "gstack",
+  "name": "ok-form",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r2b04c8a231/"
+ },
+ "r2bed030c8a": {
+  "arm": "bh",
+  "name": "coverbar",
+  "page": "pf4513d05",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf4513d05/"
+ },
+ "r324db9805a": {
+  "arm": "chrome",
+  "name": "clipped",
+  "page": "p799f9238",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p799f9238/"
+ },
+ "r3e7a0a77d5": {
+  "arm": "gstack",
+  "name": "script404",
+  "page": "p610443c6",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p610443c6/"
+ },
+ "r41445b91fc": {
+  "arm": "gstack",
+  "name": "clean-twocol",
+  "page": "pf1939bec",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf1939bec/"
+ },
+ "r41e5d474b7": {
+  "arm": "bh",
+  "name": "bad-nohandler",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r41e5d474b7/"
+ },
+ "r457a25124f": {
+  "arm": "bh",
+  "name": "undefref",
+  "page": "p82d30c48",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p82d30c48/"
+ },
+ "r4618390bb2": {
+  "arm": "gstack",
+  "name": "clean-actions",
+  "page": "pca2292d3",
+  "stage": "pilot",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pca2292d3/"
+ },
+ "r465bcad0ed": {
+  "arm": "bh",
+  "name": "bad-redirect",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r465bcad0ed/"
+ },
+ "r47141be860": {
+  "arm": "chrome",
+  "name": "rejection",
+  "page": "p3944226e",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p3944226e/"
+ },
+ "r4e15ce13f0": {
+  "arm": "chrome",
+  "name": "fetch404",
+  "page": "p42cc350c",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p42cc350c/"
+ },
+ "r507425de2d": {
+  "arm": "bh",
+  "name": "exception",
+  "page": "p4d6d8617",
+  "stage": "pilot",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p4d6d8617/"
+ },
+ "r51dcd63cae": {
+  "arm": "bh",
+  "name": "gallery",
+  "page": "p79ac7c46",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p79ac7c46/"
+ },
+ "r52b8f54221": {
+  "arm": "bh",
+  "name": "landing",
+  "page": "p8053ed02",
+  "stage": "pilot",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p8053ed02/"
+ },
+ "r52d58f7bd2": {
+  "arm": "gstack",
+  "name": "clean-info",
+  "page": "p185b7275",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p185b7275/"
+ },
+ "r565386ab75": {
+  "arm": "bh",
+  "name": "consoleerror",
+  "page": "pc7d5299d",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pc7d5299d/"
+ },
+ "r57252ae298": {
+  "arm": "gstack",
+  "name": "ok-twostep",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r57252ae298/"
+ },
+ "r5b4768402e": {
+  "arm": "chrome",
+  "name": "dashboard",
+  "page": "p51c7982a",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p51c7982a/"
+ },
+ "r5ceaec1163": {
+  "arm": "gstack",
+  "name": "bad-nohandler",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r5ceaec1163/"
+ },
+ "r61e805bff6": {
+  "arm": "gstack",
+  "name": "gallery",
+  "page": "p79ac7c46",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p79ac7c46/"
+ },
+ "r6787f1f81f": {
+  "arm": "chrome",
+  "name": "article",
+  "page": "p3e7ff101",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p3e7ff101/"
+ },
+ "r6a64a15b05": {
+  "arm": "bh",
+  "name": "clean-wrapnav",
+  "page": "pf8fd0c38",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf8fd0c38/"
+ },
+ "r6bdaa8128c": {
+  "arm": "gstack",
+  "name": "coverbar",
+  "page": "pf4513d05",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf4513d05/"
+ },
+ "r6ec3a0c305": {
+  "arm": "chrome",
+  "name": "clean-log",
+  "page": "p616337a8",
+  "stage": "pilot",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p616337a8/"
+ },
+ "r74b61440a8": {
+  "arm": "chrome",
+  "name": "btnspill",
+  "page": "pb9607ae3",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pb9607ae3/"
+ },
+ "r768ab598dc": {
+  "arm": "gstack",
+  "name": "btnspill",
+  "page": "pb9607ae3",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pb9607ae3/"
+ },
+ "r770e60cd68": {
+  "arm": "chrome",
+  "name": "coverbar",
+  "page": "pf4513d05",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf4513d05/"
+ },
+ "r7741c50d40": {
+  "arm": "chrome",
+  "name": "overlap",
+  "page": "pd9fde05d",
+  "stage": "pilot",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pd9fde05d/"
+ },
+ "r7753033b7d": {
+  "arm": "chrome",
+  "name": "pricing",
+  "page": "p96c26374",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p96c26374/"
+ },
+ "r78c8352aa2": {
+  "arm": "gstack",
+  "name": "overflow375",
+  "page": "p0986c8c1",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0986c8c1/"
+ },
+ "r78e42b43f1": {
+  "arm": "gstack",
+  "name": "fetch404",
+  "page": "p42cc350c",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p42cc350c/"
+ },
+ "r798bdeac51": {
+  "arm": "chrome",
+  "name": "script404",
+  "page": "p610443c6",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p610443c6/"
+ },
+ "r7a92a797b9": {
+  "arm": "chrome",
+  "name": "ok-twostep",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r7a92a797b9/"
+ },
+ "r80116a6944": {
+  "arm": "chrome",
+  "name": "navlogo375",
+  "page": "pc6023279",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pc6023279/"
+ },
+ "r8039a3f1a3": {
+  "arm": "gstack",
+  "name": "ok-fetch",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r8039a3f1a3/"
+ },
+ "r8e04375dca": {
+  "arm": "bh",
+  "name": "overflow375",
+  "page": "p0986c8c1",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0986c8c1/"
+ },
+ "r8f39e445aa": {
+  "arm": "bh",
+  "name": "clean-timer",
+  "page": "p74c91e1e",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p74c91e1e/"
+ },
+ "r900302977d": {
+  "arm": "gstack",
+  "name": "lateerror",
+  "page": "pf81c0d38",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pf81c0d38/"
+ },
+ "r930c40223c": {
+  "arm": "gstack",
+  "name": "clean-wrapnav",
+  "page": "pf8fd0c38",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf8fd0c38/"
+ },
+ "r9521e78bbe": {
+  "arm": "bh",
+  "name": "clean-actions",
+  "page": "pca2292d3",
+  "stage": "pilot",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pca2292d3/"
+ },
+ "r9543fdf226": {
+  "arm": "chrome",
+  "name": "ok-fetch",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/r9543fdf226/"
+ },
+ "r9a56dfb8b8": {
+  "arm": "bh",
+  "name": "clean-fetch",
+  "page": "pd98d163c",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pd98d163c/"
+ },
+ "ra0e17e856b": {
+  "arm": "chrome",
+  "name": "clean-fetch",
+  "page": "pd98d163c",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pd98d163c/"
+ },
+ "ra103bf4f8b": {
+  "arm": "chrome",
+  "name": "landing",
+  "page": "p8053ed02",
+  "stage": "pilot",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p8053ed02/"
+ },
+ "ra3fe2bb7ac": {
+  "arm": "bh",
+  "name": "lateerror",
+  "page": "pf81c0d38",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pf81c0d38/"
+ },
+ "ra490a32c1b": {
+  "arm": "bh",
+  "name": "clean-twocol",
+  "page": "pf1939bec",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf1939bec/"
+ },
+ "rad5a53fb56": {
+  "arm": "chrome",
+  "name": "lateerror",
+  "page": "pf81c0d38",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/pf81c0d38/"
+ },
+ "rae8953e607": {
+  "arm": "bh",
+  "name": "clean-log",
+  "page": "p616337a8",
+  "stage": "pilot",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p616337a8/"
+ },
+ "rb00375518b": {
+  "arm": "chrome",
+  "name": "bad-500",
+  "page": null,
+  "stage": "pilot",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/rb00375518b/"
+ },
+ "rb263972715": {
+  "arm": "gstack",
+  "name": "pricing",
+  "page": "p96c26374",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p96c26374/"
+ },
+ "rb5e11e3c2a": {
+  "arm": "chrome",
+  "name": "clean-info",
+  "page": "p185b7275",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p185b7275/"
+ },
+ "rb8b777bae7": {
+  "arm": "chrome",
+  "name": "bad-nohandler",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/rb8b777bae7/"
+ },
+ "rbc4c3e109d": {
+  "arm": "bh",
+  "name": "overflow768",
+  "page": "p07ea37ef",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p07ea37ef/"
+ },
+ "rbd57f75a74": {
+  "arm": "chrome",
+  "name": "clean-actions",
+  "page": "pca2292d3",
+  "stage": "pilot",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pca2292d3/"
+ },
+ "rc48a74cf21": {
+  "arm": "gstack",
+  "name": "overlap",
+  "page": "pd9fde05d",
+  "stage": "pilot",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pd9fde05d/"
+ },
+ "rc7206e6e3e": {
+  "arm": "chrome",
+  "name": "clean-wrapnav",
+  "page": "pf8fd0c38",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pf8fd0c38/"
+ },
+ "rc89605d46f": {
+  "arm": "gstack",
+  "name": "bad-500",
+  "page": null,
+  "stage": "pilot",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/rc89605d46f/"
+ },
+ "rc8be0ea187": {
+  "arm": "bh",
+  "name": "clean-table",
+  "page": "p0ee2e187",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0ee2e187/"
+ },
+ "rc9d16f55a1": {
+  "arm": "bh",
+  "name": "btnspill",
+  "page": "pb9607ae3",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pb9607ae3/"
+ },
+ "rce98f8ad2d": {
+  "arm": "chrome",
+  "name": "clean-table",
+  "page": "p0ee2e187",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0ee2e187/"
+ },
+ "rd25850f298": {
+  "arm": "chrome",
+  "name": "gallery",
+  "page": "p79ac7c46",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p79ac7c46/"
+ },
+ "rd4f2d9886d": {
+  "arm": "chrome",
+  "name": "bad-redirect",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/rd4f2d9886d/"
+ },
+ "rd8c9d8cefb": {
+  "arm": "gstack",
+  "name": "bad-redirect",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/rd8c9d8cefb/"
+ },
+ "rdaf2c2655b": {
+  "arm": "gstack",
+  "name": "jsonparse",
+  "page": "p36393e71",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p36393e71/"
+ },
+ "rdb45c83c4a": {
+  "arm": "chrome",
+  "name": "undefref",
+  "page": "p82d30c48",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p82d30c48/"
+ },
+ "rdbbb2dc2fe": {
+  "arm": "bh",
+  "name": "form",
+  "page": "pedd62091",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/pedd62091/"
+ },
+ "rddd6eb3a06": {
+  "arm": "gstack",
+  "name": "dashboard",
+  "page": "p51c7982a",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p51c7982a/"
+ },
+ "rded1e16123": {
+  "arm": "gstack",
+  "name": "exception",
+  "page": "p4d6d8617",
+  "stage": "pilot",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p4d6d8617/"
+ },
+ "re093b7f191": {
+  "arm": "bh",
+  "name": "rejection",
+  "page": "p3944226e",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p3944226e/"
+ },
+ "re59826c3e4": {
+  "arm": "gstack",
+  "name": "undefref",
+  "page": "p82d30c48",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p82d30c48/"
+ },
+ "re5ce37bdd4": {
+  "arm": "gstack",
+  "name": "overflow768",
+  "page": "p07ea37ef",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p07ea37ef/"
+ },
+ "re8ec0d369c": {
+  "arm": "bh",
+  "name": "ok-form",
+  "page": null,
+  "stage": "main",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/re8ec0d369c/"
+ },
+ "re8f957c61d": {
+  "arm": "gstack",
+  "name": "landing",
+  "page": "p8053ed02",
+  "stage": "pilot",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p8053ed02/"
+ },
+ "re9e016e714": {
+  "arm": "chrome",
+  "name": "squeeze375",
+  "page": "p0ac62812",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0ac62812/"
+ },
+ "reb04b513d0": {
+  "arm": "bh",
+  "name": "dashboard",
+  "page": "p51c7982a",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p51c7982a/"
+ },
+ "reb66f07a70": {
+  "arm": "gstack",
+  "name": "squeeze375",
+  "page": "p0ac62812",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0ac62812/"
+ },
+ "redb5f45467": {
+  "arm": "chrome",
+  "name": "jsonparse",
+  "page": "p36393e71",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p36393e71/"
+ },
+ "rf04a33e6d8": {
+  "arm": "chrome",
+  "name": "clean-timer",
+  "page": "p74c91e1e",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p74c91e1e/"
+ },
+ "rf2bcccdf41": {
+  "arm": "bh",
+  "name": "squeeze375",
+  "page": "p0ac62812",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p0ac62812/"
+ },
+ "rf3118de240": {
+  "arm": "bh",
+  "name": "bad-500",
+  "page": null,
+  "stage": "pilot",
+  "task": "login",
+  "url": "http://127.0.0.1:8731/l/rf3118de240/"
+ },
+ "rf60e50b072": {
+  "arm": "bh",
+  "name": "clipped",
+  "page": "p799f9238",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/p799f9238/"
+ },
+ "rf68c85a76a": {
+  "arm": "gstack",
+  "name": "article",
+  "page": "p3e7ff101",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/p3e7ff101/"
+ },
+ "rf6aa1bc11c": {
+  "arm": "bh",
+  "name": "fetch404",
+  "page": "p42cc350c",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p42cc350c/"
+ },
+ "rf70305ad92": {
+  "arm": "gstack",
+  "name": "rejection",
+  "page": "p3944226e",
+  "stage": "main",
+  "task": "console",
+  "url": "http://127.0.0.1:8731/p/p3944226e/"
+ },
+ "rfd7bbf6dbd": {
+  "arm": "chrome",
+  "name": "form",
+  "page": "pedd62091",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/pedd62091/"
+ },
+ "rfd99a683df": {
+  "arm": "gstack",
+  "name": "form",
+  "page": "pedd62091",
+  "stage": "main",
+  "task": "shots",
+  "url": "http://127.0.0.1:8731/p/pedd62091/"
+ },
+ "rfe6017c464": {
+  "arm": "gstack",
+  "name": "navlogo375",
+  "page": "pc6023279",
+  "stage": "main",
+  "task": "layout",
+  "url": "http://127.0.0.1:8731/p/pc6023279/"
+ }
+}
