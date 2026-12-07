@@ -14,3 +14,9 @@ evals/_lib/.selftest-tmp/
 /handoff.md
 /handoff-*.md
 .zcode/
+evals/re/out/
+evals/re/prompts/
+evals/re/work/
+evals/tev/out/
+evals/tev/prompts/
+evals/tev/work/
