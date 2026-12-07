@@ -1,0 +1,1118 @@
+{
+ "r08c16de80f": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br06",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r08c6ee528a": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br08",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r09dfcc88d1": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br08",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r0c087f5370": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br09",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r0cddbe4c63": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn08",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r0dfbda926e": {
+  "arm": "empty",
+  "kind": "cli",
+  "rep": 3,
+  "stage": "tooleval"
+ },
+ "r0e8779a773": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu01",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r12eeefd63e": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn04",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r14374b2792": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br07",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r158ba60b2d": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn10",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r172d8e7ce7": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br09",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r195073816b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn02",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r19bfe00066": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn09",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r1a54edb1cb": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn01",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r1d663e0604": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn07",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r1ebdc01460": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn03",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r1fc27c81a6": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu04",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r212eb05a6e": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn04",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r22c6803695": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu06",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r28bdd78cfa": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br10",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r2afba83985": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu10",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r302e4c5dea": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn01",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r3202e9fede": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn07",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r3304eebc81": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu03",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r353ad335b0": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn08",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r356e43a486": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn09",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r3618b459ce": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn02",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r39140fa383": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br05",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r3e4753a486": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br03",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r3ed1900ea6": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br10",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r3f4b827d37": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn01",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r408e8100cc": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu10",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r42c746e8a9": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn04",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r446920d1e0": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu09",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r460252ce69": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn03",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r4612aa0bb0": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br07",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r4b515b9f67": {
+  "arm": "empty",
+  "kind": "cli",
+  "rep": 1,
+  "stage": "tooleval"
+ },
+ "r4d098050ed": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn01",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r4e695256b9": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br05",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r50e2d8a1b9": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br01",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r51be75c25b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn07",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r53891bcd74": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu03",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r5664235ead": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu09",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r5bc8bcc98d": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn05",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r5cddf0cf18": {
+  "arm": "good",
+  "kind": "cli",
+  "rep": 3,
+  "stage": "tooleval"
+ },
+ "r6017f26ac7": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br04",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r6130688539": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br04",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r6144c5b475": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn09",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r625ba84292": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn09",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r62724eb9db": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn01",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r62ddea5568": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn03",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r649ad50a3f": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu08",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r64fbab7b89": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br08",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r680abab0f5": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn06",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r6837f26e24": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn05",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r69c7448fa1": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu04",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r6dfdb6c89d": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn06",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r6e5d16aa85": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br10",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r6e8c3d97cb": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn10",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r724bbcffec": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn08",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r748d7112a4": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn06",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r750bd21c82": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br09",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r7ec4f2493c": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn05",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r8014c21260": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn04",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r80f8583bcf": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn05",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r81b704a5a2": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn07",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r82fa057cee": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn03",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r8350426733": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn09",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r8361c7ce3a": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu09",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r841867307c": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn02",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r850a4d90d4": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br03",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r86bf0735ed": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br02",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r8b75895460": {
+  "arm": "good",
+  "kind": "cli",
+  "rep": 1,
+  "stage": "tooleval"
+ },
+ "r8c0230ff3b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu01",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r8ddbc1936e": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu07",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r92127e5ac4": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn05",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r9428868dc7": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br04",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r945a74d775": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn06",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r977857841c": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br06",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r98cf32251b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br03",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r9d8c8db790": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn10",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "r9e1983c2a2": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn03",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r9e5ca68981": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br02",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "r9fca0c745c": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn08",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "ra22619ceb5": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu07",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "ra4650708c3": {
+  "arm": "good",
+  "kind": "cli",
+  "rep": 2,
+  "stage": "tooleval"
+ },
+ "ra9fd0db679": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu08",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rae5204e299": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu05",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rb0ca45a9d3": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn07",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rb56ac4d10b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn10",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rb909990229": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu05",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rb96104243b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu08",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rbc9ab9af33": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn07",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rc2bdb812d4": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br07",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rc9afd67d54": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br06",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rcae03bb3ce": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu06",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rcd190356c7": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn10",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rd06a2ad399": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br01",
+  "rep": 2,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rd520276d32": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu07",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rd52224ebdf": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu02",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rd5e8878809": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn02",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rd6b76c23ad": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn03",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rd7a319e42b": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu03",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rd8e46d271e": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu06",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rd8fa0e4862": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn06",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rda1e2e87f1": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn06",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rdb616dd0ef": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu01",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rdd7059c814": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br02",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "re1cc1f79f7": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br01",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "re2e79600f2": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu02",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "re5d43e5125": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu02",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "re5f34a6c09": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "br05",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "re85d3aed7a": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn09",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "reb8e77e09d": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu10",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "red790d7d5a": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn04",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "redf6680a24": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn04",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "refb007165c": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn05",
+  "rep": 3,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rf06d3e4b01": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn08",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rf3bc716549": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn08",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rf426bb229d": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn02",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rf4acdbe255": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu04",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rf4adc647da": {
+  "arm": "empty",
+  "kind": "cli",
+  "rep": 2,
+  "stage": "tooleval"
+ },
+ "rf643a0af79": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn01",
+  "rep": 3,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rfeebce93d4": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "bn10",
+  "rep": 1,
+  "skill": "basic-review",
+  "stage": "baseline"
+ },
+ "rff15db9cb5": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hn02",
+  "rep": 2,
+  "skill": "humanize",
+  "stage": "baseline"
+ },
+ "rff4cfc5b70": {
+  "arm": "current",
+  "cand": "current",
+  "kind": "route",
+  "query": "hu05",
+  "rep": 1,
+  "skill": "humanize",
+  "stage": "baseline"
+ }
+}

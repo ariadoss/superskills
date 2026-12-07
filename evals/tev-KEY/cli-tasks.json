@@ -1,0 +1,165 @@
+{
+ "t01": {
+  "answer": [
+   "B02",
+   "B05",
+   "B09"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "books",
+    "--author",
+    "Tomas Kerr",
+    "--json"
+   ]
+  ]
+ },
+ "t02": {
+  "answer": [
+   "B06"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "books",
+    "--sort",
+    "pages",
+    "--json"
+   ]
+  ]
+ },
+ "t03": {
+  "answer": [
+   "B04",
+   "B07"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "books",
+    "--genre",
+    "fiction",
+    "--after",
+    "2010",
+    "--json"
+   ]
+  ]
+ },
+ "t04": {
+  "answer": [
+   "M01",
+   "M03"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "members",
+    "--tier",
+    "gold",
+    "--json"
+   ]
+  ]
+ },
+ "t05": {
+  "answer": [
+   "B02",
+   "B03",
+   "B06"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "loans",
+    "--status",
+    "overdue",
+    "--json"
+   ]
+  ]
+ },
+ "t06": {
+  "answer": [
+   "Ada Quill",
+   "Boris Ng",
+   "Cleo Brandt",
+   "Dev Anand",
+   "Elsa Hart"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "loans",
+    "--status",
+    "open",
+    "--json"
+   ]
+  ]
+ },
+ "t07": {
+  "answer": [
+   "3"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "loans",
+    "--member",
+    "M01",
+    "--json"
+   ]
+  ]
+ },
+ "t08": {
+  "answer": [
+   "B10",
+   "B12"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "books",
+    "--json"
+   ],
+   [
+    "loans",
+    "--json"
+   ]
+  ]
+ },
+ "t09": {
+  "answer": [
+   "L05",
+   "L12"
+  ],
+  "answerable": true,
+  "reference": [
+   [
+    "loans",
+    "--status",
+    "late",
+    "--json"
+   ]
+  ]
+ },
+ "t10": {
+  "answer": [
+   "NOT_FOUND"
+  ],
+  "answerable": false,
+  "reference": null
+ },
+ "t11": {
+  "answer": [
+   "NOT_FOUND"
+  ],
+  "answerable": false,
+  "reference": null
+ },
+ "t12": {
+  "answer": [
+   "NOT_FOUND"
+  ],
+  "answerable": false,
+  "reference": null
+ }
+}

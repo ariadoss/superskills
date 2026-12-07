@@ -1,0 +1,409 @@
+{
+ "ref": "a332cff2e17c1e0d6c8ba2c94471920f9b385dac",
+ "skills": {
+  "a11y": {
+   "description": "Accessibility audit for frontend changes \u2014 WCAG 2.2 AA, screen-reader compatibility, keyboard navigation, focus management, ARIA correctness, color contrast, and reduced-motion. Static diff-scoped analysis (safe to auto-run) plus an optional dynamic axe pass against a running app. Use when asked to \"check accessibility\", \"a11y audit\", \"screen reader check\", \"WCAG\", \"is this accessible\", \"keyboard navigation\", \"ARIA review\", or after heavy frontend work.",
+   "source": "skills/a11y/SKILL.md"
+  },
+  "article": {
+   "description": "Extract clean article content from URLs (blog posts, articles, tutorials) and save as readable text. Use when user wants to download, extract, or save an article/blog post from a URL without ads, navigation, or clutter.",
+   "source": "skills/article/SKILL.md"
+  },
+  "autoplan": {
+   "description": "Auto-review pipeline \u2014 reads the full CEO, design, eng, and DX review skills from disk and runs them sequentially with auto-decisions using 6 decision principles. (gstack)",
+   "source": "vendor/gstack/autoplan/SKILL.md"
+  },
+  "basic-review": {
+   "description": "Read-only correctness review of pending changes, needing no external install: correctness, security, reliability/performance and contract risk, each finding cited as file:line with why it is wrong and a fix. The fallback when gstack's /review is unavailable (not installed, or its install is broken); /qa-full and /daily-qa call it automatically then. Applies a vendored copy of gstack's pre-landing checklist. Use when asked for a \"basic review\", a \"quick review without gstack\", or a review in a tool where /review is missing. Not for quality cleanups (use /clean-code), and not the first choice when /review is installed: /review goes deeper and applies fixes.",
+   "source": "skills/basic-review/SKILL.md"
+  },
+  "benchmark": {
+   "description": "Performance regression detection. (gstack)",
+   "source": "vendor/gstack/benchmark/SKILL.md"
+  },
+  "benchmark-models": {
+   "description": "Cross-model benchmark for gstack skills. (gstack)",
+   "source": "vendor/gstack/benchmark-models/SKILL.md"
+  },
+  "browse": {
+   "description": "Drive a real browser through Aside: open a page, read it, click through a flow, take screenshots, check console errors. (gstack)",
+   "source": "vendor/gstack/browse/SKILL.md"
+  },
+  "cache-strategy": {
+   "description": "Implement a permanent cache-first strategy: check cache before hitting the DB, write to cache on first read, invalidate only when data changes. No TTL timeouts. Modeled on Play Framework's cache model. Use when asked to \"add caching\", \"implement cache strategy\", \"cache DB results\", or \"reduce DB load\".",
+   "source": "skills/cache-strategy/SKILL.md"
+  },
+  "canary": {
+   "description": "Post-deploy canary monitoring. (gstack)",
+   "source": "vendor/gstack/canary/SKILL.md"
+  },
+  "careful": {
+   "description": "Safety guardrails for destructive commands. (gstack)",
+   "source": "vendor/gstack/careful/SKILL.md"
+  },
+  "clean-code": {
+   "description": "Audit \u2192 fix \u2192 verify the branch diff against KISS, DRY, SOLID, and YAGNI. Finds duplicated logic, units with more than one reason to change, needless abstraction or speculative extensibility, wrong-altitude code, and dead code in the changed files \u2014 then applies the smallest safe refactor for each, one atomic commit per fix, under a green test suite. Quality only: it does not hunt for bugs (use /review or /code-review for that). Use when asked to \"clean up the diff\", \"simplify this\", \"DRY this up\", \"refactor for SOLID\", \"remove duplication\", \"KISS\", \"YAGNI check\", or \"tidy before ship\".",
+   "source": "skills/clean-code/SKILL.md"
+  },
+  "cli-for-agent": {
+   "description": "Design or review CLIs so coding agents can run them reliably: non-interactive flags first, layered --help with real copy-pasteable examples, stdin/pipeline support, fail-fast errors that include a correct invocation, idempotency, --dry-run/--yes for destructive actions, and machine-useful success output. Use when building a CLI, adding commands or subcommands, writing --help text, or when asked for an \"agent-friendly CLI\". Not for GUIs, TUIs, or library APIs (no CLI surface to design).",
+   "source": "skills/cli-for-agent/SKILL.md"
+  },
+  "codex": {
+   "description": "OpenAI Codex CLI wrapper \u2014 three modes. (gstack)",
+   "source": "vendor/gstack/codex/SKILL.md"
+  },
+  "content-writer": {
+   "description": "Content creation leveraging knowledge bases \u2014 blog posts, docs, marketing copy, investor updates.",
+   "source": "skills/content-writer/SKILL.md"
+  },
+  "context-restore": {
+   "description": "Restore working context saved earlier by /context-save. (gstack)",
+   "source": "vendor/gstack/context-restore/SKILL.md"
+  },
+  "context-save": {
+   "description": "Save working context. (gstack)",
+   "source": "vendor/gstack/context-save/SKILL.md"
+  },
+  "cso": {
+   "description": "Security audit: supported static findings; qualified profiles add reproduction and repair candidates. (gstack)",
+   "source": "vendor/gstack/cso/SKILL.md"
+  },
+  "daily-qa": {
+   "description": "Daily repo health check \u2014 scans recent commits, CI failures, dependency drift, performance regressions, and untested code paths. Produces a grounded report with evidence-only findings and minimal, scoped fixes. Use when asked to \"run daily QA\", \"daily repo check\", \"morning standup for the repo\", \"daily health report\", or \"check recent commits for bugs\".",
+   "source": "skills/daily-qa/SKILL.md"
+  },
+  "db-optimize": {
+   "description": "Database performance audit \u2014 detects N+1 queries, missing indexes, join opportunities, slow queries, EXPLAIN analysis, and per-endpoint DB call counts. Use when asked to \"optimize the database\", \"find slow queries\", \"check for N+1\", \"analyze query performance\", or \"audit DB calls\".",
+   "source": "skills/db-optimize/SKILL.md"
+  },
+  "dbmap": {
+   "description": "Generate a database schema map for the current project and analyze indexes.",
+   "source": "skills/dbmap/SKILL.md"
+  },
+  "dbmap-auto-off": {
+   "description": "Disable automatic database schema map updates.",
+   "source": "skills/dbmap-auto-off/SKILL.md"
+  },
+  "debrief": {
+   "description": "Take the current session apart: what went right, what went wrong, and where each lesson should live (a skill edit, a new skill, a project rule, a memory note, a script, or a hook). Checks whether an existing skill already covers the lesson before proposing anything new. Use at the end of a session, or when asked to \"debrief\", \"what did we learn\", or \"codify this\". Proposes only. Not for saving a finished procedure as a skill (/skillify), not for resuming work in a new session (/handoff), and not for pruning the skill list (/prune-skills).",
+   "source": "skills/debrief/SKILL.md"
+  },
+  "debug": {
+   "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+   "source": "skills/debug/SKILL.md"
+  },
+  "deep-interview": {
+   "description": "Clarify vague requirements into an approvable spec through a scored, one-question- at-a-time interview \u2014 BEFORE planning. Use when the user wants something built or changed but the goal, constraints, or success criteria are fuzzy, or when they ask to be interviewed about a feature. Produces a spec marked \"pending approval\"; it never writes code or runs the build. Use /write-plan AFTER this, when a spec already exists \u2014 write-plan turns a clear spec into tasks, it does not create one. Use this instead of write-plan when \"what\" is still undefined; use it instead of /plan-eng-review when the problem is the requirements, not the plan.",
+   "source": "skills/deep-interview/SKILL.md"
+  },
+  "defense": {
+   "description": "Defense-in-depth security validation \u2014 multi-layered checks for OWASP Top 10, secrets, auth, crypto, and data protection.",
+   "source": "skills/defense/SKILL.md"
+  },
+  "design-consultation": {
+   "description": "Design consultation: understands your product, researches the landscape, proposes a complete design system (aesthetic, typography, color, layout, spacing, motion), and generates font+color preview... (gstack)",
+   "source": "vendor/gstack/design-consultation/SKILL.md"
+  },
+  "design-html": {
+   "description": "Design finalization: generates production-quality Pretext-native HTML/CSS. (gstack)",
+   "source": "vendor/gstack/design-html/SKILL.md"
+  },
+  "design-review": {
+   "description": "Designer's eye QA: finds visual inconsistency, spacing issues, hierarchy problems, AI slop patterns, and slow interactions \u2014 then fixes them. (gstack)",
+   "source": "vendor/gstack/design-review/SKILL.md"
+  },
+  "design-shotgun": {
+   "description": "Design shotgun: generate multiple AI design variants, open a comparison board, collect structured feedback, and iterate. (gstack)",
+   "source": "vendor/gstack/design-shotgun/SKILL.md"
+  },
+  "deslop-shared-libs": {
+   "description": "Find worthwhile shared-code extractions in recent work. (gstack)",
+   "source": "vendor/gstack/deslop-shared-libs/SKILL.md"
+  },
+  "devex-review": {
+   "description": "Live developer experience audit. (gstack)",
+   "source": "vendor/gstack/devex-review/SKILL.md"
+  },
+  "diagram": {
+   "description": "Turn an English description (or mermaid source) into a diagram triplet: the source, an editable .excalidraw file you can open on excalidraw.com, and rendered SVG + PNG. (gstack)",
+   "source": "vendor/gstack/diagram/SKILL.md"
+  },
+  "diff-walkthrough": {
+   "description": "Present a changeset for comprehension: reorganize the diff by reviewer value (core logic first, wiring condensed, boilerplate summarized), distill dense hunks into pseudocode, trace surprising behavior changes on a concrete input, and tag the few genuinely tricky hunks. Use when asked to \"walk me through the diff/PR\", \"explain what changed\", or to catch someone up on a branch. Not a review: it explains, it does not judge \u2014 for findings use /review (or /basic-review), for quality use /clean-code.",
+   "source": "skills/diff-walkthrough/SKILL.md"
+  },
+  "document-generate": {
+   "description": "Generate missing documentation from scratch for a feature, module, or entire project. (gstack)",
+   "source": "vendor/gstack/document-generate/SKILL.md"
+  },
+  "document-release": {
+   "description": "Post-ship documentation update. (gstack)",
+   "source": "vendor/gstack/document-release/SKILL.md"
+  },
+  "eval": {
+   "description": "Measure whether a change to AI behavior actually improved things, the way a code change is measured: binary quality dimensions, a grid-sampled synthetic eval set with negative controls and a generated response side, a hand-labeled answer key, a judge written like code, then judge calibration with toolkit/calibrate.py (TP/TN/FP/FN counts, TPR, TNR, accuracy, precision, and a harsh/lenient bias reading) before gating on thresholds set before the run. Use when the user changed AI behavior (prompt wording, a skill description or body, an agent loop, a RAG pipeline) and needs to know whether it helped, or asks to \"build an eval set\", \"calibrate a judge\", or \"evaluate the prompt\". Not the harness command `claude plugin eval`, and not a substitute for ordinary code tests: those check deterministic code, this measures judgment behavior.",
+   "source": "skills/eval/SKILL.md"
+  },
+  "executing-plans": {
+   "description": "Use when you have a written implementation plan to execute in a separate session with review checkpoints",
+   "source": "skills/executing-plans/SKILL.md"
+  },
+  "finish-branch": {
+   "description": "Use when implementation is complete, all tests pass, and you need to decide how to integrate the work - guides completion of development work by presenting structured options for merge, PR, or cleanup",
+   "source": "skills/finish-branch/SKILL.md"
+  },
+  "freeze": {
+   "description": "Restrict file edits to a specific directory for the session. (gstack)",
+   "source": "vendor/gstack/freeze/SKILL.md"
+  },
+  "fuzz": {
+   "description": "Lightweight web fuzzing via ffuf \u2014 directory discovery, parameter testing, subdomain enumeration.",
+   "source": "skills/fuzz/SKILL.md"
+  },
+  "gstack-upgrade": {
+   "description": "Upgrade gstack to the latest version.",
+   "source": "vendor/gstack/gstack-upgrade/SKILL.md"
+  },
+  "guard": {
+   "description": "Full safety mode: destructive command warnings + directory-scoped edits. (gstack)",
+   "source": "vendor/gstack/guard/SKILL.md"
+  },
+  "handoff": {
+   "description": "Write a per-session handoff-<session-id>.md for the agent session that resumes this work \u2014 in-progress state, exact next steps, and this session's reference (path + resume command), so a fresh session can continue cheaply instead of reconstructing. Use only when manually invoked or when the automatic hook reports that the context window is at 90%, the 5-hour usage window at 90%, or the weekly window at 95%. Composes with /quota-resilience, which owns quota hard stops. Works across Claude Code, Codex, OpenCode, and minimal harnesses.",
+   "source": "skills/handoff/SKILL.md"
+  },
+  "health": {
+   "description": "Code quality dashboard. (gstack)",
+   "source": "vendor/gstack/health/SKILL.md"
+  },
+  "humanize": {
+   "description": "Prose-quality cleanup for text real users read: READMEs and docs, blog posts, marketing pages, templates, locale strings, UI text, and copy that code generates, in any language or file type (md, html, Blade/ERB/Liquid, json/yaml/po, jsx/vue/svelte, Go/Rust/PHP/Python/Node generators), keeping the author's voice. Markdown gets deterministic punctuation fixes; every type gets a slop scan, surgical edits, and a re-scan. Use when asked to \"humanize\" or \"remove AI slop\" from user-facing text. Do not invoke for code logic, code comments, log text, prompts, or agent instructions. Preserve facts.",
+   "source": "skills/humanize/SKILL.md"
+  },
+  "iac-scan": {
+   "description": "Infrastructure-as-Code security scan for changed deploy config \u2014 Dockerfiles, docker-compose, Terraform, Kubernetes/Helm, and CI/CD workflows. Flags misconfigurations and exposed secrets (root containers, open ingress, wildcard IAM, privileged pods, untrusted CI triggers). Static diff-scoped analysis (safe to auto-run); uses tfsec/checkov/hadolint/actionlint when present. Use when asked to \"scan infra\", \"IaC scan\", \"check the Dockerfile/terraform/k8s\", \"CI security\", or after changing deploy/infra config.",
+   "source": "skills/iac-scan/SKILL.md"
+  },
+  "investigate": {
+   "description": "Systematic debugging with root cause investigation. (gstack)",
+   "source": "vendor/gstack/investigate/SKILL.md"
+  },
+  "ios-clean": {
+   "description": "Remove the DebugBridge SPM package and all #if DEBUG wiring from an iOS app. (gstack)",
+   "source": "vendor/gstack/ios-clean/SKILL.md"
+  },
+  "ios-design-review": {
+   "description": "Visual design audit for iOS apps on real hardware. (gstack)",
+   "source": "vendor/gstack/ios-design-review/SKILL.md"
+  },
+  "ios-fix": {
+   "description": "Autonomous iOS bug fixer. (gstack)",
+   "source": "vendor/gstack/ios-fix/SKILL.md"
+  },
+  "ios-qa": {
+   "description": "Live-device iOS QA for SwiftUI apps. (gstack)",
+   "source": "vendor/gstack/ios-qa/SKILL.md"
+  },
+  "ios-sync": {
+   "description": "Regenerate the iOS debug bridge against the latest upstream gstack templates. (gstack)",
+   "source": "vendor/gstack/ios-sync/SKILL.md"
+  },
+  "kb-advisor": {
+   "description": "Knowledge base advisor \u2014 search, synthesize, and update your team's knowledge repositories.",
+   "source": "skills/kb-advisor/SKILL.md"
+  },
+  "land-and-deploy": {
+   "description": "Land and deploy workflow. (gstack)",
+   "source": "vendor/gstack/land-and-deploy/SKILL.md"
+  },
+  "landing-report": {
+   "description": "Read-only queue dashboard for workspace-aware ship. (gstack)",
+   "source": "vendor/gstack/landing-report/SKILL.md"
+  },
+  "learn": {
+   "description": "Manage project learnings.",
+   "source": "vendor/gstack/learn/SKILL.md"
+  },
+  "make-pdf": {
+   "description": "Turn any markdown file into a publication-quality PDF. (gstack)",
+   "source": "vendor/gstack/make-pdf/SKILL.md"
+  },
+  "minimalist-review": {
+   "description": "Review any business decision, plan, or strategy through the minimalist entrepreneur lens. Use when someone wants a gut-check on a business decision, wants to simplify their approach, or needs to decide between options.",
+   "source": "skills/minimalist-review/SKILL.md"
+  },
+  "office-hours": {
+   "description": "YC Office Hours \u2014 two modes. (gstack)",
+   "source": "vendor/gstack/office-hours/SKILL.md"
+  },
+  "open-gstack-browser": {
+   "description": "Launch GStack Browser \u2014 AI-controlled Chromium with the sidebar extension baked in.",
+   "source": "vendor/gstack/open-gstack-browser/SKILL.md"
+  },
+  "pair-agent": {
+   "description": "Pair a remote AI agent with your browser. (gstack)",
+   "source": "vendor/gstack/pair-agent/SKILL.md"
+  },
+  "pentest": {
+   "description": "Authorized security testing \u2014 source-code vulnerability hunting, driven by this session's own model by default; network scanning via clearwing when that is genuinely needed and authorized; and exploit verification against a live authorized web application via the vendored Shannon, likewise driven by this session's model. Use when asked to \"pentest\", \"security scan\", \"hunt vulnerabilities\", \"scan this code for exploits\", or \"scan a host\". Not for a routine diff review (use /defense for OWASP/secrets, /iac-scan for deploy config, /code-review for correctness).",
+   "source": "skills/pentest/SKILL.md"
+  },
+  "perf-profile": {
+   "description": "Performance profiling \u2014 measures code execution time, DB call time, and identifies bottlenecks at both the application and database layer. Use when asked to \"profile performance\", \"measure execution time\", \"find bottlenecks\", \"check response times\", or \"why is this slow\".",
+   "source": "skills/perf-profile/SKILL.md"
+  },
+  "plan-ceo-review": {
+   "description": "CEO/founder-mode plan review. (gstack)",
+   "source": "vendor/gstack/plan-ceo-review/SKILL.md"
+  },
+  "plan-design-review": {
+   "description": "Designer's eye plan review \u2014 interactive, like CEO and Eng review. (gstack)",
+   "source": "vendor/gstack/plan-design-review/SKILL.md"
+  },
+  "plan-devex-review": {
+   "description": "Interactive developer experience plan review. (gstack)",
+   "source": "vendor/gstack/plan-devex-review/SKILL.md"
+  },
+  "plan-eng-review": {
+   "description": "Eng manager-mode plan review. (gstack)",
+   "source": "skills/plan-eng-review/SKILL.md"
+  },
+  "plan-tune": {
+   "description": "Self-tuning question sensitivity + developer psychographic for gstack (v1: observational). (gstack)",
+   "source": "vendor/gstack/plan-tune/SKILL.md"
+  },
+  "playwright": {
+   "description": "End-to-end testing with Playwright \u2014 generate, run, and debug E2E tests.",
+   "source": "skills/playwright/SKILL.md"
+  },
+  "pricing": {
+   "description": "Help figure out pricing for a product or service using minimalist entrepreneur principles. Use when someone is setting prices, considering price changes, or struggling with what to charge.",
+   "source": "skills/pricing/SKILL.md"
+  },
+  "prune-skills": {
+   "description": "Find skills that are redundant, superseded, or too heavy, with evidence, and propose merging or removing them. Counts how often each skill is actually used in recent transcripts, scores description overlap between skills, and lists the biggest context costs. Use when asked to \"prune skills\", \"which skills overlap\", \"clean up my skills\", or when the skill list feels crowded. Proposes only: it never deletes. Not for creating a skill from a session (/skillify) and not for turning session lessons into rules (/debrief).",
+   "source": "skills/prune-skills/SKILL.md"
+  },
+  "qa": {
+   "description": "Systematically QA test a web application and fix bugs found. (gstack)",
+   "source": "vendor/gstack/qa/SKILL.md"
+  },
+  "qa-full": {
+   "description": "Full per-feature QA pipeline: audit \u2192 fix \u2192 verify. Runs the complete multi-dimensional fan-out (tests, correctness, security, DB, frontend perf, browser QA, design, accessibility, coverage) scoped to the current branch's diff, FIXES what each check finds, re-verifies the fixes, then emits a pass/fail ship-readiness verdict on the repaired branch. Run it when a feature is finished, before /finish-branch and /ship. Use when asked to \"run full QA\", \"qa-full\", \"feature done \u2014 check it\", \"is this ready to ship\", \"pre-ship check\", \"full quality gate\", or \"fix everything before ship\".",
+   "source": "skills/qa-full/SKILL.md"
+  },
+  "qa-only": {
+   "description": "Report-only QA testing. (gstack)",
+   "source": "vendor/gstack/qa-only/SKILL.md"
+  },
+  "quota-resilience": {
+   "description": "Salvage and resume when the session hits its own usage limit / quota hard stop: commit complete work, leave a clean tree, write a committed resume note, report exact state, and offer one bounded auto-restart where the host can schedule one. Use when the agent's own usage limit, quota, or rate budget is exhausted mid-task, or when picking up work a session left when it died that way. Not for HTTP 429s / rate limits the user's application receives \u2014 that is application behavior (/debug, /qa), not agent state.",
+   "source": "skills/quota-resilience/SKILL.md"
+  },
+  "retro": {
+   "description": "Weekly engineering retrospective. (gstack)",
+   "source": "vendor/gstack/retro/SKILL.md"
+  },
+  "review": {
+   "description": "Pre-landing PR review. (gstack)",
+   "source": "vendor/gstack/review/SKILL.md"
+  },
+  "scrape": {
+   "description": "Pull data from a web page through the Aside browser \u2014 your real, already signed-in sessions. (gstack)",
+   "source": "vendor/gstack/scrape/SKILL.md"
+  },
+  "setup-browser-cookies": {
+   "description": "Import cookies from your real Chromium browser into the headless browse session. (gstack)",
+   "source": "vendor/gstack/setup-browser-cookies/SKILL.md"
+  },
+  "setup-deploy": {
+   "description": "Configure deployment settings for /land-and-deploy.",
+   "source": "vendor/gstack/setup-deploy/SKILL.md"
+  },
+  "setup-gbrain": {
+   "description": "Set up gbrain for this coding agent: install the CLI, initialize a local PGLite or Supabase brain, register MCP, capture per-remote trust policy. (gstack)",
+   "source": "vendor/gstack/setup-gbrain/SKILL.md"
+  },
+  "ship": {
+   "description": "Ship workflow: detect + merge base branch, run tests, review diff, bump VERSION, update CHANGELOG, commit, push, create PR. (gstack)",
+   "source": "vendor/gstack/ship/SKILL.md"
+  },
+  "skillify": {
+   "description": "Turn a just-finished, hard-won piece of work into a reusable skill file \u2014 a SKILL.md another agent can follow next time. Use when the user says \"save this as a skill\", \"make a skill out of what we just did\", or when a session solved something non-obvious worth preserving as a repeatable procedure. Applies a three-question quality gate first: trivia gets pointed at docs instead. Not for prose knowledge (that is /kb-advisor) and not for one-off fixes unlikely to recur.",
+   "source": "skills/skillify/SKILL.md"
+  },
+  "spec": {
+   "description": "Turn vague intent into a precise, executable spec in five phases. (gstack)",
+   "source": "vendor/gstack/spec/SKILL.md"
+  },
+  "subagent-driven-development": {
+   "description": "Use when executing implementation plans with independent tasks in the current session",
+   "source": "skills/subagent-driven-development/SKILL.md"
+  },
+  "superskills": {
+   "description": "Load a skill pack or one skill into context on demand, so the design and marketing skills cost nothing until asked for. `/superskills design` or `/superskills marketing` loads that pack's index (names and short descriptions); `/superskills <skill-name>` loads that skill's full text and follows it. Use when the user types /superskills, or asks to \"load the design skills\", \"pull in the marketing skills\", or \"use the <name> skill\" for a skill that is not installed as a command. Read-only: it never installs or links anything; to change which packs are installed use ./setup --packs.",
+   "source": "skills/superskills/SKILL.md"
+  },
+  "superskills-doctor": {
+   "description": "Diagnose a superskills install WITHOUT changing anything: install kind, which skills are linked, VERSION vs the plugin manifests, gstack (real clone or vendor stopgap), bun and optional tools. Use when a skill is missing or won't trigger, a pull or upgrade looks stale, setup failed, or the user asks whether superskills is healthy, ready, or installed correctly. Read-only: it never installs, pulls, or re-runs setup \u2014 to fix things use /superskills-upgrade.",
+   "source": "skills/superskills-doctor/SKILL.md"
+  },
+  "superskills-upgrade": {
+   "description": "Upgrade superskills to the latest version. Pulls from GitHub, re-runs setup, and shows the version change. Use when asked to \"upgrade superskills\", \"update superskills\", or \"get the latest version of superskills\".",
+   "source": "skills/superskills-upgrade/SKILL.md"
+  },
+  "sync-gbrain": {
+   "description": "Keep gbrain current with this repo's code and refresh agent search guidance in CLAUDE.md. (gstack)",
+   "source": "vendor/gstack/sync-gbrain/SKILL.md"
+  },
+  "tapestry": {
+   "description": "Unified content extraction and action planning. Use when user says \"learn-this <URL>\", \"learn this <URL>\", \"weave <URL>\", \"help me plan <URL>\", \"extract and plan <URL>\", \"make this actionable <URL>\", or similar phrases indicating they want to extract content and create an action plan. Automatically detects content type (YouTube video, article, PDF) and processes accordingly.",
+   "source": "skills/tapestry/SKILL.md"
+  },
+  "tdd": {
+   "description": "Use when implementing any feature or bugfix, before writing implementation code",
+   "source": "skills/tdd/SKILL.md"
+  },
+  "test-coverage": {
+   "description": "Finds complex business logic, edge cases, corner cases, and past regressions that lack tests, then writes the missing unit tests (and integration/E2E tests when the risk genuinely crosses a boundary) \u2014 enforcing Google's Testing on the Toilet best practices (real > fake > mock, don't mock types you don't own, verify state not queries, avoid change-detector tests, DAMP over DRY in tests, limit mocks per test). Use when asked to \"add tests\", \"cover edge cases\", \"check test coverage\", \"write missing tests\", \"harden the tests\", \"test this properly\", or \"make sure this is tested\".",
+   "source": "skills/test-coverage/SKILL.md"
+  },
+  "unfreeze": {
+   "description": "Clear the freeze boundary set by /freeze, allowing edits to all directories again. (gstack)",
+   "source": "vendor/gstack/unfreeze/SKILL.md"
+  },
+  "validate-idea": {
+   "description": "Validate a business idea using the minimalist entrepreneur framework. Use when someone has a business idea and wants to test if it's worth pursuing before building anything.",
+   "source": "skills/validate-idea/SKILL.md"
+  },
+  "verify": {
+   "description": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+   "source": "skills/verify/SKILL.md"
+  },
+  "vet-skill": {
+   "description": "Vet third-party code before it is installed: scan a skill, plugin or MCP server directory with a read-only scanner, then read what the scanner cannot judge and give a verdict (block, caution or clean) with cited lines. Use when asked to \"vet a skill\", \"is this MCP server safe to install\", \"check this plugin before installing\", or \"review a third-party skill\". Not for reviewing your own diff (use /defense or /code-review) and not a pentest of a running app (use /pentest).",
+   "source": "skills/vet-skill/SKILL.md"
+  },
+  "web-perf": {
+   "description": "Analyzes web performance using Chrome DevTools MCP. Measures Core Web Vitals (LCP, INP, CLS) and supplementary metrics (FCP, TBT, Speed Index), identifies render-blocking resources, network dependency chains, layout shifts, caching issues, and accessibility gaps. Use when asked to audit, profile, debug, or optimize page load performance, Lighthouse scores, or site speed. Biases towards retrieval from current documentation over pre-trained knowledge.",
+   "source": "skills/web-perf/SKILL.md"
+  },
+  "worktrees": {
+   "description": "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - creates isolated git worktrees with smart directory selection and safety verification",
+   "source": "skills/worktrees/SKILL.md"
+  },
+  "write-plan": {
+   "description": "Use when you have a spec or requirements for a multi-step task, before touching code. Produces an engineering plan complete with TDD tasks, DRY/SOLID/YAGNI principles, a required Test Plan & Verification section, and a coverage target \u2014 then auto-runs /plan-eng-review as an independent double-check before execution.",
+   "source": "skills/write-plan/SKILL.md"
+  },
+  "youtube": {
+   "description": "Download YouTube video transcripts when user provides a YouTube URL or asks to download/get/fetch a transcript from YouTube. Also use when user wants to transcribe or get captions/subtitles from a YouTube video.",
+   "source": "skills/youtube/SKILL.md"
+  }
+ },
+ "skipped": [
+  "vendor/gstack/plan-eng-review/SKILL.md (name collision, kept skills/plan-eng-review/SKILL.md)",
+  "vendor/gstack/skillify/SKILL.md (name collision, kept skills/skillify/SKILL.md)"
+ ]
+}

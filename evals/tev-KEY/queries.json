@@ -1,0 +1,366 @@
+{
+ "basic-review": {
+  "bn01": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "q0f10a821",
+   "sibling": "clean-code",
+   "split": "train",
+   "style": "direct",
+   "text": "Clean up my diff, DRY it up."
+  },
+  "bn02": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "qe2759e73",
+   "sibling": "diff-walkthrough",
+   "split": "heldout",
+   "style": "direct",
+   "text": "Walk me through this pull request: group the changes by importance, condense the wiring, and explain the one function whose behavior changed on a concrete example input. I'm not asking for a review, just understanding."
+  },
+  "bn03": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "q4b1865b6",
+   "sibling": "clean-code",
+   "split": "train",
+   "style": "symptom",
+   "text": "Same validation copied in four handlers, my diff is a mess."
+  },
+  "bn04": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "q9d49237b",
+   "sibling": "review",
+   "split": "heldout",
+   "style": "symptom",
+   "text": "gstack is installed. Review my PR before I merge."
+  },
+  "bn05": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "qb969bf80",
+   "sibling": "debug",
+   "split": "train",
+   "style": "symptom",
+   "text": "Users reported that the export endpoint sometimes returns half-written CSV files, and I have no idea why; the failing test passes locally and fails in CI roughly one run in five, so I need to find the root cause."
+  },
+  "bn06": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "qf125372e",
+   "sibling": "test-coverage",
+   "split": "train",
+   "style": "symptom",
+   "text": "I just finished a big feature branch, tests are green, and I want to find every missing edge case and regression test on the business logic before I open the PR, then write the missing unit tests."
+  },
+  "bn07": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "q5f282702",
+   "sibling": "review",
+   "split": "heldout",
+   "style": "ambiguous",
+   "text": "Check my diff before I ship."
+  },
+  "bn08": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "qeb8c1337",
+   "sibling": "qa-full",
+   "split": "train",
+   "style": "ambiguous",
+   "text": "Is this branch okay to merge?"
+  },
+  "bn09": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "q43c4c1b3",
+   "sibling": "defense",
+   "split": "train",
+   "style": "ambiguous",
+   "text": "I've got a pull request ready that touches the auth middleware and session handling, and I'd like a thorough security pass over it, OWASP style, including secrets, crypto, and access control checks, before it goes out."
+  },
+  "bn10": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "q239e817d",
+   "sibling": "review",
+   "split": "heldout",
+   "style": "ambiguous",
+   "text": "Here's my branch with a couple of new endpoints and a migration; I want someone to go through it carefully before landing and tell me what might break in production, and fix the safe stuff directly if they can."
+  },
+  "br01": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "q2eb1aa6c",
+   "sibling": null,
+   "split": "train",
+   "style": "direct",
+   "text": "Do a basic review of my pending changes."
+  },
+  "br02": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "q996f0f89",
+   "sibling": null,
+   "split": "heldout",
+   "style": "direct",
+   "text": "Quick review without gstack, please."
+  },
+  "br03": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "qdf1d3e0f",
+   "sibling": null,
+   "split": "train",
+   "style": "direct",
+   "text": "I'm on a laptop where gstack isn't installed, so /review doesn't exist here. Can you do a basic review of the uncommitted changes in my working tree and cite file and line for every problem you find?"
+  },
+  "br04": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "qb3f56546",
+   "sibling": null,
+   "split": "heldout",
+   "style": "direct",
+   "text": "Give me the no-install fallback code review for the diff on this branch: correctness, security, and anything risky about performance or the API contract, each finding with file:line, why it's wrong, and a suggested fix."
+  },
+  "br05": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "qd731723e",
+   "sibling": null,
+   "split": "train",
+   "style": "symptom",
+   "text": "/review says gstack isn't found. Still need my diff checked."
+  },
+  "br06": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "qbf9a26d1",
+   "sibling": null,
+   "split": "heldout",
+   "style": "symptom",
+   "text": "The gstack install is broken and /review errors out; check my changes anyway."
+  },
+  "br07": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q8ad03e3f",
+   "sibling": null,
+   "split": "train",
+   "style": "symptom",
+   "text": "I tried /review before pushing, but it blew up because the gstack setup half-failed on this machine, and the PR still needs someone to read through the diff for real bugs before it goes to the team today."
+  },
+  "br08": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "qcfad8030",
+   "sibling": null,
+   "split": "train",
+   "style": "symptom",
+   "text": "Our CI box has Codex and nothing else, none of the extra review tooling got installed there, and I want a read-only pass over the pending change that flags correctness and security risks with line references."
+  },
+  "br09": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "qcb1cf8f4",
+   "sibling": null,
+   "split": "heldout",
+   "style": "ambiguous",
+   "text": "Look over my changes for bugs; no extra tooling here."
+  },
+  "br10": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q67087bf3",
+   "sibling": null,
+   "split": "train",
+   "style": "ambiguous",
+   "text": "We're in a minimal harness with no plugins loaded and I have a diff against main that I want a careful read-only look at, with each problem pinned to a specific line and a reason it's wrong, nothing rewritten."
+  }
+ },
+ "humanize": {
+  "hn01": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "q98416503",
+   "sibling": "content-writer",
+   "split": "train",
+   "style": "direct",
+   "text": "Write a blog post about our Q3 launch."
+  },
+  "hn02": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "q41248a0f",
+   "sibling": "content-writer",
+   "split": "heldout",
+   "style": "direct",
+   "text": "Write a first draft of the what's-new blog post for the 2.0 release from the notes in our knowledge base: three sections, an intro, and a call to action. I haven't written anything yet."
+  },
+  "hn03": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "q697f9599",
+   "sibling": "document-release",
+   "split": "train",
+   "style": "symptom",
+   "text": "Docs are stale after the ship, update them."
+  },
+  "hn04": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "qe67dc927",
+   "sibling": "kb-advisor",
+   "split": "heldout",
+   "style": "symptom",
+   "text": "I can't find anything about our refund policy in the team wiki."
+  },
+  "hn05": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "qf095d8c2",
+   "sibling": "content-writer",
+   "split": "train",
+   "style": "symptom",
+   "text": "Our investor update for this quarter needs to be drafted from the notes in the knowledge base, with revenue highlights, hiring progress, and a clear ask, so can you write the first draft from scratch?"
+  },
+  "hn06": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "q39e78b0f",
+   "sibling": "document-release",
+   "split": "train",
+   "style": "symptom",
+   "text": "The README in the repo still documents the old CLI flags and the setup steps no longer work after the last release, so the docs are wrong, not badly written; someone needs to bring them back in line with the code."
+  },
+  "hn07": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "qd0bb094d",
+   "sibling": "content-writer",
+   "split": "heldout",
+   "style": "ambiguous",
+   "text": "Turn my meeting notes into a post."
+  },
+  "hn08": {
+   "label": "neg",
+   "length": "terse",
+   "qid": "qfbee4346",
+   "sibling": "article",
+   "split": "train",
+   "style": "ambiguous",
+   "text": "Grab the text from this page for me."
+  },
+  "hn09": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "qbe3e8123",
+   "sibling": "kb-advisor",
+   "split": "train",
+   "style": "ambiguous",
+   "text": "We decided something about our deploy process last month and I need the doc where we wrote it down, plus anything else the team has noted about rollbacks, summarized into one answer."
+  },
+  "hn10": {
+   "label": "neg",
+   "length": "detailed",
+   "qid": "qf64c264b",
+   "sibling": "article",
+   "split": "heldout",
+   "style": "ambiguous",
+   "text": "Somebody pasted a long blog post URL in the channel and I want to keep the text for my notes, minus all the page clutter, so that I can search it later without opening the browser."
+  },
+  "hu01": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "q61ea6991",
+   "sibling": null,
+   "split": "train",
+   "style": "direct",
+   "text": "Humanize this README."
+  },
+  "hu02": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "q897946e4",
+   "sibling": null,
+   "split": "heldout",
+   "style": "direct",
+   "text": "Remove the AI slop from my landing page copy."
+  },
+  "hu03": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q0b21e2ae",
+   "sibling": null,
+   "split": "train",
+   "style": "direct",
+   "text": "Here's the draft of our blog post about the new pricing; it reads like a chatbot wrote it. Can you humanize it, strip the AI tells, and keep my voice and every fact and number exactly as they are?"
+  },
+  "hu04": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q95b428c7",
+   "sibling": null,
+   "split": "heldout",
+   "style": "direct",
+   "text": "Please run a prose-quality pass on the docs folder: flag the stock phrases and rhetorical filler, make surgical edits in place, then re-scan to confirm they are gone without changing any of the technical facts."
+  },
+  "hu05": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "qe2b3a938",
+   "sibling": null,
+   "split": "train",
+   "style": "symptom",
+   "text": "This changelog sounds robotic and padded."
+  },
+  "hu06": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "q694173d3",
+   "sibling": null,
+   "split": "heldout",
+   "style": "symptom",
+   "text": "Every sentence in this onboarding email starts the same way and reads machine-made."
+  },
+  "hu07": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q26217e06",
+   "sibling": null,
+   "split": "train",
+   "style": "symptom",
+   "text": "Our product page went through a few rounds with an LLM and now there are em-dashes everywhere, 'delve' and 'tapestry' in half the paragraphs, and triplets of adjectives; I need it to sound like a person again."
+  },
+  "hu08": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q59f5b787",
+   "sibling": null,
+   "split": "train",
+   "style": "symptom",
+   "text": "The locale strings and UI text in this PR were generated by a model and feel stilted and formulaic; the translators complained they read like marketing boilerplate, so tighten them up without altering the meaning."
+  },
+  "hu09": {
+   "label": "pos",
+   "length": "terse",
+   "qid": "q06aecc63",
+   "sibling": null,
+   "split": "heldout",
+   "style": "ambiguous",
+   "text": "Make this sound less like AI."
+  },
+  "hu10": {
+   "label": "pos",
+   "length": "detailed",
+   "qid": "q23790827",
+   "sibling": null,
+   "split": "train",
+   "style": "ambiguous",
+   "text": "I wrote this launch announcement with a lot of help from an assistant, and before it goes public I'd like someone to read it closely, fix the phrases that give that away, and keep everything the post claims intact."
+  }
+ }
+}
