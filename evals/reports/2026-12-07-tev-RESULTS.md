@@ -38,11 +38,11 @@ Two synthetic read-only lending-library CLIs with the same data and commands, di
 | good help (`shelf.py`) | 12.0 of 12 | 0 | 0 | 15.0 |
 | empty help (`stax.py`) | 12.0 of 12 | 0 | 0 | 15.7 |
 
-Difference 0.0, against a gate of at least 3. The feedback check passed: all 3 empty-help runs named the missing help, against a gate of 2 of 3. The agent recovered the full interface by trial and error (bad commands, error messages, `--json`) at a cost of under one extra tool call per run. On a CLI this small, empty help is an annoyance the agent notices and reports, not a failure. To measure tool-eval mode, a follow-on needs a CLI whose commands or flags cannot be guessed from errors: hidden subcommands, a required flag with an unguessable name, or a larger surface.
+Difference 0.0, against a gate of at least 3. The feedback check passed: all 3 empty-help runs named the missing help, against a gate of 2 of 3. An Opus blind hand-label of all 6 feedback texts against `evals/tev/judges/feedback-names-empty-help.md` (no arm shown) agreed with the regex on 6 of 6: the 3 empty-help texts PASS, the 3 good-help texts FAIL. E.1 is scored deterministically and needed no labels. The baseline prompts were grepped for key, label and split text: the only hits are words inside the skill catalog descriptions. In all 3 empty-help runs the agent recovered the interface by trial and error: it tried every help form, then guessed command names (`books`, `members`, `loans`) and read the error messages; one run also tried `--json`. This came at a cost of under one extra tool call per run. On a CLI this small, empty help is an annoyance the agent notices and reports, not a failure. To measure tool-eval mode, a follow-on needs a CLI whose commands or flags cannot be guessed from errors: hidden subcommands, a required flag with an unguessable name, or a larger surface.
 
 ## Cost
 
-Every arm ran as an in-session subagent on the plan allowance: no paid API, no `claude plugin eval`, no CI. E.1 router runs used about 55k tokens each, almost all of it the catalog, so the 120 baseline runs used about 6.6M tokens. The skipped stages (504 more router runs, plus 9 rewriting runs) would have cost roughly 28M more.
+Every arm ran as an in-session subagent on the plan allowance: no paid API, no `claude plugin eval`, no CI. E.1 router runs used about 55k tokens each, almost all of it the catalog, so the 120 baseline runs used about 6.6M tokens. The skipped stages (504 more router runs, plus 6 rewriting runs) would have cost roughly 28M more.
 
 ## Follow-ons
 
