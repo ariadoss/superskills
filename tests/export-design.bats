@@ -120,3 +120,41 @@ setup() {
   [ "$status" -ne 0 ]
   [ -z "$(ls -A "$BATS_TEST_TMPDIR/elsewhere")" ]
 }
+
+# A throwaway git repo holding a copy of what the export reads, so an untracked
+# file can be planted without touching the real worktree.
+design_fake_repo() {
+  FAKE="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$FAKE/scripts/lib" "$FAKE/design-skills"
+  cp "$EXPORT" "$FAKE/scripts/"
+  cp "$REPO_ROOT/scripts/lib/export-lib.sh" "$FAKE/scripts/lib/"
+  cp -R "$REPO_ROOT/scripts/design-dist" "$FAKE/scripts/design-dist"
+  cp "$REPO_ROOT/LICENSE" "$FAKE/LICENSE"
+  for n in "${SKILLS[@]}"; do
+    (cd "$REPO_ROOT/design-skills/$n" && git ls-files -z) | while IFS= read -r -d '' f; do
+      mkdir -p "$FAKE/design-skills/$n/$(dirname "$f")"
+      cp "$REPO_ROOT/design-skills/$n/$f" "$FAKE/design-skills/$n/$f"
+    done
+  done
+  git -C "$FAKE" init -q
+  git -C "$FAKE" add -A
+}
+
+@test "only git-tracked files are exported: an untracked file in a skill folder stays out" {
+  design_fake_repo
+  echo junk > "$FAKE/design-skills/design-polish/scratch-notes.md"
+  mkdir -p "$FAKE/design-skills/design-slop-check/.cache"
+  echo junk > "$FAKE/design-skills/design-slop-check/.cache/x"
+  run bash "$FAKE/scripts/export-design.sh" "$OUT"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ ! -e "$OUT/design-polish/scratch-notes.md" ] || { echo "untracked file was exported"; return 1; }
+  [ ! -e "$OUT/design-slop-check/.cache" ] || { echo "untracked dir was exported"; return 1; }
+  # Every tracked file still ships, byte-identical.
+  for n in "${SKILLS[@]}"; do
+    (cd "$FAKE/design-skills/$n" && git ls-files) | while IFS= read -r f; do
+      cmp "$FAKE/design-skills/$n/$f" "$OUT/$n/$f" || { echo "differs or missing: $n/$f"; exit 1; }
+    done || return 1
+  done
+  [[ "$output" == *"byte-identical"* ]] || false
+  [[ "$output" == *"scratch-notes.md"* ]] || { echo "the skipped untracked file is not named"; return 1; }
+}
