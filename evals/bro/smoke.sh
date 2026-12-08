@@ -52,12 +52,12 @@ smoke_bh() {
   local cpid=$!
   PIDS+=($cpid)
   for _ in $(seq 1 50); do curl -fs "http://127.0.0.1:$cdp/json/version" >/dev/null 2>&1 && break; sleep 0.2; done
-  export BH_TELEMETRY=0 BH_HOME="$TMP/bhhome" BU_CDP_URL="http://127.0.0.1:$cdp"
-  # The helper names below are the controller's to confirm against `browser-harness --help` after install.
+  export BH_TELEMETRY=0 BH_OWNER=bro-smoke BH_HOME="$TMP/bhhome" BU_CDP_URL="http://127.0.0.1:$cdp"
+  # Helper names confirmed against browser-harness 0.1.15 helpers.py (capture_screenshot, not screenshot).
   # Override the snippet with BRO_BH_SNIPPET (python source, may use $URL and $OUT) if the names differ.
   local snippet="${BRO_BH_SNIPPET:-new_tab(\"$URL\")
 wait_for_load()
-screenshot(\"$TMP/bh.png\")}"
+capture_screenshot(\"$TMP/bh.png\")}"
   printf '%s\n' "$snippet" | "$BH" >/dev/null 2>&1
   local rc=$?
   kill "$cpid" 2>/dev/null

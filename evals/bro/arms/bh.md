@@ -6,6 +6,8 @@ Set these on every `browser-harness` call, exactly:
 
 ```
 export BH_TELEMETRY=0
+export BH_UPDATE_CHECK=0
+export BH_OWNER="{{BH_HOME}}"
 export BH_HOME="{{BH_HOME}}"
 export BU_CDP_URL="http://127.0.0.1:{{CDP_PORT}}"
 BH="$HOME/.superskills-eval-tools/bh-venv/bin/browser-harness"

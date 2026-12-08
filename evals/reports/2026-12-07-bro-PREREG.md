@@ -50,7 +50,7 @@ Per arm: screenshots at 1280/768/375 on 6 clean pages; 8 planted + 4 clean layou
 
 - `evals/bro/arms/chrome.md` 05503e3acbc6f05acae95caf87078875c738a1548294b845737d3cff18954556
 - `evals/bro/arms/gstack.md` 90d2f9ebb0f4da53258a9c9fdf2a17e05eb77aaf8931d92a5f860254e8547be6
-- `evals/bro/arms/bh.md` 2bc2f5e866b54ffe4a7290f23e84bb50864e32f27269c42ad6add7efdb634c29
+- `evals/bro/arms/bh.md` 09faa81ef6dbc69a17ca23f39feb63cacae30d45ade1ddda7e42014caead1865 (revised 2026-12-07, see below; was 2bc2f5e866b54ffe4a7290f23e84bb50864e32f27269c42ad6add7efdb634c29)
 - `evals/bro/tasks/shots.md` 635e203c4557506c50f827dad13a97931acf550051122d75837badadb4aec00c
 - `evals/bro/tasks/layout.md` d7a409f45586bf4471555fa1353304420c60a3193991891bf73e6585f5ad4cfc
 - `evals/bro/tasks/console.md` dd06224b3f6f8c4acf1304355fdeb522bc27f4f3b0637c80674b430efffa68de
@@ -58,3 +58,12 @@ Per arm: screenshots at 1280/768/375 on 6 clean pages; 8 planted + 4 clean layou
 - `evals/bro/judges/layout.md` b4e9a345f7fc302bd23c3c61147325ee0228aa55462c7146338f04b95b7e2c5c
 - `evals/bro/rubric/bro-rubric.md` 8d22a41416522336228c00f56d77993c6b37fc00cc94fe4b500f9ee7fb820959
 - fixture site tree (all page files, `site_sha256` in the key) 00149d1e5a4eb78574fa3650bb67531140bba46750f8a16c60b96d5b6fecf6ed
+
+## Revision 2026-12-07, before any comparative run
+
+After installing browser-harness 0.1.15, two isolation lines were added to `evals/bro/arms/bh.md`. Nothing measured changed: no task, page, judge, rubric or threshold.
+
+- `BH_UPDATE_CHECK=0`. Without it the tool queries PyPI for a newer version on every call and prints an upgrade hint that tells agents to run `--update`.
+- `BH_OWNER` set to the run's throwaway home. Without it a subagent shares its parent session's browser tabs.
+
+The smoke script's screenshot helper was also corrected from `screenshot` to `capture_screenshot`, the 0.1.15 name. With that fix all three drivers pass `evals/bro/smoke.sh`.
