@@ -156,6 +156,40 @@ PY
   [ "$status" -eq 0 ]
 }
 
+@test "png_info judges pixels, not filtered bytes: a flat page with a header band is drawn" {
+  run python3 - "$D" <<'PY'
+import os, struct, sys, tempfile, zlib
+sys.path.insert(0, sys.argv[1])
+import lib
+def sub_filter(row, bpp):
+    return bytes([1]) + bytes((row[i] - (row[i - bpp] if i >= bpp else 0)) & 0xFF for i in range(len(row)))
+def up_filter(row, prev):
+    return bytes([2]) + bytes((row[i] - prev[i]) & 0xFF for i in range(len(row)))
+def rgb_png(w, h, colour_at, filt):
+    rows, prev = [], bytes(w * 3)
+    for y in range(h):
+        row = b"".join(bytes(colour_at(x, y)) for x in range(w))
+        rows.append(sub_filter(row, 3) if filt == "sub" else up_filter(row, prev))
+        prev = row
+    def chunk(k, b):
+        c = struct.pack(">I", len(b)) + k + b
+        return c + struct.pack(">I", zlib.crc32(k + b) & 0xFFFFFFFF)
+    return lib.PNG_SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b"")
+d = tempfile.mkdtemp()
+bg, band = (245, 247, 250), (30, 54, 90)
+page = lambda x, y: band if y < 10 else bg
+flat = lambda x, y: bg
+for filt in ("sub", "up"):
+    p, q = os.path.join(d, filt + "-page.png"), os.path.join(d, filt + "-flat.png")
+    open(p, "wb").write(rgb_png(600, 100, page, filt))
+    open(q, "wb").write(rgb_png(600, 100, flat, filt))
+    assert lib.png_info(p) == (600, 100, True), (filt, lib.png_info(p))
+    assert lib.png_info(q) == (600, 100, False), (filt, lib.png_info(q))
+PY
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
 @test "console matching ignores case and punctuation and needs every expected token" {
   run python3 - "$D" <<'PY'
 import sys

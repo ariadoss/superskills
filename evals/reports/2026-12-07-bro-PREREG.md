@@ -67,3 +67,9 @@ After installing browser-harness 0.1.15, two isolation lines were added to `eval
 - `BH_OWNER` set to the run's throwaway home. Without it a subagent shares its parent session's browser tabs.
 
 The smoke script's screenshot helper was also corrected from `screenshot` to `capture_screenshot`, the 0.1.15 name. With that fix all three drivers pass `evals/bro/smoke.sh`.
+
+## Revision 2026-12-07, after the chrome baseline, before any candidate run was scored
+
+The blank-screenshot check in `evals/bro/lib.py` (`png_info`) was wrong. It counted the PNG's bytes after row filtering, and on any page with a flat background those bytes are almost all zero, so it called real pages blank. Under it, 2 of the 6 chrome shot sets (form and gallery, at 1280 and 768) failed although every file was a correct, fully drawn screenshot (checked by eye).
+
+The check now undoes the row filters and counts pixels: an image is drawn when more than 0.5% of its pixels differ from the most common one. A new test in `tests/bro-build.bats` builds screenshot-like RGB images with Sub and Up filters; it failed on the old code and passes on the new. The fix applies to every arm alike. No task, page, judge, rubric, threshold or gate line changed. The chrome baseline was scored once under the old check before the fix; the results report the corrected numbers and names this change.

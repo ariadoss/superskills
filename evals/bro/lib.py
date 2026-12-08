@@ -22,7 +22,9 @@ def wilson(k, n, z=Z):
 def png_info(path):
     """(width, height, nonblank) of a PNG, or None when the file is missing or not a readable PNG.
 
-    nonblank is True when the decoded pixel bytes are not (almost) one repeated value.
+    nonblank is True when more than 0.5% of pixels differ from the most common pixel.
+    Pixels are counted after undoing the PNG row filters: filtered bytes are mostly
+    zero on any page with a flat background, so counting them calls real pages blank.
     """
     try:
         with open(path, "rb") as f:
@@ -38,7 +40,7 @@ def png_info(path):
             kind = data[pos + 4:pos + 8]
             body = data[pos + 8:pos + 8 + ln]
             if kind == b"IHDR":
-                width, height = struct.unpack(">II", body[:8])
+                width, height, depth, ctype = struct.unpack(">IIBB", body[:10])
             elif kind == b"IDAT":
                 idat.append(body)
             elif kind == b"IEND":
@@ -49,12 +51,50 @@ def png_info(path):
         return None
     if width is None or not raw:
         return None
+    pixels = _unfilter(raw, width, height, depth, ctype)
+    if not pixels:
+        return None
     counts = {}
-    for b in raw:
-        counts[b] = counts.get(b, 0) + 1
-    modal = max(counts.values())
-    nonblank = len(counts) >= 8 and (len(raw) - modal) / len(raw) > 0.005
+    for p in pixels:
+        counts[p] = counts.get(p, 0) + 1
+    nonblank = (len(pixels) - max(counts.values())) / len(pixels) > 0.005
     return (width, height, nonblank)
+
+
+CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+
+
+def _paeth(a, b, c):
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+
+
+def _unfilter(raw, width, height, depth, ctype):
+    """Pixels (as byte strings) of a non-interlaced PNG, or [] when the data does not fit."""
+    if ctype not in CHANNELS or depth not in (8, 16):
+        return []
+    bpp = CHANNELS[ctype] * depth // 8
+    stride = width * bpp
+    if len(raw) < height * (stride + 1):
+        return []
+    pixels, prev = [], bytearray(stride)
+    for y in range(height):
+        ftype, row = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = row[i - bpp] if i >= bpp else 0
+            b, c = prev[i], (prev[i - bpp] if i >= bpp else 0)
+            if ftype == 1:
+                row[i] = (row[i] + a) & 0xFF
+            elif ftype == 2:
+                row[i] = (row[i] + b) & 0xFF
+            elif ftype == 3:
+                row[i] = (row[i] + (a + b) // 2) & 0xFF
+            elif ftype == 4:
+                row[i] = (row[i] + _paeth(a, b, c)) & 0xFF
+        pixels.extend(bytes(row[x:x + bpp]) for x in range(0, stride, bpp))
+        prev = row
+    return pixels
 
 
 def norm(s):
