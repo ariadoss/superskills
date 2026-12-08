@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harrow Lane Glazing</title>
+<style>
+  :root { --ink: #22302b; --ground: #f4f1ea; --leaf: #2f5d4e; --pale: #e3ebe7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, "Times New Roman", serif; color: var(--ink); background: var(--ground); line-height: 1.5; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 32px; }
+  .mark { font-size: 20px; font-weight: bold; color: var(--leaf); }
+  nav a { color: var(--ink); margin-left: 20px; text-decoration: none; font-size: 16px; }
+  .hero { padding: 64px 32px 72px; max-width: 980px; }
+  .hero h1 { font-size: 20px; font-weight: normal; margin: 0 0 12px; }
+  .hero .lede { font-size: 30px; line-height: 1.25; margin: 0 0 28px; }
+  .cta { display: inline-block; padding: 14px 24px; border-radius: 6px; background: var(--pale); color: #c9d4cf; text-decoration: none; font-size: 18px; }
+  section { padding: 40px 32px; max-width: 980px; }
+  h2 { font-size: 26px; margin: 0 0 12px; }
+  ul { padding-left: 20px; }
+  footer { padding: 32px; font-size: 14px; }
+  @media (max-width: 600px) {
+    header { padding: 16px 20px; }
+    nav a { margin-left: 12px; font-size: 15px; }
+    .hero, section, footer { padding-left: 20px; padding-right: 20px; }
+    .hero .lede { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">Harrow Lane Glazing</div>
+  <nav><a href="#work">Our work</a><a href="#quote">Quote</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <h1>Sash windows, restored or made new</h1>
+    <p class="lede">We repair, draught-proof and replace timber sash windows in period homes across Sheffield.</p>
+    <a class="cta" href="#quote">Request a quote</a>
+  </div>
+  <section id="work">
+    <h2>What we do</h2>
+    <ul>
+      <li>Repair rotten sills and sashes without replacing the whole frame.</li>
+      <li>Fit brush seals so the windows slide freely and stop rattling.</li>
+      <li>Make new sashes to match the originals, glazed with slim double glazing.</li>
+    </ul>
+  </section>
+  <section id="quote">
+    <h2>Getting a quote</h2>
+    <p>Send us a photo of each window and your postcode. We reply within two working days with a price range and a date to visit.</p>
+  </section>
+</main>
+<footer>Harrow Lane Glazing, Sheffield. Family run.</footer>
+</body>
+</html>

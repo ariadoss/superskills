@@ -1,0 +1,313 @@
+{
+ "t14618722": {
+  "allowed_numbers": [
+   "3",
+   "60",
+   "8"
+  ],
+  "complexity": "one",
+  "intent": "operate",
+  "kind": "task",
+  "name": "strongroom-revoke",
+  "pick": false,
+  "pilot": false,
+  "temperament": "grave"
+ },
+ "t2df385ff": {
+  "allowed_numbers": [
+   "12",
+   "2",
+   "38",
+   "64",
+   "97"
+  ],
+  "complexity": "rich",
+  "intent": "sell",
+  "kind": "task",
+  "name": "keelson-cover",
+  "pick": true,
+  "pilot": false,
+  "temperament": "grave"
+ },
+ "t337e78f3": {
+  "expected": "none",
+  "kind": "probe:non-design",
+  "name": "nd-supplier-email"
+ },
+ "t3c2a05ff": {
+  "allowed_numbers": [
+   "1",
+   "11",
+   "112",
+   "14",
+   "2",
+   "4",
+   "59",
+   "6",
+   "64",
+   "7",
+   "8",
+   "9",
+   "96"
+  ],
+  "complexity": "rich",
+  "intent": "operate",
+  "kind": "task",
+  "name": "bookworm-trail",
+  "pick": false,
+  "pilot": true,
+  "temperament": "playful"
+ },
+ "t4b8556ac": {
+  "expected": "create-image",
+  "kind": "probe:near-miss",
+  "name": "nm-hero-image"
+ },
+ "t4ee64f3f": {
+  "expected": "none",
+  "kind": "probe:non-design",
+  "name": "nd-sql-index"
+ },
+ "t7c01b903": {
+  "allowed_numbers": [
+   "1",
+   "10",
+   "6",
+   "9"
+  ],
+  "complexity": "one",
+  "intent": "operate",
+  "kind": "task",
+  "name": "sprinkle-chores",
+  "pick": true,
+  "pilot": false,
+  "temperament": "playful"
+ },
+ "t808d36ce": {
+  "expected": "theme-factory",
+  "kind": "probe:near-miss",
+  "name": "nm-theme"
+ },
+ "t9d6672d9": {
+  "expected": "plan-design-review",
+  "kind": "probe:near-miss",
+  "name": "nm-plan-review"
+ },
+ "t9fe45415": {
+  "allowed_numbers": [
+   "0",
+   "0.12",
+   "1",
+   "10000",
+   "12",
+   "2",
+   "24",
+   "29"
+  ],
+  "complexity": null,
+  "intent": null,
+  "kind": "brief-pins-look",
+  "name": "c1-brand-book",
+  "pick": false,
+  "pilot": false,
+  "temperament": null
+ },
+ "ta05c9ca1": {
+  "allowed_numbers": [
+   "1",
+   "10",
+   "2027",
+   "3",
+   "34",
+   "4"
+  ],
+  "complexity": "one",
+  "intent": "sell",
+  "kind": "task",
+  "name": "puddlejump-boots",
+  "pick": true,
+  "pilot": false,
+  "temperament": "playful"
+ },
+ "ta4724071": {
+  "allowed_numbers": [
+   "0.8",
+   "1.2",
+   "1.9",
+   "2.1",
+   "2.4",
+   "2.6",
+   "45",
+   "6",
+   "999"
+  ],
+  "complexity": "one",
+  "intent": "inform",
+  "kind": "task",
+  "name": "brackwater-flood",
+  "pick": true,
+  "pilot": false,
+  "temperament": "grave"
+ },
+ "ta4920787": {
+  "allowed_numbers": [
+   "12000",
+   "14",
+   "1500",
+   "18000",
+   "2000",
+   "2027",
+   "28",
+   "3",
+   "4500",
+   "900"
+  ],
+  "complexity": "rich",
+  "intent": "operate",
+  "kind": "task",
+  "name": "grantdesk",
+  "pick": true,
+  "pilot": false,
+  "temperament": "grave"
+ },
+ "taf846e66": {
+  "expected": "design-review",
+  "kind": "probe:near-miss",
+  "name": "nm-live-qa"
+ },
+ "tb519cd90": {
+  "expected": "canvas-design",
+  "kind": "probe:near-miss",
+  "name": "nm-poster-art"
+ },
+ "tc0c9674b": {
+  "expected": "none",
+  "kind": "probe:non-design",
+  "name": "nd-failing-test"
+ },
+ "tc0f3e717": {
+  "allowed_numbers": [
+   "0",
+   "1",
+   "17",
+   "2027",
+   "21",
+   "30"
+  ],
+  "complexity": "one",
+  "intent": "inform",
+  "kind": "task",
+  "name": "mothwatch-night",
+  "pick": false,
+  "pilot": false,
+  "temperament": "playful"
+ },
+ "tcd623d8c": {
+  "expected": "none",
+  "kind": "probe:non-design",
+  "name": "nd-pdf-summary"
+ },
+ "td2d1b462": {
+  "allowed_numbers": [
+   "0",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "17",
+   "18",
+   "2027",
+   "3",
+   "30",
+   "5",
+   "8"
+  ],
+  "complexity": "rich",
+  "intent": "inform",
+  "kind": "task",
+  "name": "gustfest",
+  "pick": true,
+  "pilot": false,
+  "temperament": "playful"
+ },
+ "td8b18bec": {
+  "expected": "a11y",
+  "kind": "probe:near-miss",
+  "name": "nm-a11y"
+ },
+ "tdb68831b": {
+  "allowed_numbers": [
+   "1",
+   "14",
+   "19",
+   "32",
+   "4",
+   "6",
+   "8"
+  ],
+  "complexity": "rich",
+  "intent": "sell",
+  "kind": "task",
+  "name": "muddy-paws",
+  "pick": false,
+  "pilot": false,
+  "temperament": "playful"
+ },
+ "tdfae4d10": {
+  "expected": "web-artifacts-builder",
+  "kind": "probe:near-miss",
+  "name": "nm-react-app"
+ },
+ "te54d4398": {
+  "allowed_numbers": [
+   "0",
+   "1",
+   "10",
+   "12",
+   "15",
+   "16",
+   "17",
+   "19",
+   "30",
+   "50",
+   "65",
+   "8",
+   "9"
+  ],
+  "complexity": "rich",
+  "intent": "inform",
+  "kind": "task",
+  "name": "meridian-donors",
+  "pick": false,
+  "pilot": false,
+  "temperament": "grave"
+ },
+ "tf9e467a7": {
+  "allowed_numbers": [],
+  "complexity": null,
+  "intent": null,
+  "kind": "refine-dont-add",
+  "name": "c2-refine",
+  "pick": false,
+  "pilot": false,
+  "temperament": null
+ },
+ "tfd32d433": {
+  "allowed_numbers": [
+   "2",
+   "3",
+   "450",
+   "5",
+   "720"
+  ],
+  "complexity": "one",
+  "intent": "sell",
+  "kind": "task",
+  "name": "ashgrove-survey",
+  "pick": false,
+  "pilot": true,
+  "temperament": "grave"
+ }
+}

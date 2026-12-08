@@ -1,0 +1,1 @@
+   - **One motion moment:** spend the motion on one orchestrated moment, such as the first screen arriving or the main action answering, with staggered timing, instead of small effects scattered over every element. The page reads in full without it.

@@ -1,0 +1,24 @@
+Frozen copy of the frontend-design skill for the D-A `fd` and `pack+fd` arms. Byte-identical; never edited.
+
+Found locally only (no network was used):
+  SKILL.md     <- ~/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/skills/frontend-design/SKILL.md
+  LICENSE.txt  <- ~/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/skills/frontend-design/LICENSE.txt
+  LICENSE      <- ~/.claude/plugins/marketplaces/claude-plugins-official/plugins/frontend-design/LICENSE (Apache-2.0)
+
+Plugin version: 1.1.1 (plugin.json). The same SKILL.md bytes sit in the plugin cache at
+~/.claude/plugins/cache/claude-plugins-official/frontend-design/1.1.1/.
+Marketplace checkout: claude-plugins-official, .gcs-sha c089d18a459b7dbe7f9bef0b72051eff412c5f80
+(the marketplace folder is not a git repository, so no commit log could be read).
+
+sha256:
+  SKILL.md     d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3
+  LICENSE.txt  0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594
+  LICENSE      cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+
+NOT c82f95b. The adoption plan names anthropics/skills commit c82f95b as the source to freeze. That commit
+is not available on this machine and could not be fetched (no network), so this copy is the newest local
+one, plugin 1.1.1. An older cached copy (plugin cache e33a9ec0973a, SKILL.md sha256 1608ea77...) is
+55 lines with different wording and no template-chrome list; it was not used. Whether 1.1.1 matches
+c82f95b byte for byte is unverified.
+
+The upstream text contains em-dashes; it is kept byte-identical for provenance, as with dc's playground copy.

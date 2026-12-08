@@ -1,0 +1,554 @@
+{
+ "r04be417fad": {
+  "arm": "none",
+  "item": "t3c2a05ff",
+  "kind": "task",
+  "stage": "pilot"
+ },
+ "r0c2e065f88": {
+  "arm": "pack",
+  "item": "tf9e467a7",
+  "kind": "refine-dont-add",
+  "stage": "baseline"
+ },
+ "r0d73f88a2d": {
+  "arm": "pack",
+  "item": "td2d1b462",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r1539e5518d": {
+  "arm": "packfd",
+  "item": "t2df385ff",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r1a27df6ed0": {
+  "arm": "packp",
+  "item": "t2df385ff",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r1a46414ca0": {
+  "arm": "pack",
+  "item": "t2df385ff",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r201650467c": {
+  "arm": "pack",
+  "item": "t9fe45415",
+  "kind": "brief-pins-look",
+  "stage": "baseline"
+ },
+ "r254642033a": {
+  "arm": "none",
+  "item": "ta4724071",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r264e81865a": {
+  "arm": "fd",
+  "item": "ta05c9ca1",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r28b877dd95": {
+  "arm": "packfd",
+  "item": "ta05c9ca1",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r28cc95a85c": {
+  "arm": "packfd",
+  "item": "ta4920787",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r2c379299c1": {
+  "arm": "packfd",
+  "item": "tdb68831b",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r2cca76e0ea": {
+  "arm": "fd",
+  "item": "ta4920787",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r30477fce1a": {
+  "arm": "packp",
+  "item": "tf9e467a7",
+  "kind": "refine-dont-add",
+  "stage": "candidate"
+ },
+ "r338ad16366": {
+  "arm": "packfd",
+  "item": "ta4724071",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r374b4ab8c4": {
+  "arm": "none",
+  "item": "td2d1b462",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r376c15557d": {
+  "arm": "packfd",
+  "item": "t14618722",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r37bd877b22": {
+  "arm": "packp",
+  "item": "t7c01b903",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r3ab7a38a9e": {
+  "arm": "none",
+  "item": "te54d4398",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r3ab856e41f": {
+  "arm": "packfd",
+  "item": "tf9e467a7",
+  "kind": "refine-dont-add",
+  "stage": "candidate"
+ },
+ "r3d8bac4db2": {
+  "arm": "fd",
+  "item": "t14618722",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r413ee55961": {
+  "arm": "pack",
+  "item": "tfd32d433",
+  "kind": "task",
+  "stage": "pilot"
+ },
+ "r432bac049a": {
+  "arm": "pack",
+  "item": "ta05c9ca1",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r492150a2db": {
+  "arm": "packfd",
+  "item": "td2d1b462",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r4923b43393": {
+  "arm": "packp",
+  "item": "ta05c9ca1",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r57d332178e": {
+  "arm": "none",
+  "item": "tf9e467a7",
+  "kind": "refine-dont-add",
+  "stage": "baseline"
+ },
+ "r5a86492f15": {
+  "arm": "fd",
+  "item": "td2d1b462",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r5b9c6dd26e": {
+  "arm": "packfd",
+  "item": "t7c01b903",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r5e24fa62bd": {
+  "arm": "fd",
+  "item": "t9fe45415",
+  "kind": "brief-pins-look",
+  "stage": "candidate"
+ },
+ "r62e1ff2920": {
+  "arm": "fd",
+  "item": "tfd32d433",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r63c6c11d53": {
+  "arm": "packp",
+  "item": "td2d1b462",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r68e8663a84": {
+  "arm": "packfd",
+  "item": "t3c2a05ff",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r7196199b44": {
+  "arm": "fd",
+  "item": "t7c01b903",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r7657a210e9": {
+  "arm": "packp",
+  "item": "tdb68831b",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r77fe768045": {
+  "arm": "none",
+  "item": "tdb68831b",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r7b50dcf874": {
+  "arm": "pack",
+  "item": "ta4920787",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r7bf91d7f54": {
+  "arm": "packfd",
+  "item": "tc0f3e717",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r82adc9af9f": {
+  "arm": "none",
+  "item": "t9fe45415",
+  "kind": "brief-pins-look",
+  "stage": "baseline"
+ },
+ "r8727d7dbfa": {
+  "arm": "packp",
+  "item": "t3c2a05ff",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r89d33d8196": {
+  "arm": "pack",
+  "item": "t3c2a05ff",
+  "kind": "task",
+  "stage": "pilot"
+ },
+ "r8d1c5b3fa6": {
+  "arm": "packp",
+  "item": "tfd32d433",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r95f3a64e58": {
+  "arm": "fd",
+  "item": "t3c2a05ff",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r989c703959": {
+  "arm": "packp",
+  "item": "t14618722",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r9b243413d5": {
+  "arm": "pack",
+  "item": "tdb68831b",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "r9fa6de8417": {
+  "arm": "packp",
+  "item": "tc0f3e717",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "r9fc07666ae": {
+  "arm": "pack",
+  "item": "tc0f3e717",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "ra1647e18e9": {
+  "arm": "fd",
+  "item": "tdb68831b",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "ra5f5166047": {
+  "arm": "fd",
+  "item": "ta4724071",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "ra78468df0f": {
+  "arm": "pack",
+  "item": "ta4724071",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rac30f73747": {
+  "arm": "fd",
+  "item": "tf9e467a7",
+  "kind": "refine-dont-add",
+  "stage": "candidate"
+ },
+ "rb94923bb6c": {
+  "arm": "none",
+  "item": "t14618722",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rbd2716eb4a": {
+  "arm": "none",
+  "item": "tfd32d433",
+  "kind": "task",
+  "stage": "pilot"
+ },
+ "rcd09df9833": {
+  "arm": "fd",
+  "item": "t2df385ff",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "rcd8c8dc300": {
+  "arm": "fd",
+  "item": "te54d4398",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "rcd9e73be23": {
+  "arm": "packp",
+  "item": "ta4724071",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "rceac7d07d0": {
+  "arm": "pack",
+  "item": "t14618722",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rcf08c5b3b2": {
+  "arm": "pack",
+  "item": "te54d4398",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rd1184e461e": {
+  "arm": "packfd",
+  "item": "tfd32d433",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "rd3b90f1c54": {
+  "arm": "none",
+  "item": "ta05c9ca1",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rd9ddc8f1ec": {
+  "arm": "pack",
+  "item": "t7c01b903",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rdeca580c30": {
+  "arm": "none",
+  "item": "ta4920787",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rebe7083740": {
+  "arm": "none",
+  "item": "t7c01b903",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rec35fdee1b": {
+  "arm": "packp",
+  "item": "te54d4398",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "red7db950b6": {
+  "arm": "none",
+  "item": "tc0f3e717",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "ref81fa7625": {
+  "arm": "fd",
+  "item": "tc0f3e717",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "rf093b0dcb9": {
+  "arm": "packp",
+  "item": "t9fe45415",
+  "kind": "brief-pins-look",
+  "stage": "candidate"
+ },
+ "rf2e657ec5b": {
+  "arm": "none",
+  "item": "t2df385ff",
+  "kind": "task",
+  "stage": "baseline"
+ },
+ "rf9352c1df6": {
+  "arm": "packfd",
+  "item": "te54d4398",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "rfe34b38527": {
+  "arm": "packfd",
+  "item": "t9fe45415",
+  "kind": "brief-pins-look",
+  "stage": "candidate"
+ },
+ "rffb6ebd895": {
+  "arm": "packp",
+  "item": "ta4920787",
+  "kind": "task",
+  "stage": "candidate"
+ },
+ "s09698bb70f": {
+  "arm": "router",
+  "item": "td8b18bec",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s0cf9724e30": {
+  "arm": "router",
+  "item": "tc0c9674b",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s0ecbc986ff": {
+  "arm": "router",
+  "item": "tcd623d8c",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "s176357d736": {
+  "arm": "router",
+  "item": "tb519cd90",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "s1d657fee21": {
+  "arm": "router",
+  "item": "t337e78f3",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s20b693ebb6": {
+  "arm": "router",
+  "item": "t9d6672d9",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s2b3bf23d9f": {
+  "arm": "router",
+  "item": "tb519cd90",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s3c61ee85c7": {
+  "arm": "router",
+  "item": "t337e78f3",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "s422df104e3": {
+  "arm": "router",
+  "item": "taf846e66",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s6b4d8620bd": {
+  "arm": "router",
+  "item": "t4b8556ac",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s83c4478f3f": {
+  "arm": "router",
+  "item": "tdfae4d10",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "s89f6f69c4f": {
+  "arm": "router",
+  "item": "t4ee64f3f",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "s95c313335e": {
+  "arm": "router",
+  "item": "tdfae4d10",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "sb27fb52c0d": {
+  "arm": "router",
+  "item": "t808d36ce",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "sb4acd03e78": {
+  "arm": "router",
+  "item": "t4b8556ac",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "sc0bcf40737": {
+  "arm": "router",
+  "item": "t9d6672d9",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "sc6058d88e0": {
+  "arm": "router",
+  "item": "td8b18bec",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "sc7f32c7069": {
+  "arm": "router",
+  "item": "t4ee64f3f",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "scae107db9a": {
+  "arm": "router",
+  "item": "t808d36ce",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "sd19ea94d72": {
+  "arm": "router",
+  "item": "taf846e66",
+  "kind": "probe",
+  "stage": "select-candidate"
+ },
+ "sd936fc629f": {
+  "arm": "router",
+  "item": "tcd623d8c",
+  "kind": "probe",
+  "stage": "select-baseline"
+ },
+ "se52263f49d": {
+  "arm": "router",
+  "item": "tc0c9674b",
+  "kind": "probe",
+  "stage": "select-candidate"
+ }
+}

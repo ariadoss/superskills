@@ -1,0 +1,50 @@
+{
+ "_note": "Selection-probe neighbours. design-review, a11y, plan-design-review, create-image and debug are the descriptions installed on this machine on 2026-12-08 (gstack, superskills and anthropic-skills listings). theme-factory, web-artifacts-builder and canvas-design (anthropics/skills) have no local copy, and the installed pdf skill shows no description: their one-line descriptions are written here from the upstream skills' stated purpose and are a reconstruction, not upstream text.",
+ "skills": [
+  {
+   "name": "theme-factory",
+   "source": "reconstructed",
+   "description": "Style an artifact (slides, documents, reports, HTML pages) with one of a set of ready-made themes, each a fixed colour palette and font pairing, or generate a new theme on request and apply it."
+  },
+  {
+   "name": "web-artifacts-builder",
+   "source": "reconstructed",
+   "description": "Build elaborate multi-component HTML artifacts with React, Tailwind CSS and shadcn/ui, bundled to one file. Use for complex artifacts that need state management, routing or many components; not for simple single-file HTML pages."
+  },
+  {
+   "name": "canvas-design",
+   "source": "reconstructed",
+   "description": "Create original visual art as .png or .pdf files (posters, art pieces, static designs) from a written design philosophy, refining the composition rather than adding to it."
+  },
+  {
+   "name": "design-review",
+   "source": "installed",
+   "description": "Designer's eye QA: finds and fixes visual, spacing, hierarchy issues; --build checks UI while you build it. Use for: visual design audit, design qa. (gstack)"
+  },
+  {
+   "name": "a11y",
+   "source": "installed",
+   "description": "Accessibility audit for frontend changes \u2014 WCAG 2.2 AA, screen-reader compatibility, keyboard navigation, focus management, ARIA correctness, color contrast, and reduced-motion. Static diff-scoped analysis (safe to auto-run) plus an optional dynamic axe pass against a running app. Use when asked to \"check accessibility\", \"a11y audit\", \"screen reader check\", \"WCAG\", \"is this accessible\", \"keyboard navigation\", \"ARIA review\", or after heavy frontend work."
+  },
+  {
+   "name": "plan-design-review",
+   "source": "installed",
+   "description": "Designer's eye plan review \u2014 interactive, like CEO and Eng review. Use for: design plan review, review ux plan. (gstack)"
+  },
+  {
+   "name": "create-image",
+   "source": "installed",
+   "description": "Generate an image using Azure OpenAI GPT-Image-2. Usage: /create-image <prompt> [--size 1024x1024] [--output path/to/output.png]"
+  },
+  {
+   "name": "debug",
+   "source": "installed",
+   "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes"
+  },
+  {
+   "name": "pdf",
+   "source": "reconstructed",
+   "description": "Read, extract from, create, merge or fill PDF files."
+  }
+ ]
+}

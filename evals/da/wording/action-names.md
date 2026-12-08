@@ -1,0 +1,1 @@
+- **Names that persist:** the words that start an action carry through it. A button called "Request a quote" opens a form headed for the quote, a submit button that says what it sends, and a success message that names the quote; never "Get started", then "Submit", then "Thanks!".

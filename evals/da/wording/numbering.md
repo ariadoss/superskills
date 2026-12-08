@@ -1,0 +1,1 @@
+- Number items (01, 02, 03 or Step 1, 2, 3) only when they are a real sequence the visitor follows in that order. Numbers on features, values or services are decoration, and they read as a template.

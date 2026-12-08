@@ -28,3 +28,10 @@ evals/h/out/
 evals/h/prompts/
 evals/h/work/
 evals/h/__pycache__/
+evals/da/out/
+evals/da/prompts/
+evals/da/work/
+evals/da/__pycache__/
+evals/da-KEY/probe/
+evals/da-KEY/shots/
+evals/da-KEY/sheets/
