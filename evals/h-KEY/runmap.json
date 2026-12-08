@@ -1,0 +1,962 @@
+{
+ "r0063175795": {
+  "arm": "omc",
+  "batch": 5,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r02cf5a65fc": {
+  "arm": "omc",
+  "batch": 2,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r03a3d30479": {
+  "arm": "native",
+  "batch": 5,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r056b56b4cc": {
+  "arm": "gstack",
+  "batch": 5,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r05a2c6991f": {
+  "arm": "plain",
+  "batch": 9,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r05cccfcd1a": {
+  "arm": "native",
+  "batch": 2,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r087629a120": {
+  "arm": "native",
+  "batch": 5,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r087fdf25e5": {
+  "arm": "gstack",
+  "batch": 9,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r08b23c66f7": {
+  "arm": "plain",
+  "batch": 9,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r08c0965121": {
+  "arm": "omc",
+  "batch": 2,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0973316e36": {
+  "arm": "native",
+  "batch": 2,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r09bee5422a": {
+  "arm": "plain",
+  "batch": 10,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0b38d54aca": {
+  "arm": "native",
+  "batch": 9,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0f8309a77e": {
+  "arm": "gstack",
+  "batch": 9,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0f83edea2d": {
+  "arm": "native",
+  "batch": 2,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r0fcc9b60d2": {
+  "arm": "native",
+  "batch": 9,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r0fcd563701": {
+  "arm": "gstack",
+  "batch": 9,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r145860bd47": {
+  "arm": "plain",
+  "batch": 5,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r1b6c935d93": {
+  "arm": "native",
+  "batch": 3,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r1cecbe3931": {
+  "arm": "omc",
+  "batch": 2,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r1e0c6fee30": {
+  "arm": "native",
+  "batch": 9,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r1f678d5fe2": {
+  "arm": "omc",
+  "batch": 9,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r2eec488696": {
+  "arm": "gstack",
+  "batch": 5,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3160d91820": {
+  "arm": "plain",
+  "batch": 5,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3aa384f4c2": {
+  "arm": "omc",
+  "batch": 5,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3c48559205": {
+  "arm": "gstack",
+  "batch": 2,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r3d1299d53b": {
+  "arm": "omc",
+  "batch": 9,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r3e21f05825": {
+  "arm": "omc",
+  "batch": 6,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r3e5175d88e": {
+  "arm": "omc",
+  "batch": 6,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r41ef76d3c1": {
+  "arm": "gstack",
+  "batch": 10,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r44411ae7f8": {
+  "arm": "gstack",
+  "batch": 10,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r45585dbcd0": {
+  "arm": "native",
+  "batch": 10,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4883b75a9a": {
+  "arm": "omc",
+  "batch": 10,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r4a6d7ae677": {
+  "arm": "gstack",
+  "batch": 5,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r4ad03025d7": {
+  "arm": "gstack",
+  "batch": 2,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r5038934db3": {
+  "arm": "plain",
+  "batch": 6,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5726cd72a9": {
+  "arm": "gstack",
+  "batch": 6,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r576041b48f": {
+  "arm": "plain",
+  "batch": 6,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r59a3ec9aa4": {
+  "arm": "gstack",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r59bc296c4a": {
+  "arm": "gstack",
+  "batch": 2,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r5b904ce906": {
+  "arm": "omc",
+  "batch": 10,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r5b935b89cb": {
+  "arm": "native",
+  "batch": 5,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5c5a79e405": {
+  "arm": "native",
+  "batch": 6,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5f83bcb593": {
+  "arm": "native",
+  "batch": 6,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6115682319": {
+  "arm": "native",
+  "batch": 3,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r64fd3639c0": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r656e44871f": {
+  "arm": "plain",
+  "batch": 6,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6a474aedc4": {
+  "arm": "gstack",
+  "batch": 6,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r6d5b878bc6": {
+  "arm": "native",
+  "batch": 10,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r6dc1cd09d2": {
+  "arm": "omc",
+  "batch": 10,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r7308040c40": {
+  "arm": "omc",
+  "batch": 3,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r76e748ccbf": {
+  "arm": "plain",
+  "batch": 7,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r7b7afd04d7": {
+  "arm": "gstack",
+  "batch": 2,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r81067f4a71": {
+  "arm": "gstack",
+  "batch": 7,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r82869a147f": {
+  "arm": "native",
+  "batch": 3,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r8c331db644": {
+  "arm": "omc",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r8e07e9767a": {
+  "arm": "native",
+  "batch": 3,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r97df4f424d": {
+  "arm": "gstack",
+  "batch": 7,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9c76a779a0": {
+  "arm": "native",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r9e892374be": {
+  "arm": "native",
+  "batch": 7,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r9f78c186ec": {
+  "arm": "gstack",
+  "batch": 3,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "ra1f4ffac9b": {
+  "arm": "omc",
+  "batch": 3,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 1,
+  "stage": "main"
+ },
+ "ra48c945869": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "ra5ef73f032": {
+  "arm": "omc",
+  "batch": 6,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 2,
+  "stage": "main"
+ },
+ "ra82c2b4016": {
+  "arm": "omc",
+  "batch": 3,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 1,
+  "stage": "main"
+ },
+ "racc1e00b71": {
+  "arm": "native",
+  "batch": 11,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 3,
+  "stage": "main"
+ },
+ "raea9933765": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rb3a069311a": {
+  "arm": "plain",
+  "batch": 10,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb49ac86805": {
+  "arm": "native",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rb62cf0959f": {
+  "arm": "omc",
+  "batch": 7,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rb63ce6051e": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rb8f7ec2ca3": {
+  "arm": "gstack",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rb9728b25d2": {
+  "arm": "omc",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rba08c5e81c": {
+  "arm": "omc",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rbb8eb0f37e": {
+  "arm": "native",
+  "batch": 7,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rbbee612d0a": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rbcb3dc2e68": {
+  "arm": "omc",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rbce78d0999": {
+  "arm": "gstack",
+  "batch": 3,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rbe163a2e7f": {
+  "arm": "gstack",
+  "batch": 7,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rc2cc6c3a39": {
+  "arm": "gstack",
+  "batch": 3,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc45605faa2": {
+  "arm": "gstack",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rc4b6e147c1": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rc9a838c4e1": {
+  "arm": "omc",
+  "batch": 12,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rcab07c6e9b": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rcabb4c4894": {
+  "arm": "plain",
+  "batch": 10,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rce8990884b": {
+  "arm": "gstack",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rd13c8daf9c": {
+  "arm": "gstack",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd401482120": {
+  "arm": "native",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rd7aa5911bd": {
+  "arm": "omc",
+  "batch": 7,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rdaf77504f8": {
+  "arm": "native",
+  "batch": 11,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rdb99f4f6d9": {
+  "arm": "plain",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rdbc767dda0": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rdc29b91f44": {
+  "arm": "omc",
+  "batch": 4,
+  "cell": "plan",
+  "fixture": "f1759dd53",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rdcbd2898b2": {
+  "arm": "omc",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rdd7cc508a0": {
+  "arm": "gstack",
+  "batch": 12,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rdda694f5bc": {
+  "arm": "plain",
+  "batch": 7,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rdfc0a0f1b5": {
+  "arm": "omc",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re1b3ef6b53": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "re25d2e951a": {
+  "arm": "gstack",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re2985a0053": {
+  "arm": "native",
+  "batch": 7,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re45c4f1a71": {
+  "arm": "plain",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re547218899": {
+  "arm": "omc",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "re5afebfa99": {
+  "arm": "plain",
+  "batch": 11,
+  "cell": "review",
+  "fixture": "fd70d36bc",
+  "rep": 3,
+  "stage": "main"
+ },
+ "re7aa16f3e6": {
+  "arm": "plain",
+  "batch": 8,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 2,
+  "stage": "main"
+ },
+ "re82b4b3f57": {
+  "arm": "plain",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 2,
+  "stage": "main"
+ },
+ "reaa46c59b9": {
+  "arm": "plain",
+  "batch": 12,
+  "cell": "review",
+  "fixture": "fa4e93468",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rec1a4686d0": {
+  "arm": "native",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 1,
+  "stage": "main"
+ },
+ "red03f82ab1": {
+  "arm": "native",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 2,
+  "stage": "main"
+ },
+ "redd8abc279": {
+  "arm": "plain",
+  "batch": 12,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 3,
+  "stage": "main"
+ },
+ "reee006543a": {
+  "arm": "native",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf1ed23f1cc": {
+  "arm": "gstack",
+  "batch": 4,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 1,
+  "stage": "main"
+ },
+ "rf1f54d7e42": {
+  "arm": "plain",
+  "batch": 12,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rf4e8c84718": {
+  "arm": "omc",
+  "batch": 8,
+  "cell": "review",
+  "fixture": "f7be16f1e",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rf83f6a97f0": {
+  "arm": "omc",
+  "batch": 12,
+  "cell": "review",
+  "fixture": "f690b1c0e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rf90b43965b": {
+  "arm": "native",
+  "batch": 12,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rfc1ebfb382": {
+  "arm": "native",
+  "batch": 12,
+  "cell": "review",
+  "fixture": "f32caae57",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rfd2f09e768": {
+  "arm": "gstack",
+  "batch": 12,
+  "cell": "plan",
+  "fixture": "f6cdec946",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rfd5fd9fdeb": {
+  "arm": "omc",
+  "batch": 12,
+  "cell": "plan",
+  "fixture": "f3f6ca9ce",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rff3c315aff": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "plan",
+  "fixture": "fd1a0d1e2",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "rffd37d759a": {
+  "arm": "gstack",
+  "batch": 4,
+  "cell": "review",
+  "fixture": "f6ad3fea8",
+  "rep": 1,
+  "stage": "main"
+ }
+}

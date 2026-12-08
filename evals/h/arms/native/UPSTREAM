@@ -1,0 +1,13 @@
+source: this repository at commit 88882d789f9c801cd0a2b1672d42bb6d8d9b3ce0, read with git show (never the working tree); regenerate with `snapshots.py native`
+map:
+  basic-review/SKILL.md <- skills/basic-review/SKILL.md
+  basic-review/checklist.md <- skills/basic-review/checklist.md
+  ENGINEERING_STANDARDS.md <- ENGINEERING_STANDARDS.md
+  plan-eng-review/SKILL.md <- skills/plan-eng-review/SKILL.md with the "## Shared preamble (load first)" and "## Preamble (after scope gate)" sections removed (snapshots.strip_preamble)
+  plan-eng-review/sections/review-sections.md <- vendor/gstack/plan-eng-review/sections/review-sections.md (gstack 1.91.2.0, the copy the repo ships)
+files (sha256):
+a5905cc37c392894b358f0ed36e9a04e7fe8218266b97af2fd49ac07b557c72f  ENGINEERING_STANDARDS.md
+fb89cbd22373d05ebdfa89e7525dea86fe40a027cf04eb798efa06b34ac81ead  basic-review/SKILL.md
+afa0a4020a20bad1e621f8fb078ad2eafeb6f68552bc87960f0d551700bce743  basic-review/checklist.md
+92424ae4ebd245094b40a3f16b9237c869cfd5b5024669c347f753e986a6b4d7  plan-eng-review/SKILL.md
+e7d904307f8908b1b903e63b14010225fcdcc54706900a788a97951a240e6c6e  plan-eng-review/sections/review-sections.md

@@ -1,0 +1,12 @@
+source: https://github.com/Yeachan-Heo/oh-my-claudecode
+commit: a1ae209c28689111e35f71886a04f4ebf61d3188 (commit date 2026-12-02T00:18:15+09:00)
+version: 5.8.10
+license: MIT (LICENSE copied beside the files)
+copied: 2026-12-07, from a shallow clone made with hooks disabled; nothing from it was installed or run
+rule: exactly skills/review/SKILL.md, agents/code-reviewer.md, skills/plan/SKILL.md, agents/critic.md and LICENSE, byte-identical, paths kept
+files (sha256):
+1d2b966f93feaa8928a57a69868388ee9016c86a341299fc5261ded44249af79  LICENSE
+e734772563ba497fbf9aaf73f106c5304822791aa6c09c5217d645f003e7c5dd  agents/code-reviewer.md
+240d458315b23f3691d50d9882b06def9d5d15a7ee70684ad6bcf334f7211046  agents/critic.md
+ef8f70c9d69446c8a5e6ab316fdd934827d0ad3a331ea483f6550ee882b0f1f9  skills/plan/SKILL.md
+af35846146d604833b5706039ca3c6e3f1adb1f5bb93d317042ef1882e1218c6  skills/review/SKILL.md

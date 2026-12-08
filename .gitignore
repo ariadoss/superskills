@@ -24,3 +24,7 @@ evals/dc/out/
 evals/dc/prompts/
 evals/dc/work/
 evals/dc-KEY/capture/
+evals/h/out/
+evals/h/prompts/
+evals/h/work/
+evals/h/__pycache__/
