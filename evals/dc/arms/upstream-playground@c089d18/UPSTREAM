@@ -1,0 +1,6 @@
+source: https://github.com/anthropics/claude-plugins-official
+commit: c089d18a459b7dbe7f9bef0b72051eff412c5f80
+paths: plugins/playground/skills/playground/SKILL.md, plugins/playground/skills/playground/templates/design-playground.md, plugins/playground/LICENSE
+license: Apache-2.0 (LICENSE in this folder, copied unchanged from plugins/playground/LICENSE)
+fetched: 2026-12-07, git clone --depth 1 with hooks off and no template; nothing from the clone was run
+use: provenance only. Arm agents never see this folder. The D-C candidate wording (../../wording/step5-playground.md) adapts its "prompt output" and "presets" ideas in our own words.

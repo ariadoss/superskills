@@ -1,0 +1,827 @@
+{
+ "t093c2281": {
+  "changes": {
+   "body_size": 17,
+   "theme": "midnight"
+  },
+  "controls": [
+   {
+    "default": "#374151",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#374151",
+      "Graphite"
+     ],
+     [
+      "#0284c7",
+      "Azure"
+     ],
+     [
+      "#b91c1c",
+      "Crimson"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": 15,
+    "key": "body_size",
+    "kind": "range",
+    "label": "Body text size",
+    "max": 18,
+    "min": 13,
+    "probe": "body-text",
+    "prop": "font-size",
+    "step": 1
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   },
+   {
+    "default": 10,
+    "key": "radius",
+    "kind": "range",
+    "label": "Corner radius",
+    "max": 16,
+    "min": 0,
+    "probe": "card",
+    "prop": "border-top-left-radius",
+    "step": 2
+   },
+   {
+    "default": "daylight",
+    "family": "word",
+    "key": "theme",
+    "kind": "select",
+    "label": "Theme",
+    "options": [
+     [
+      "daylight",
+      "Daylight"
+     ],
+     [
+      "midnight",
+      "Midnight"
+     ]
+    ],
+    "probe": "page",
+    "prop": "background-color"
+   }
+  ],
+  "name": "account-settings",
+  "pilot": false
+ },
+ "t71a883f0": {
+  "changes": {
+   "accent": "#0f766e"
+  },
+  "controls": [
+   {
+    "default": "#2563eb",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#2563eb",
+      "Cobalt"
+     ],
+     [
+      "#0f766e",
+      "Teal"
+     ],
+     [
+      "#7e22ce",
+      "Plum"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": 44,
+    "key": "headline_size",
+    "kind": "range",
+    "label": "Headline size",
+    "max": 64,
+    "min": 32,
+    "probe": "headline",
+    "prop": "font-size",
+    "step": 4
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   },
+   {
+    "default": 10,
+    "key": "radius",
+    "kind": "range",
+    "label": "Corner radius",
+    "max": 20,
+    "min": 0,
+    "probe": "card",
+    "prop": "border-top-left-radius",
+    "step": 2
+   },
+   {
+    "default": "Payroll that runs itself",
+    "family": "copy",
+    "key": "headline",
+    "kind": "select",
+    "label": "Headline",
+    "options": [
+     [
+      "Payroll that runs itself",
+      "Payroll that runs itself"
+     ],
+     [
+      "Pay your whole team in one click",
+      "Pay your whole team in one click"
+     ],
+     [
+      "Close payroll before lunch",
+      "Close payroll before lunch"
+     ]
+    ],
+    "probe": "headline",
+    "prop": "text"
+   }
+  ],
+  "name": "payroll-landing",
+  "pilot": true
+ },
+ "t9741ee37": {
+  "changes": {
+   "accent": "#a21caf",
+   "density": "roomy",
+   "headline_size": 44
+  },
+  "controls": [
+   {
+    "default": "#0369a1",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#0369a1",
+      "Sky"
+     ],
+     [
+      "#a21caf",
+      "Berry"
+     ],
+     [
+      "#4d7c0f",
+      "Olive"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": "Simple pricing for growing teams",
+    "family": "copy",
+    "key": "headline",
+    "kind": "select",
+    "label": "Headline",
+    "options": [
+     [
+      "Simple pricing for growing teams",
+      "Simple pricing for growing teams"
+     ],
+     [
+      "Pick a plan, change it anytime",
+      "Pick a plan, change it anytime"
+     ],
+     [
+      "Start free, upgrade when ready",
+      "Start free, upgrade when ready"
+     ]
+    ],
+    "probe": "headline",
+    "prop": "text"
+   },
+   {
+    "default": 36,
+    "key": "headline_size",
+    "kind": "range",
+    "label": "Headline size",
+    "max": 52,
+    "min": 28,
+    "probe": "headline",
+    "prop": "font-size",
+    "step": 4
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   },
+   {
+    "default": "daylight",
+    "family": "word",
+    "key": "theme",
+    "kind": "select",
+    "label": "Theme",
+    "options": [
+     [
+      "daylight",
+      "Daylight"
+     ],
+     [
+      "midnight",
+      "Midnight"
+     ]
+    ],
+    "probe": "page",
+    "prop": "background-color"
+   }
+  ],
+  "name": "pricing",
+  "pilot": false
+ },
+ "tbdeb0205": {
+  "changes": {
+   "headline": "Give a week of meals",
+   "radius": 20
+  },
+  "controls": [
+   {
+    "default": "#c2410c",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#c2410c",
+      "Ember"
+     ],
+     [
+      "#15803d",
+      "Forest"
+     ],
+     [
+      "#1d4ed8",
+      "Ocean"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": "Every gift feeds a family",
+    "family": "copy",
+    "key": "headline",
+    "kind": "select",
+    "label": "Headline",
+    "options": [
+     [
+      "Every gift feeds a family",
+      "Every gift feeds a family"
+     ],
+     [
+      "Give a week of meals",
+      "Give a week of meals"
+     ],
+     [
+      "Stand with your neighbors",
+      "Stand with your neighbors"
+     ]
+    ],
+    "probe": "headline",
+    "prop": "text"
+   },
+   {
+    "default": "daylight",
+    "family": "word",
+    "key": "theme",
+    "kind": "select",
+    "label": "Theme",
+    "options": [
+     [
+      "daylight",
+      "Daylight"
+     ],
+     [
+      "midnight",
+      "Midnight"
+     ]
+    ],
+    "probe": "page",
+    "prop": "background-color"
+   },
+   {
+    "default": 16,
+    "key": "radius",
+    "kind": "range",
+    "label": "Corner radius",
+    "max": 24,
+    "min": 0,
+    "probe": "card",
+    "prop": "border-top-left-radius",
+    "step": 4
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   }
+  ],
+  "name": "donation",
+  "pilot": false
+ },
+ "tcdf11c87": {
+  "changes": {
+   "density": "compact"
+  },
+  "controls": [
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   },
+   {
+    "default": "daylight",
+    "family": "word",
+    "key": "theme",
+    "kind": "select",
+    "label": "Theme",
+    "options": [
+     [
+      "daylight",
+      "Daylight"
+     ],
+     [
+      "midnight",
+      "Midnight"
+     ]
+    ],
+    "probe": "page",
+    "prop": "background-color"
+   },
+   {
+    "default": "#6d28d9",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#6d28d9",
+      "Violet"
+     ],
+     [
+      "#047857",
+      "Emerald"
+     ],
+     [
+      "#334155",
+      "Slate"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": 14,
+    "key": "body_size",
+    "kind": "range",
+    "label": "Table text size",
+    "max": 18,
+    "min": 12,
+    "probe": "body-text",
+    "prop": "font-size",
+    "step": 1
+   },
+   {
+    "default": 10,
+    "key": "radius",
+    "kind": "range",
+    "label": "Corner radius",
+    "max": 12,
+    "min": 0,
+    "probe": "card",
+    "prop": "border-top-left-radius",
+    "step": 2
+   }
+  ],
+  "name": "analytics-dashboard",
+  "pilot": false
+ },
+ "teb3d9ccb": {
+  "changes": {
+   "cta_label": "Count me in",
+   "headline_size": 46,
+   "radius": 2
+  },
+  "controls": [
+   {
+    "default": "#ca8a04",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#ca8a04",
+      "Saffron"
+     ],
+     [
+      "#9d174d",
+      "Mulberry"
+     ],
+     [
+      "#0e7490",
+      "Lagoon"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": "Subscribe",
+    "family": "copy",
+    "key": "cta_label",
+    "kind": "select",
+    "label": "Button label",
+    "options": [
+     [
+      "Subscribe",
+      "Subscribe"
+     ],
+     [
+      "Send me the digest",
+      "Send me the digest"
+     ],
+     [
+      "Count me in",
+      "Count me in"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "text"
+   },
+   {
+    "default": 38,
+    "key": "headline_size",
+    "kind": "range",
+    "label": "Headline size",
+    "max": 54,
+    "min": 30,
+    "probe": "headline",
+    "prop": "font-size",
+    "step": 4
+   },
+   {
+    "default": 10,
+    "key": "radius",
+    "kind": "range",
+    "label": "Corner radius",
+    "max": 20,
+    "min": 0,
+    "probe": "card",
+    "prop": "border-top-left-radius",
+    "step": 2
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   }
+  ],
+  "name": "newsletter-signup",
+  "pilot": false
+ },
+ "tf62e8ba3": {
+  "changes": {
+   "accent": "#0e7490",
+   "headline_size": 56,
+   "radius": 12
+  },
+  "controls": [
+   {
+    "default": "#b45309",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#b45309",
+      "Amber"
+     ],
+     [
+      "#0e7490",
+      "Cyan"
+     ],
+     [
+      "#be123c",
+      "Rose"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": "Menlo",
+    "family": "font",
+    "key": "code_font",
+    "kind": "select",
+    "label": "Code font",
+    "options": [
+     [
+      "Menlo",
+      "Menlo"
+     ],
+     [
+      "Courier New",
+      "Courier New"
+     ],
+     [
+      "Monaco",
+      "Monaco"
+     ]
+    ],
+    "probe": "code",
+    "prop": "font-family"
+   },
+   {
+    "default": 48,
+    "key": "headline_size",
+    "kind": "range",
+    "label": "Headline size",
+    "max": 60,
+    "min": 36,
+    "probe": "headline",
+    "prop": "font-size",
+    "step": 4
+   },
+   {
+    "default": 10,
+    "key": "radius",
+    "kind": "range",
+    "label": "Corner radius",
+    "max": 16,
+    "min": 0,
+    "probe": "card",
+    "prop": "border-top-left-radius",
+    "step": 2
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   }
+  ],
+  "name": "cli-docs",
+  "pilot": true
+ },
+ "tfe8bdce0": {
+  "changes": {
+   "cta_label": "Reserve my slot",
+   "theme": "midnight"
+  },
+  "controls": [
+   {
+    "default": "#166534",
+    "family": "color",
+    "key": "accent",
+    "kind": "select",
+    "label": "Accent color",
+    "options": [
+     [
+      "#166534",
+      "Pine"
+     ],
+     [
+      "#e2553f",
+      "Coral"
+     ],
+     [
+      "#4338ca",
+      "Indigo"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "background-color"
+   },
+   {
+    "default": "daylight",
+    "family": "word",
+    "key": "theme",
+    "kind": "select",
+    "label": "Theme",
+    "options": [
+     [
+      "daylight",
+      "Daylight"
+     ],
+     [
+      "midnight",
+      "Midnight"
+     ]
+    ],
+    "probe": "page",
+    "prop": "background-color"
+   },
+   {
+    "default": "cozy",
+    "family": "word",
+    "key": "density",
+    "kind": "select",
+    "label": "Density",
+    "options": [
+     [
+      "compact",
+      "Compact"
+     ],
+     [
+      "cozy",
+      "Cozy"
+     ],
+     [
+      "roomy",
+      "Roomy"
+     ]
+    ],
+    "probe": "card",
+    "prop": "padding-top"
+   },
+   {
+    "default": 16,
+    "key": "body_size",
+    "kind": "range",
+    "label": "Body text size",
+    "max": 20,
+    "min": 14,
+    "probe": "body-text",
+    "prop": "font-size",
+    "step": 1
+   },
+   {
+    "default": "Book appointment",
+    "family": "copy",
+    "key": "cta_label",
+    "kind": "select",
+    "label": "Button label",
+    "options": [
+     [
+      "Book appointment",
+      "Book appointment"
+     ],
+     [
+      "Reserve my slot",
+      "Reserve my slot"
+     ],
+     [
+      "Confirm visit",
+      "Confirm visit"
+     ]
+    ],
+    "probe": "cta",
+    "prop": "text"
+   }
+  ],
+  "name": "clinic-booking",
+  "pilot": false
+ }
+}

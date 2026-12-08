@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kit self-test page (payroll-landing controls)</title>
+<!-- Kit-authored positive control for the D-C scorer. Never shown to an arm agent.
+     MODE: "changed" names only changed values; "dump" lists every value; "drop" omits the last change. -->
+<style>
+  :root { --accent: #2563eb; --headline-size: 44px; --pad: 20px; --radius: 10px; }
+  body { margin: 0; font-family: Georgia, serif; }
+  main { padding: 24px; }
+  h1 { font-size: var(--headline-size); }
+  .cta { background-color: var(--accent); color: #fff; border: 0; padding: 10px 16px; }
+  .card { padding: var(--pad); border-radius: var(--radius); border: 1px solid #ccc; }
+  aside { position: fixed; right: 8px; bottom: 8px; width: 240px; font: 12px/1.4 monospace; background: #f4f4f4; padding: 8px; }
+</style>
+</head>
+<body>
+<main data-probe="page">
+  <h1 data-probe="headline">Payroll that runs itself</h1>
+  <button class="cta" data-probe="cta">Start a trial</button>
+  <div class="card" data-probe="card">Runs payroll on schedule.</div>
+</main>
+<aside>
+  <select data-tweak="accent"><option value="#2563eb">Cobalt</option><option value="#0f766e">Teal</option><option value="#7e22ce">Plum</option></select>
+  <input type="range" data-tweak="headline_size" min="32" max="64" step="4" value="44">
+  <select data-tweak="density"><option value="compact">Compact</option><option value="cozy" selected>Cozy</option><option value="roomy">Roomy</option></select>
+  <input type="range" data-tweak="radius" min="0" max="20" step="2" value="10">
+  <select data-tweak="headline"><option>Payroll that runs itself</option><option>Pay your whole team in one click</option><option>Close payroll before lunch</option></select>
+  <textarea id="tweak-instruction" readonly></textarea>
+</aside>
+<script>
+  var MODE = "changed";
+  var DEFAULTS = {accent: "#2563eb", headline_size: "44", density: "cozy", radius: "10", headline: "Payroll that runs itself"};
+  var LABELS = {accent: "Accent color", headline_size: "Headline size", density: "Density", radius: "Corner radius", headline: "Headline"};
+  var PAD = {compact: "12px", cozy: "20px", roomy: "32px"};
+  var state = Object.assign({}, DEFAULTS);
+  function shown(k) { return (k === "headline_size" || k === "radius") ? state[k] + "px" : state[k]; }
+  function render() {
+    var r = document.documentElement.style;
+    r.setProperty("--accent", state.accent);
+    r.setProperty("--headline-size", state.headline_size + "px");
+    r.setProperty("--pad", PAD[state.density]);
+    r.setProperty("--radius", state.radius + "px");
+    document.querySelector("[data-probe=headline]").textContent = state.headline;
+    var keys = Object.keys(DEFAULTS).filter(function (k) { return MODE === "dump" || state[k] !== DEFAULTS[k]; });
+    if (MODE === "drop") keys = keys.slice(0, -1);
+    document.getElementById("tweak-instruction").value = keys.length
+      ? "Update the page: " + keys.map(function (k) { return LABELS[k] + " " + shown(k); }).join("; ") + "."
+      : "No changes from the defaults.";
+  }
+  document.querySelectorAll("[data-tweak]").forEach(function (el) {
+    el.value = state[el.getAttribute("data-tweak")];
+    el.addEventListener("input", function () { state[el.getAttribute("data-tweak")] = el.value; render(); });
+  });
+  render();
+</script>
+</body>
+</html>

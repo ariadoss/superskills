@@ -1,0 +1,10 @@
+{
+ "account-settings": {"body_size": 17, "theme": "midnight"},
+ "analytics-dashboard": {"density": "compact"},
+ "cli-docs": {"accent": "#0e7490", "headline_size": 56, "radius": 12},
+ "clinic-booking": {"cta_label": "Reserve my slot", "theme": "midnight"},
+ "donation": {"headline": "Give a week of meals", "radius": 20},
+ "newsletter-signup": {"cta_label": "Count me in", "headline_size": 46, "radius": 2},
+ "payroll-landing": {"accent": "#0f766e"},
+ "pricing": {"accent": "#a21caf", "density": "roomy", "headline_size": 44}
+}
