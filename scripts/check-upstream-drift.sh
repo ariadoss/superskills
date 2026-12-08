@@ -102,11 +102,26 @@ cwdrift_installed_rev() {
 
 cwdrift_main() {
   local root; root="$(cwdrift_repo_root "${BASH_SOURCE[0]}")"
-  local shannon_tags strix_tags cw_tags cw_head installed
-  shannon_tags="$(git ls-remote --tags https://github.com/KeygraphHQ/shannon 2>/dev/null || true)"
-  strix_tags="$(git ls-remote --tags https://github.com/usestrix/strix 2>/dev/null || true)"
-  cw_tags="$(git ls-remote --tags https://github.com/Lazarus-AI/clearwing 2>/dev/null || true)"
-  cw_head="$(git ls-remote https://github.com/Lazarus-AI/clearwing HEAD 2>/dev/null | awk '{print $1}')"
+  local shannon_tags strix_tags cw_tags cw_head installed tmp
+  # The four network probes run concurrently, each into its own file; the
+  # report below reads them after all finish, so its order never depends on
+  # which probe answers first. A failed probe leaves an empty file, which
+  # reads the same as the old sequential "|| true" did: unverified.
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/cwdrift.XXXXXX")"
+  git ls-remote --tags https://github.com/KeygraphHQ/shannon >"$tmp/shannon" 2>/dev/null &
+  local p1=$!
+  git ls-remote --tags https://github.com/usestrix/strix >"$tmp/strix" 2>/dev/null &
+  local p2=$!
+  git ls-remote --tags https://github.com/Lazarus-AI/clearwing >"$tmp/cw_tags" 2>/dev/null &
+  local p3=$!
+  git ls-remote https://github.com/Lazarus-AI/clearwing HEAD >"$tmp/cw_head" 2>/dev/null &
+  local p4=$!
+  wait "$p1" "$p2" "$p3" "$p4" || true
+  shannon_tags="$(cat "$tmp/shannon")"
+  strix_tags="$(cat "$tmp/strix")"
+  cw_tags="$(cat "$tmp/cw_tags")"
+  cw_head="$(awk '{print $1}' "$tmp/cw_head")"
+  rm -rf "$tmp"
   installed="$(cwdrift_installed_rev)"
 
   echo "== vendored-tool upstream drift (report-only; upgrades are deliberate, never automatic) =="

@@ -93,3 +93,72 @@ EOF
   run cwdrift_shannon_report "$V" ""
   grep -qF 'unverified' <<<"$output" || false
 }
+
+# --- cwdrift_main end to end, with a stub git on PATH (no network) ----------
+# The stub answers the four ls-remote probes. With BARRIER set, each call
+# blocks until all four probes have started, and gives up (printing nothing,
+# like an offline probe) after ~5s: a sequential main can never pass it.
+
+drift_stub_git() {
+  BIN="$BATS_TEST_TMPDIR/bin"; mkdir -p "$BIN" "$BATS_TEST_TMPDIR/uv"
+  cat > "$BIN/git" <<'STUB'
+#!/usr/bin/env bash
+if [ -n "${BARRIER:-}" ]; then
+  mkdir -p "$BARRIER"; mktemp "$BARRIER/probe.XXXXXX" >/dev/null
+  i=0
+  while [ "$(ls "$BARRIER" | wc -l | tr -d ' ')" -lt 4 ]; do
+    i=$((i + 1)); [ "$i" -le 50 ] || exit 1
+    sleep 0.1
+  done
+fi
+case "$*" in
+  *shannon*) sleep 0.3; printf 'x\trefs/tags/v9.9.9\n' ;;   # finishes last
+  *strix*) printf 'x\trefs/tags/v9.9.9\n' ;;
+  *clearwing*HEAD*) printf 'abcdefabcdefabcdefabcdefabcdefabcdefabcd\tHEAD\n' ;;
+  *clearwing*) printf 'x\trefs/tags/v9.9.9\n' ;;
+  *) exit 128 ;;
+esac
+STUB
+  chmod +x "$BIN/git"
+}
+
+DRIFT_ONLINE="== vendored-tool upstream drift (report-only; upgrades are deliberate, never automatic) ==
+shannon: vendored v3.3.0, upstream latest v9.9.9 — upgrade available:
+  scripts/sync-shannon.sh --tag v9.9.9 && ./tests/run.sh   # then shannon-agent-driven.sh prepare
+strix-knowledge: vendored v1.8.0, upstream latest v9.9.9 — upgrade available:
+  scripts/sync-strix-knowledge.sh --tag v9.9.9 && ./tests/run.sh
+clearwing: installed unknown / vendored pin 88d3a8a4 (latest tag: v9.9.9)
+  upstream HEAD abcdefab is AHEAD of the pin — upgrade available:
+  scripts/sync-clearwing.sh --rev <commit-or-tag> && ./tests/run.sh"
+
+DRIFT_OFFLINE="== vendored-tool upstream drift (report-only; upgrades are deliberate, never automatic) ==
+shannon: vendored v3.3.0, upstream latest unverified (offline or no tags reachable) — not claimed up to date
+strix-knowledge: vendored v1.8.0, upstream latest unverified (offline or no tags reachable) — not claimed up to date
+clearwing: installed unknown / vendored pin 88d3a8a4 (latest tag: unverified)
+  upstream HEAD unverified (offline?) — not claimed up to date"
+
+@test "main runs the four network probes concurrently, and reports in a fixed order" {
+  drift_stub_git
+  run env PATH="$BIN:$PATH" UV_TOOL_DIR="$BATS_TEST_TMPDIR/uv" BARRIER="$BATS_TEST_TMPDIR/barrier" \
+    bash "$REPO_ROOT/scripts/check-upstream-drift.sh"
+  [ "$status" -eq 0 ] || false
+  [ "$output" = "$DRIFT_ONLINE" ] || { echo "got:"; echo "$output"; return 1; }
+}
+
+@test "main offline: every probe failing reports unverified for each tool, exit 0" {
+  drift_stub_git
+  printf '#!/bin/sh\nexit 128\n' > "$BIN/git"
+  run env PATH="$BIN:$PATH" UV_TOOL_DIR="$BATS_TEST_TMPDIR/uv" \
+    bash "$REPO_ROOT/scripts/check-upstream-drift.sh"
+  [ "$status" -eq 0 ] || false
+  [ "$output" = "$DRIFT_OFFLINE" ] || { echo "got:"; echo "$output"; return 1; }
+}
+
+@test "main leaves no probe temp files behind" {
+  drift_stub_git
+  mkdir -p "$BATS_TEST_TMPDIR/t"
+  run env PATH="$BIN:$PATH" UV_TOOL_DIR="$BATS_TEST_TMPDIR/uv" TMPDIR="$BATS_TEST_TMPDIR/t" \
+    bash "$REPO_ROOT/scripts/check-upstream-drift.sh"
+  [ "$status" -eq 0 ] || false
+  [ -z "$(ls -A "$BATS_TEST_TMPDIR/t")" ] || { ls -A "$BATS_TEST_TMPDIR/t"; return 1; }
+}
