@@ -44,7 +44,15 @@ PROBE_JS = r"""
   }
   function anc(el, test) { for (var e = el; e && e.nodeType === 1; e = e.parentElement) if (test(e)) return true; return false; }
   function lum(rgb) { var a = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
-  function rgba(s) { var m = s.match(/[\d.]+/g); if (!m) return null; return [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1]; }
+  // Any CSS colour (rgb, oklch, lab, color()) is painted onto a 1x1 canvas and read back as sRGB,
+  // because computed styles keep oklch() and the old digit regex read its channels as 0-255 values.
+  function rgba(s) {
+    if (!s) return null;
+    var cv = rgba.cv || (rgba.cv = document.createElement('canvas')); cv.width = cv.height = 1;
+    var x = cv.getContext('2d', {willReadFrequently: true}); x.clearRect(0, 0, 1, 1);
+    x.fillStyle = s; x.fillRect(0, 0, 1, 1);
+    var d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255];
+  }
   function bgOf(el) {
     for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
       var cs = getComputedStyle(e);
