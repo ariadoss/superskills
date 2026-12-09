@@ -46,3 +46,21 @@ Judge tallies (advisory):
 
 1. Fill in the pack-vs-fd blind sheet, then calibrate the judge against it.
 2. Decide whether the 4-of-12 tell rate in pack is worth a targeted fix (the tells are eyebrow, middot, mono label).
+
+## Addendum: owner blind picks, pack vs frontend-design (6 pages)
+
+Owner picks, unblinded: pack 4, frontend-design 0, no preference 2. No page ticked "metaphor takes over".
+
+| Page | Owner | Judge |
+|---|---|---|
+| brackwater-flood | pack | pack |
+| gustfest | pack | pack |
+| keelson-cover | pack | pack |
+| puddlejump-boots | pack | pack |
+| grantdesk | no preference | pack |
+| sprinkle-chores | no preference | frontend-design |
+
+- Judge agrees with the owner on 4 of 6 (Wilson [0.30, 0.90]). Reading 9 needs 6 of 6, so the judge stays uncalibrated and advisory. Both misses were pages the owner called a tie.
+- The owner never picked frontend-design, so the one judge loss for pack (sprinkle-chores) did not hold up.
+- Owner margin is +4 for pack (4 wins, 0 losses), above the margin of 3. The "pack beats fd" gate still needs every scripted gate to pass, and pack has 4 of 12 pages with two or more tells. So the preregistered gate reads not met, while the human evidence favours pack. Whether to treat the tell rate as disqualifying is the owner's call (thresholds are not changed here).
+- pack' and pack+fd did not win on the judge, so no owner sheet was built for them.
