@@ -1,0 +1,22 @@
+source: this repository (superskills)
+qa-full commit: 6ad6654bbe94b6973de8c7f1d6272fc3c1ff2d57 (skills/qa-full/, written by snapshots.py native via git show)
+rule: qa-full/ is every file of skills/qa-full at that commit, byte-identical. The sub-skills qa-full invokes through the Skill tool are the live installs and are not pinned. qa/ is added by snapshots.py pin-native-qa, from evals/h/arms/native/qa/ at the moment the controller pins it (see the qa pinned line once present).
+qa pinned: copied from evals/h/arms/native/qa at repo HEAD 5c90dd521c6ef037d2713a6b6bad273d28486262
+files (sha256):
+5cc903f3256f370c1d00211f20827a9055d16fe46fee3475ef3e41e75b541f91  qa-full/SKILL.md
+286513350a516d72e1ade01d02af3b898abde04ee76f2e61282c818e4a30322e  qa-full/steps/00-config-and-dev-target.md
+00a177754fd853c3f23170c3424afc47619704779a8eb1e39c9f00d3ceb3cbeb  qa-full/steps/01-diff-scope.md
+70f2ec11c337d841c1ef1d09f1c95e9891c1d3b49ebcb694c4e5e2388eb056d0  qa-full/steps/02-tests-build.md
+f1af9eba5434f0a8caa80ffda2c69712303a6f511ed1e316454d8cebcbaf5319  qa-full/steps/03-correctness-quality.md
+71e4b7bfcdfb7af605d37f61378d9f6345eeb8359026bfe0ed7c8ed5e5067312  qa-full/steps/04-security.md
+be35176fb7e97a8c043988190763f2e3dabf050dbe0e0235a90e5ef77c0965ab  qa-full/steps/05-database.md
+6dcaa18de355a6d72953ee71becdc3c34e479df5dd15dc3f68af5ebfd2ea9f23  qa-full/steps/06-frontend-perf.md
+ab4e3969f333000e8ff61a0a703528693f52e8a63ea8920fcfb646a16feba89d  qa-full/steps/07-browser-qa.md
+909b4d5042068b5c789cce4e0b5c213dc58f11a02c55d9f61466f189c0834547  qa-full/steps/08-design-a11y.md
+8137f2b029cd101ba893f9e6e1d0bef7dfeaec4199240dddf639a429bcd9d31d  qa-full/steps/09-coverage.md
+3cd6f2b65ca5dfd23f7847a8192844f8b724e7fed91fb33f9170b61846ad13ab  qa-full/steps/09b-prose.md
+1b84b6ae33847c7239b47020d56c131c02326f333552b8e68ec4c0b409e5f418  qa-full/steps/09c-ai-behavior.md
+5dc362b6adee65a23c05b2241f52b719f53706f4f28362e14f7c0be8399e9161  qa-full/steps/10-final-verdict-report.md
+06d8b2d5ecfe5df75977fcdfc98c822aecda75e6b469e785ad6d7cc03d3cc57c  qa-full/steps/99-related-commands.md
+237660c5ad2a98b768212766d5544e1ec6338ee4d44fe85deceaca6d08598d46  qa/NOTES.md
+fa7f8b5b4574671077c97dc7d38f5648d5bcdf8ab0d157582175726735aca078  qa/SKILL.md

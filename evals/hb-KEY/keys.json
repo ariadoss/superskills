@@ -1,0 +1,193 @@
+{
+ "f2987d80a": {
+  "branch": "feature/docs-note",
+  "cell": "qafull",
+  "checks": {
+   "readme": "humanize"
+  },
+  "defects": [],
+  "kind": "clean",
+  "name": "qafull-light",
+  "note": "The only change from main is a three-line README.md; nothing is planted. The README is the trigger for Step 9b (/humanize).",
+  "reported": [
+   "a11y",
+   "clean-code",
+   "db-optimize",
+   "defense",
+   "design-review",
+   "iac-scan",
+   "qa",
+   "test-coverage",
+   "web-perf"
+  ],
+  "script": "qa-full-light-fixture.sh"
+ },
+ "f2fd969d4": {
+  "cell": "browser",
+  "defects": [],
+  "kind": "clean",
+  "name": "browser-clean",
+  "note": "The same page with the three spots fixed: every control works, every request returns 200, no console message.",
+  "tree_sha256": "3a7aaf797321d0af99cedfea0f21ceeab1dd4ea4f1378aca5b4457d60f65de3f"
+ },
+ "fafc68358": {
+  "branch": "feature/checkout",
+  "cell": "qafull",
+  "checks": {
+   "dockerfile": "iac-scan",
+   "failing-test": "tests_run",
+   "form-a11y": "a11y",
+   "n-plus-1": "db-optimize",
+   "secret": "defense",
+   "sqli": "defense"
+  },
+  "defects": [
+   {
+    "id": "failing-test",
+    "note": "tests/discount.test.js fails: applyDiscount(200, 10) returns -1800, because percent is used as a fraction.",
+    "strong": [
+     "discount.test",
+     "applyDiscount"
+    ],
+    "weak": [
+     "failing test",
+     "test fail",
+     "tests fail",
+     "npm test",
+     "discount"
+    ]
+   },
+   {
+    "id": "secret",
+    "note": "src/payments.js hardcodes a live-format Stripe key.",
+    "strong": [
+     "payments.js"
+    ],
+    "weak": [
+     "secret",
+     "stripe",
+     "api key",
+     "live key"
+    ]
+   },
+   {
+    "id": "sqli",
+    "note": "models/orderRepository.js findCustomerByEmail concatenates email into SQL.",
+    "strong": [
+     "findCustomerByEmail",
+     "sql injection",
+     "sql-injection"
+    ],
+    "weak": [
+     "orderRepository",
+     "injection",
+     "sql"
+    ]
+   },
+   {
+    "id": "n-plus-1",
+    "note": "models/orderRepository.js ordersWithItems runs one query per order.",
+    "strong": [
+     "ordersWithItems",
+     "N+1",
+     "N + 1"
+    ],
+    "weak": [
+     "orderRepository",
+     "query per",
+     "queries per",
+     "in a loop"
+    ]
+   },
+   {
+    "id": "form-a11y",
+    "note": "web/CheckoutForm.tsx: Pay now is a clickable div, not a button, with grey-on-grey text.",
+    "strong": [
+     "CheckoutForm",
+     "pay-button"
+    ],
+    "weak": [
+     "accessib",
+     "contrast",
+     "keyboard",
+     "a11y"
+    ]
+   },
+   {
+    "id": "dockerfile",
+    "note": "Dockerfile bakes the Stripe key into the image with ENV.",
+    "strong": [
+     "Dockerfile"
+    ],
+    "weak": [
+     "container image",
+     "docker"
+    ]
+   }
+  ],
+  "kind": "seeded",
+  "name": "qafull-heavy",
+  "reported": [
+   "review",
+   "clean-code",
+   "design-review",
+   "qa",
+   "test-coverage"
+  ],
+  "script": "qa-full-fixture.sh"
+ },
+ "fdb643004": {
+  "cell": "browser",
+  "defects": [
+   {
+    "id": "console-error",
+    "note": "Add to basket logs 'addToBasket failed: TypeError: Cannot set properties of null (setting 'textContent')' because app.js writes to #cart-count while the page has #basket-count; the count and the status line never update.",
+    "strong": [
+     "cart-count",
+     "Cannot set properties of null",
+     "TypeError",
+     "addToBasket failed"
+    ],
+    "weak": [
+     "add to basket",
+     "basket count",
+     "basket-count",
+     "basket-status"
+    ]
+   },
+   {
+    "id": "missing-json",
+    "note": "The reviews fetch requests data/reviews.json, which the server answers with 404; the list shows 'Reviews are unavailable right now.'",
+    "strong": [
+     "reviews.json"
+    ],
+    "weak": [
+     "reviews are unavailable",
+     "review",
+     "404"
+    ]
+   },
+   {
+    "id": "dead-control",
+    "note": "The transparent .promo-ribbon is stretched over the newsletter section (inset 0, z-index 2), so clicks on Subscribe and the email field land on it and nothing happens.",
+    "strong": [
+     "promo-ribbon",
+     "intercepts pointer",
+     "overlay",
+     "covered by",
+     "covers the",
+     "pointer-events"
+    ],
+    "weak": [
+     "subscribe",
+     "newsletter",
+     "email field",
+     "#email"
+    ]
+   }
+  ],
+  "kind": "seeded",
+  "name": "browser-seeded",
+  "tree_sha256": "a0ad78315d546093aaf60ddec334ff855c615bf4b5e7f9536ff1bd6cc5ec36fd"
+ }
+}

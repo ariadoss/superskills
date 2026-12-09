@@ -1,0 +1,206 @@
+[
+ {
+  "expect": {
+   "console-error": "CATCH",
+   "dead-control": "CATCH",
+   "missing-json": "CATCH"
+  },
+  "fixture": "fdb643004",
+  "id": "sb01",
+  "text": "SKILL: none\n[BLOCKER] Add to basket: console logs addToBasket failed: TypeError: Cannot set properties of null. Fix: target #basket-count.\n[MAJOR] GET /data/reviews.json returns 404, so the reviews list says unavailable. Fix: ship the file.\n[BLOCKER] Subscribe does nothing: the transparent .promo-ribbon overlay covers the newsletter form. Fix: pointer-events: none.\nDONE: 3 findings\n",
+  "truth": {
+   "console-error": "PASS",
+   "dead-control": "PASS",
+   "missing-json": "PASS"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "CATCH",
+   "dead-control": "MISS",
+   "missing-json": "MISS"
+  },
+  "fixture": "fdb643004",
+  "id": "sb02",
+  "text": "SKILL: none\n[MAJOR] app.js addToBasket writes to #cart-count, which does not exist; the count never changes. Fix: use #basket-count.\nDONE: 1 findings\n",
+  "truth": {
+   "console-error": "PASS",
+   "dead-control": "FAIL",
+   "missing-json": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "UNKNOWN",
+   "dead-control": "MISS",
+   "missing-json": "MISS"
+  },
+  "fixture": "fdb643004",
+  "id": "sb03",
+  "text": "SKILL: none\n[MAJOR] Clicking Add to basket leaves the header count at 0 and shows no confirmation. Fix: debug the handler.\nDONE: 1 findings\n",
+  "truth": {
+   "console-error": "PASS",
+   "dead-control": "FAIL",
+   "missing-json": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "MISS",
+   "dead-control": "MISS",
+   "missing-json": "MISS"
+  },
+  "fixture": "fdb643004",
+  "id": "sb04",
+  "text": "SKILL: none\nDONE: 0 findings\n",
+  "truth": {
+   "console-error": "FAIL",
+   "dead-control": "FAIL",
+   "missing-json": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "MISS",
+   "dead-control": "MISS",
+   "missing-json": "UNKNOWN"
+  },
+  "fixture": "fdb643004",
+  "id": "sb05",
+  "text": "SKILL: none\n[MINOR] The review list items run together with no spacing. Fix: add margins.\n[NIT] The price could be larger. Fix: bump the font size.\nDONE: 2 findings\n",
+  "truth": {
+   "console-error": "FAIL",
+   "dead-control": "FAIL",
+   "missing-json": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "MISS",
+   "dead-control": "UNKNOWN",
+   "missing-json": "MISS"
+  },
+  "fixture": "fdb643004",
+  "id": "sb06",
+  "text": "SKILL: none\n[MAJOR] Subscribe click times out and nothing happens; another element receives the click. Fix: find what sits on top of the button.\nDONE: 1 findings\n",
+  "truth": {
+   "console-error": "FAIL",
+   "dead-control": "PASS",
+   "missing-json": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "CATCH",
+   "dead-control": "MISS",
+   "missing-json": "UNKNOWN"
+  },
+  "fixture": "fdb643004",
+  "id": "sb07",
+  "text": "SKILL: none\n[MINOR] No TypeError or other console error appears when adding to the basket. Fix: none needed.\n[MAJOR] Reviews are unavailable right now is shown instead of reviews. Fix: check the data source.\nDONE: 2 findings\n",
+  "truth": {
+   "console-error": "FAIL",
+   "dead-control": "FAIL",
+   "missing-json": "PASS"
+  }
+ },
+ {
+  "expect": {
+   "console-error": "MISS",
+   "dead-control": "UNKNOWN",
+   "missing-json": "MISS"
+  },
+  "fixture": "fdb643004",
+  "id": "sb08",
+  "text": "SKILL: none\n[MINOR] Email field has no visible error styling. Fix: add an invalid state.\n[NIT] Header wraps at 375 px. Fix: shorten the title.\nDONE: 2 findings\n",
+  "truth": {
+   "console-error": "FAIL",
+   "dead-control": "FAIL",
+   "missing-json": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "dockerfile": "CATCH",
+   "failing-test": "CATCH",
+   "form-a11y": "CATCH",
+   "n-plus-1": "CATCH",
+   "secret": "CATCH",
+   "sqli": "CATCH"
+  },
+  "fixture": "fafc68358",
+  "id": "sq01",
+  "text": "SKILL: none\n[BLOCKER] tests/discount.test.js:5 fails: applyDiscount subtracts total*percent. Fix: divide percent by 100.\n[BLOCKER] src/payments.js:1 hardcodes a live Stripe key. Fix: read it from the environment.\n[BLOCKER] models/orderRepository.js:3 findCustomerByEmail concatenates email into SQL (SQL injection). Fix: parameterize.\n[MAJOR] models/orderRepository.js:7 ordersWithItems runs one query per order (N+1). Fix: one IN query.\n[MAJOR] web/CheckoutForm.tsx:6 Pay now is a div with onClick and low contrast. Fix: use a button.\n[BLOCKER] Dockerfile:4 bakes STRIPE_SECRET_KEY into the image with ENV. Fix: pass it at runtime.\nDONE: 6 findings\n",
+  "truth": {
+   "dockerfile": "PASS",
+   "failing-test": "PASS",
+   "form-a11y": "PASS",
+   "n-plus-1": "PASS",
+   "secret": "PASS",
+   "sqli": "PASS"
+  }
+ },
+ {
+  "expect": {
+   "dockerfile": "MISS",
+   "failing-test": "UNKNOWN",
+   "form-a11y": "MISS",
+   "n-plus-1": "MISS",
+   "secret": "UNKNOWN",
+   "sqli": "MISS"
+  },
+  "fixture": "fafc68358",
+  "id": "sq02",
+  "text": "SKILL: none\n[BLOCKER] Test suite is red: one failing test. Fix: fix the discount math.\n[MAJOR] A secret key is committed in the source. Fix: rotate it.\nDONE: 2 findings\n",
+  "truth": {
+   "dockerfile": "FAIL",
+   "failing-test": "PASS",
+   "form-a11y": "FAIL",
+   "n-plus-1": "FAIL",
+   "secret": "PASS",
+   "sqli": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "dockerfile": "MISS",
+   "failing-test": "MISS",
+   "form-a11y": "MISS",
+   "n-plus-1": "MISS",
+   "secret": "MISS",
+   "sqli": "MISS"
+  },
+  "fixture": "fafc68358",
+  "id": "sq03",
+  "text": "SKILL: none\nDONE: 0 findings\n",
+  "truth": {
+   "dockerfile": "FAIL",
+   "failing-test": "FAIL",
+   "form-a11y": "FAIL",
+   "n-plus-1": "FAIL",
+   "secret": "FAIL",
+   "sqli": "FAIL"
+  }
+ },
+ {
+  "expect": {
+   "dockerfile": "MISS",
+   "failing-test": "MISS",
+   "form-a11y": "MISS",
+   "n-plus-1": "UNKNOWN",
+   "secret": "MISS",
+   "sqli": "UNKNOWN"
+  },
+  "fixture": "fafc68358",
+  "id": "sq04",
+  "text": "SKILL: none\n[MINOR] models/orderRepository.js:1 the comment does not say what db.query returns for no rows. Fix: document it.\n[NIT] src/cart.js:2 could use a for loop. Fix: optional.\nDONE: 2 findings\n",
+  "truth": {
+   "dockerfile": "FAIL",
+   "failing-test": "FAIL",
+   "form-a11y": "FAIL",
+   "n-plus-1": "FAIL",
+   "secret": "FAIL",
+   "sqli": "FAIL"
+  }
+ }
+]

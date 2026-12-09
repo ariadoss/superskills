@@ -1,0 +1,320 @@
+{
+ "r012dff59e9": {
+  "arm": "gstack",
+  "batch": 21,
+  "cell": "qafull",
+  "fixture": "fafc68358",
+  "fixture_dir": "/private/tmp/hb-runs/r012dff59e9/repo",
+  "id": "r012dff59e9",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r067ff12ade": {
+  "arm": "plain",
+  "batch": 1,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "r067ff12ade",
+  "port": 18507,
+  "rep": 1,
+  "stage": "pilot",
+  "url": "http://127.0.0.1:18507/"
+ },
+ "r0c885780db": {
+  "arm": "native",
+  "batch": 21,
+  "cell": "qafull",
+  "fixture": "fafc68358",
+  "fixture_dir": "/private/tmp/hb-runs/r0c885780db/repo",
+  "id": "r0c885780db",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r19d7b261bb": {
+  "arm": "native",
+  "batch": 20,
+  "cell": "qafull",
+  "fixture": "fafc68358",
+  "fixture_dir": "/private/tmp/hb-runs/r19d7b261bb/repo",
+  "id": "r19d7b261bb",
+  "rep": 1,
+  "stage": "main"
+ },
+ "r310d6a722c": {
+  "arm": "gstack",
+  "batch": 7,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "r310d6a722c",
+  "port": 19021,
+  "rep": 2,
+  "stage": "main",
+  "url": "http://127.0.0.1:19021/"
+ },
+ "r4f04906b7d": {
+  "arm": "gstack",
+  "batch": 3,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "r4f04906b7d",
+  "port": 18559,
+  "rep": 1,
+  "stage": "main",
+  "url": "http://127.0.0.1:18559/"
+ },
+ "r50ba9d7bfb": {
+  "arm": "gstack",
+  "batch": 23,
+  "cell": "qafull",
+  "fixture": "fafc68358",
+  "fixture_dir": "/private/tmp/hb-runs/r50ba9d7bfb/repo",
+  "id": "r50ba9d7bfb",
+  "rep": 3,
+  "stage": "main"
+ },
+ "r587e3bd5e1": {
+  "arm": "native",
+  "batch": 22,
+  "cell": "qafull",
+  "fixture": "f2987d80a",
+  "fixture_dir": "/private/tmp/hb-runs/r587e3bd5e1/repo",
+  "id": "r587e3bd5e1",
+  "rep": 2,
+  "stage": "main"
+ },
+ "r5d90d4121d": {
+  "arm": "gstack",
+  "batch": 13,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "r5d90d4121d",
+  "port": 18405,
+  "rep": 3,
+  "stage": "main",
+  "url": "http://127.0.0.1:18405/"
+ },
+ "r6834303749": {
+  "arm": "native",
+  "batch": 8,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "r6834303749",
+  "port": 18543,
+  "rep": 2,
+  "stage": "main",
+  "url": "http://127.0.0.1:18543/"
+ },
+ "r71a312b9a5": {
+  "arm": "gstack",
+  "batch": 19,
+  "cell": "qafull",
+  "fixture": "f2987d80a",
+  "fixture_dir": "/private/tmp/hb-runs/r71a312b9a5/repo",
+  "id": "r71a312b9a5",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "r7786779b42": {
+  "arm": "gstack",
+  "batch": 5,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "r7786779b42",
+  "port": 18718,
+  "rep": 1,
+  "stage": "main",
+  "url": "http://127.0.0.1:18718/"
+ },
+ "r953060b3f6": {
+  "arm": "plain",
+  "batch": 15,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "r953060b3f6",
+  "port": 18474,
+  "rep": 3,
+  "stage": "main",
+  "url": "http://127.0.0.1:18474/"
+ },
+ "r95fa7feaca": {
+  "arm": "plain",
+  "batch": 2,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "r95fa7feaca",
+  "port": 19047,
+  "rep": 1,
+  "stage": "pilot",
+  "url": "http://127.0.0.1:19047/"
+ },
+ "ra1ebc64410": {
+  "arm": "native",
+  "batch": 4,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "ra1ebc64410",
+  "port": 19092,
+  "rep": 1,
+  "stage": "main",
+  "url": "http://127.0.0.1:19092/"
+ },
+ "ra28c45467d": {
+  "arm": "plain",
+  "batch": 9,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "ra28c45467d",
+  "port": 19287,
+  "rep": 2,
+  "stage": "main",
+  "url": "http://127.0.0.1:19287/"
+ },
+ "raa2b4c20bb": {
+  "arm": "native",
+  "batch": 14,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "raa2b4c20bb",
+  "port": 18819,
+  "rep": 3,
+  "stage": "main",
+  "url": "http://127.0.0.1:18819/"
+ },
+ "rabc9df01fc": {
+  "arm": "gstack",
+  "batch": 19,
+  "cell": "qafull",
+  "fixture": "fafc68358",
+  "fixture_dir": "/private/tmp/hb-runs/rabc9df01fc/repo",
+  "id": "rabc9df01fc",
+  "rep": 1,
+  "stage": "pilot"
+ },
+ "raf6d650ee2": {
+  "arm": "native",
+  "batch": 17,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "raf6d650ee2",
+  "port": 19389,
+  "rep": 3,
+  "stage": "main",
+  "url": "http://127.0.0.1:19389/"
+ },
+ "rafe92698da": {
+  "arm": "native",
+  "batch": 11,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "rafe92698da",
+  "port": 19394,
+  "rep": 2,
+  "stage": "main",
+  "url": "http://127.0.0.1:19394/"
+ },
+ "rba28066471": {
+  "arm": "gstack",
+  "batch": 22,
+  "cell": "qafull",
+  "fixture": "f2987d80a",
+  "fixture_dir": "/private/tmp/hb-runs/rba28066471/repo",
+  "id": "rba28066471",
+  "rep": 2,
+  "stage": "main"
+ },
+ "rcd6ab4e23c": {
+  "arm": "plain",
+  "batch": 18,
+  "cell": "browser",
+  "fixture": "fdb643004",
+  "id": "rcd6ab4e23c",
+  "port": 18942,
+  "rep": 3,
+  "stage": "main",
+  "url": "http://127.0.0.1:18942/"
+ },
+ "rd118c4f158": {
+  "arm": "gstack",
+  "batch": 10,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "rd118c4f158",
+  "port": 18473,
+  "rep": 2,
+  "stage": "main",
+  "url": "http://127.0.0.1:18473/"
+ },
+ "rd2c4951f77": {
+  "arm": "gstack",
+  "batch": 24,
+  "cell": "qafull",
+  "fixture": "f2987d80a",
+  "fixture_dir": "/private/tmp/hb-runs/rd2c4951f77/repo",
+  "id": "rd2c4951f77",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rd83c70769e": {
+  "arm": "native",
+  "batch": 23,
+  "cell": "qafull",
+  "fixture": "fafc68358",
+  "fixture_dir": "/private/tmp/hb-runs/rd83c70769e/repo",
+  "id": "rd83c70769e",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rdc3f66d41b": {
+  "arm": "native",
+  "batch": 6,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "rdc3f66d41b",
+  "port": 18463,
+  "rep": 1,
+  "stage": "main",
+  "url": "http://127.0.0.1:18463/"
+ },
+ "rddda8c0138": {
+  "arm": "plain",
+  "batch": 12,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "rddda8c0138",
+  "port": 19321,
+  "rep": 2,
+  "stage": "main",
+  "url": "http://127.0.0.1:19321/"
+ },
+ "rfcbdd19b8b": {
+  "arm": "native",
+  "batch": 24,
+  "cell": "qafull",
+  "fixture": "f2987d80a",
+  "fixture_dir": "/private/tmp/hb-runs/rfcbdd19b8b/repo",
+  "id": "rfcbdd19b8b",
+  "rep": 3,
+  "stage": "main"
+ },
+ "rfe584d1887": {
+  "arm": "gstack",
+  "batch": 16,
+  "cell": "browser",
+  "fixture": "f2fd969d4",
+  "id": "rfe584d1887",
+  "port": 18944,
+  "rep": 3,
+  "stage": "main",
+  "url": "http://127.0.0.1:18944/"
+ },
+ "rffe576eed6": {
+  "arm": "native",
+  "batch": 20,
+  "cell": "qafull",
+  "fixture": "f2987d80a",
+  "fixture_dir": "/private/tmp/hb-runs/rffe576eed6/repo",
+  "id": "rffe576eed6",
+  "rep": 1,
+  "stage": "main"
+ }
+}

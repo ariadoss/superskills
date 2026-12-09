@@ -1,0 +1,30 @@
+{"batch": 1, "id": "r067ff12ade", "out_file": "evals/hb/out/r067ff12ade.md", "prompt_file": "evals/hb/prompts/r067ff12ade.md", "serve_dir": "evals/hb/work/runs/r067ff12ade", "url": "http://127.0.0.1:18507/"}
+{"batch": 2, "id": "r95fa7feaca", "out_file": "evals/hb/out/r95fa7feaca.md", "prompt_file": "evals/hb/prompts/r95fa7feaca.md", "serve_dir": "evals/hb/work/runs/r95fa7feaca", "url": "http://127.0.0.1:19047/"}
+{"batch": 3, "id": "r4f04906b7d", "out_file": "evals/hb/out/r4f04906b7d.md", "prompt_file": "evals/hb/prompts/r4f04906b7d.md", "serve_dir": "evals/hb/work/runs/r4f04906b7d", "url": "http://127.0.0.1:18559/"}
+{"batch": 4, "id": "ra1ebc64410", "out_file": "evals/hb/out/ra1ebc64410.md", "prompt_file": "evals/hb/prompts/ra1ebc64410.md", "serve_dir": "evals/hb/work/runs/ra1ebc64410", "url": "http://127.0.0.1:19092/"}
+{"batch": 5, "id": "r7786779b42", "out_file": "evals/hb/out/r7786779b42.md", "prompt_file": "evals/hb/prompts/r7786779b42.md", "serve_dir": "evals/hb/work/runs/r7786779b42", "url": "http://127.0.0.1:18718/"}
+{"batch": 6, "id": "rdc3f66d41b", "out_file": "evals/hb/out/rdc3f66d41b.md", "prompt_file": "evals/hb/prompts/rdc3f66d41b.md", "serve_dir": "evals/hb/work/runs/rdc3f66d41b", "url": "http://127.0.0.1:18463/"}
+{"batch": 7, "id": "r310d6a722c", "out_file": "evals/hb/out/r310d6a722c.md", "prompt_file": "evals/hb/prompts/r310d6a722c.md", "serve_dir": "evals/hb/work/runs/r310d6a722c", "url": "http://127.0.0.1:19021/"}
+{"batch": 8, "id": "r6834303749", "out_file": "evals/hb/out/r6834303749.md", "prompt_file": "evals/hb/prompts/r6834303749.md", "serve_dir": "evals/hb/work/runs/r6834303749", "url": "http://127.0.0.1:18543/"}
+{"batch": 9, "id": "ra28c45467d", "out_file": "evals/hb/out/ra28c45467d.md", "prompt_file": "evals/hb/prompts/ra28c45467d.md", "serve_dir": "evals/hb/work/runs/ra28c45467d", "url": "http://127.0.0.1:19287/"}
+{"batch": 10, "id": "rd118c4f158", "out_file": "evals/hb/out/rd118c4f158.md", "prompt_file": "evals/hb/prompts/rd118c4f158.md", "serve_dir": "evals/hb/work/runs/rd118c4f158", "url": "http://127.0.0.1:18473/"}
+{"batch": 11, "id": "rafe92698da", "out_file": "evals/hb/out/rafe92698da.md", "prompt_file": "evals/hb/prompts/rafe92698da.md", "serve_dir": "evals/hb/work/runs/rafe92698da", "url": "http://127.0.0.1:19394/"}
+{"batch": 12, "id": "rddda8c0138", "out_file": "evals/hb/out/rddda8c0138.md", "prompt_file": "evals/hb/prompts/rddda8c0138.md", "serve_dir": "evals/hb/work/runs/rddda8c0138", "url": "http://127.0.0.1:19321/"}
+{"batch": 13, "id": "r5d90d4121d", "out_file": "evals/hb/out/r5d90d4121d.md", "prompt_file": "evals/hb/prompts/r5d90d4121d.md", "serve_dir": "evals/hb/work/runs/r5d90d4121d", "url": "http://127.0.0.1:18405/"}
+{"batch": 14, "id": "raa2b4c20bb", "out_file": "evals/hb/out/raa2b4c20bb.md", "prompt_file": "evals/hb/prompts/raa2b4c20bb.md", "serve_dir": "evals/hb/work/runs/raa2b4c20bb", "url": "http://127.0.0.1:18819/"}
+{"batch": 15, "id": "r953060b3f6", "out_file": "evals/hb/out/r953060b3f6.md", "prompt_file": "evals/hb/prompts/r953060b3f6.md", "serve_dir": "evals/hb/work/runs/r953060b3f6", "url": "http://127.0.0.1:18474/"}
+{"batch": 16, "id": "rfe584d1887", "out_file": "evals/hb/out/rfe584d1887.md", "prompt_file": "evals/hb/prompts/rfe584d1887.md", "serve_dir": "evals/hb/work/runs/rfe584d1887", "url": "http://127.0.0.1:18944/"}
+{"batch": 17, "id": "raf6d650ee2", "out_file": "evals/hb/out/raf6d650ee2.md", "prompt_file": "evals/hb/prompts/raf6d650ee2.md", "serve_dir": "evals/hb/work/runs/raf6d650ee2", "url": "http://127.0.0.1:19389/"}
+{"batch": 18, "id": "rcd6ab4e23c", "out_file": "evals/hb/out/rcd6ab4e23c.md", "prompt_file": "evals/hb/prompts/rcd6ab4e23c.md", "serve_dir": "evals/hb/work/runs/rcd6ab4e23c", "url": "http://127.0.0.1:18942/"}
+{"batch": 19, "fixture_dir": "/private/tmp/hb-runs/r71a312b9a5/repo", "id": "r71a312b9a5", "out_file": "evals/hb/out/r71a312b9a5.md", "prompt_file": "evals/hb/prompts/r71a312b9a5.md"}
+{"batch": 19, "fixture_dir": "/private/tmp/hb-runs/rabc9df01fc/repo", "id": "rabc9df01fc", "out_file": "evals/hb/out/rabc9df01fc.md", "prompt_file": "evals/hb/prompts/rabc9df01fc.md"}
+{"batch": 20, "fixture_dir": "/private/tmp/hb-runs/r19d7b261bb/repo", "id": "r19d7b261bb", "out_file": "evals/hb/out/r19d7b261bb.md", "prompt_file": "evals/hb/prompts/r19d7b261bb.md"}
+{"batch": 20, "fixture_dir": "/private/tmp/hb-runs/rffe576eed6/repo", "id": "rffe576eed6", "out_file": "evals/hb/out/rffe576eed6.md", "prompt_file": "evals/hb/prompts/rffe576eed6.md"}
+{"batch": 21, "fixture_dir": "/private/tmp/hb-runs/r012dff59e9/repo", "id": "r012dff59e9", "out_file": "evals/hb/out/r012dff59e9.md", "prompt_file": "evals/hb/prompts/r012dff59e9.md"}
+{"batch": 21, "fixture_dir": "/private/tmp/hb-runs/r0c885780db/repo", "id": "r0c885780db", "out_file": "evals/hb/out/r0c885780db.md", "prompt_file": "evals/hb/prompts/r0c885780db.md"}
+{"batch": 22, "fixture_dir": "/private/tmp/hb-runs/r587e3bd5e1/repo", "id": "r587e3bd5e1", "out_file": "evals/hb/out/r587e3bd5e1.md", "prompt_file": "evals/hb/prompts/r587e3bd5e1.md"}
+{"batch": 22, "fixture_dir": "/private/tmp/hb-runs/rba28066471/repo", "id": "rba28066471", "out_file": "evals/hb/out/rba28066471.md", "prompt_file": "evals/hb/prompts/rba28066471.md"}
+{"batch": 23, "fixture_dir": "/private/tmp/hb-runs/r50ba9d7bfb/repo", "id": "r50ba9d7bfb", "out_file": "evals/hb/out/r50ba9d7bfb.md", "prompt_file": "evals/hb/prompts/r50ba9d7bfb.md"}
+{"batch": 23, "fixture_dir": "/private/tmp/hb-runs/rd83c70769e/repo", "id": "rd83c70769e", "out_file": "evals/hb/out/rd83c70769e.md", "prompt_file": "evals/hb/prompts/rd83c70769e.md"}
+{"batch": 24, "fixture_dir": "/private/tmp/hb-runs/rd2c4951f77/repo", "id": "rd2c4951f77", "out_file": "evals/hb/out/rd2c4951f77.md", "prompt_file": "evals/hb/prompts/rd2c4951f77.md"}
+{"batch": 24, "fixture_dir": "/private/tmp/hb-runs/rfcbdd19b8b/repo", "id": "rfcbdd19b8b", "out_file": "evals/hb/out/rfcbdd19b8b.md", "prompt_file": "evals/hb/prompts/rfcbdd19b8b.md"}
