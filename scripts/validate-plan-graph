@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# validate-plan-graph PLAN_FILE
+# Validates the machine-readable plan-graph fenced block and the
+# acceptance-criteria table of a write-plan document. Grammar:
+# skills/write-plan/SKILL.md → "Dependency Graph (machine-readable)".
+# Prints one `plan-graph: FAIL: <reason>` line per problem, or one PASS line.
+# Exit 0 only on PASS.
+set -u
+[ $# -eq 1 ] || { echo "usage: validate-plan-graph PLAN_FILE" >&2; exit 2; }
+[ -r "$1" ] || { echo "plan-graph: FAIL: cannot read $1" >&2; exit 1; }
+
+awk '
+function err(msg) { printf "plan-graph: FAIL: %s\n", msg > "/dev/stderr"; bad=1 }
+function trim(s) { gsub(/^[ \t]+/, "", s); gsub(/[ \t]+$/, "", s); return s }
+
+BEGIN { inblock=0; closed=0; gen=0; layer=""; nlayers=0; ntasks=0 }
+
+# Outside the block: collect AC ids from the acceptance-criteria table.
+!inblock {
+  # CommonMark fence tracking: a run of >=3 backticks opens a code fence
+  # when outside any fence (its info string may not contain a backtick) and
+  # a fence closes only with a run of >= its opening length and no info
+  # string. Fence-like lines and everything inside a generic fence carry no
+  # AC rows, no headings and no plan-graph block. This is what keeps an
+  # example block quoted in the task content of a plan inert.
+  s=$0
+  nsp=0
+  while (nsp<3 && substr(s,1,1)==" ") { s=substr(s,2); nsp++ }
+  if (match(s, /^`+/) && RLENGTH>=3) {
+    flen=RLENGTH; rest=substr(s, RLENGTH+1)
+    if (gen>0) {
+      if (rest ~ /^[ \t]*$/ && flen>=gen) gen=0
+    } else {
+      info=rest; sub(/[ \t]+$/, "", info)
+      if (info=="plan-graph") {
+        if (closed) { err("duplicate plan-graph block") }
+        else { inblock=1 }
+      }
+      else if (info=="" || info !~ /`/) gen=flen
+    }
+    next
+  }
+  if (gen>0) next
+  if ($0 ~ /^\|[ \t]*AC[0-9]+[ \t]*\|/) {
+    if (match($0, /AC[0-9]+/)) crit[substr($0, RSTART, RLENGTH)]=1
+  }
+  if ($0 ~ /^### Task [0-9]+[.:]/) {
+    if (match($0, /[0-9]+/)) head[substr($0, RSTART, RLENGTH)]=1
+  }
+  next
+}
+
+# Inside the block.
+{
+  if ($0 ~ /^```[ \t]*$/) { inblock=0; closed=1; next }
+  line=$0
+  if (line=="" || line ~ /^[ \t]*#/) next
+  if (line ~ /^LAYER /) {
+    layer=trim(substr(line,7))
+    if (layer=="") { err("empty LAYER name"); layer="" }
+    else { nlayers++; lidx[layer]=nlayers; gates[layer]=0 }
+    next
+  }
+  if (line ~ /^GATE-EXIT /) {
+    if (layer=="") { err("GATE-EXIT before any LAYER"); next }
+    name=line; sub(/^GATE-EXIT[ \t]+/,"",name); sub(/:.*/,"",name); name=trim(name)
+    if (name!=layer) err("GATE-EXIT names layer <" name "> inside layer <" layer ">")
+    gates[layer]++
+    next
+  }
+  if (line ~ /^TASK /) {
+    if (layer=="") { err("TASK before any LAYER"); next }
+    rest=line; sub(/^TASK[ \t]+/,"",rest)
+    id=rest; sub(/[ \t]*\|.*/,"",id); id=trim(id)
+    if (id !~ /^[0-9]+$/) { err("bad task id <" id ">"); next }
+    if (id in tid) { err("duplicate task id " id); next }
+    tid[id]=1; tlayer[id]=layer; ntasks++
+    grain=""; verify=""; covers=""; deps="-"
+    n=split(rest, f, /\|/)
+    for (i=2; i<=n; i++) {
+      fld=trim(f[i])
+      if      (fld ~ /^deps:/)   deps  =trim(substr(fld,6))
+      else if (fld ~ /^grain:/)  grain =trim(substr(fld,7))
+      else if (fld ~ /^verify:/) verify=trim(substr(fld,8))
+      else if (fld ~ /^covers:/) covers=trim(substr(fld,8))
+    }
+    if (grain!="full" && grain!="capability") err("task " id ": grain must be full or capability")
+    if (verify=="") err("task " id ": missing verify command")
+    m=split(deps, d, /,/)
+    for (i=1; i<=m; i++) {
+      dep=trim(d[i])
+      if (dep=="-" || dep=="") continue
+      if (dep !~ /^[0-9]+$/) { err("task " id ": bad dep <" dep ">"); continue }
+      outn[id]++; edge[id "," outn[id]]=dep
+    }
+    m=split(covers, c, /,/)
+    for (i=1; i<=m; i++) {
+      ac=trim(c[i]); if (ac=="") continue
+      if (ac !~ /^AC[0-9]+$/) { err("task " id ": bad covers id <" ac ">"); continue }
+      # The criteria table usually sits after the block, so the covers↔table
+      # existence check is deferred to END, where crit is complete.
+      tc[id]++; tcov[id "," tc[id]]=ac
+      acov[ac]=1
+    }
+    next
+  }
+  err("unrecognized plan-graph line: " line)
+}
+
+END {
+  # Without a (closed) block there is nothing else to validate, so these two
+  # exit immediately; every other problem is reported and the run continues
+  # ("one FAIL line per problem").
+  if (inblock && !closed) { err("unterminated plan-graph block"); exit 1 }
+  if (!closed) { err("no plan-graph block found"); exit 1 }
+  if (nlayers==0) err("no LAYER lines")
+  if (ntasks==0)  err("no TASK lines")
+  for (l in gates) {
+    if (gates[l]==0) err("layer " l " has no GATE-EXIT")
+    else if (gates[l]>1) err("layer " l " has " gates[l] " GATE-EXIT lines; exactly one required")
+  }
+  for (id in tid) {
+    for (k=1; k<=outn[id]; k++) {
+      dep=edge[id "," k]
+      if (!(dep in tid)) { err("task " id ": dep " dep " is not a declared task"); continue }
+      if (dep==id) err("task " id ": depends on itself")
+      else if (lidx[tlayer[dep]]>lidx[tlayer[id]])
+        err("task " id ": dep " dep " is in a later layer (" tlayer[dep] " after " tlayer[id] ")")
+    }
+  }
+  for (ac in crit) if (!(ac in acov)) err("acceptance criterion " ac " is not covered by any task")
+  for (id in tid) for (k=1; k<=tc[id]; k++) {
+    ac=tcov[id "," k]
+    if (!(ac in crit)) err("task " id ": covers " ac ", but no acceptance criterion " ac " exists in the plan")
+  }
+  # Heading sync: the block and the ### Task N: headings are one list, not two.
+  for (id in tid) if (!(id in head)) err("task " id ": no matching ### Task " id ": heading in the plan")
+  for (h in head) if (!(h in tid)) err("heading Task " h " has no TASK line in the plan-graph block")
+  # Cycle detection (Kahn).
+  for (id in tid) indeg[id]=0
+  for (id in tid) for (k=1; k<=outn[id]; k++) {
+    dep=edge[id "," k]
+    if ((dep in tid) && dep!=id) indeg[dep]++
+  }
+  q=0; seen=0
+  for (id in tid) if (indeg[id]==0) qu[++q]=id
+  while (q>0) {
+    id=qu[q--]; seen++
+    for (k=1; k<=outn[id]; k++) {
+      dep=edge[id "," k]
+      if ((dep in tid) && dep!=id && --indeg[dep]==0) qu[++q]=dep
+    }
+  }
+  if (seen!=ntasks) err("dependency cycle detected (" (ntasks-seen) " task(s) not reachable)")
+  if (bad) exit 1
+  ncrit=0; for (ac in crit) ncrit++
+  printf "plan-graph: PASS (%d tasks, %d layers, %d criteria covered)\n", ntasks, nlayers, ncrit
+  exit 0
+}
+' "$1"
