@@ -158,8 +158,22 @@ are fixes. A green repo gets no baseline file at all. Never re-record the
 baseline to make a round pass — re-baselining needs `--force` plus a reason,
 and your partner hears the reason.
 
+**Plan-graph validation.** If the plan carries a `plan-graph` block, run
+`scripts/validate-plan-graph <plan>` before Task 1. FAIL lines are plan
+defects: fold them into the batched pre-flight question (one-shot: report
+them and stop). A plan without the block is valid for this skill but gets
+none of the graph behaviors below.
+
 Read the plan once, note its context and Global Constraints, and create a
 todo per task.
+
+**Layer gates.** The graph block declares one `GATE-EXIT` command per layer;
+each task's layer comes from its `TASK <id>` line in the block (grep by id —
+the block is the single source of per-task metadata). After the last task of
+a layer completes, run that layer's GATE-EXIT before dispatching the next
+layer's first task. Red gate → BLOCKED: report the failing output to your
+human partner (one-shot: write it to the report file and stop). Record green
+gates in the ledger (`Layer <name>: gate ok`).
 
 Before dispatching Task 1, scan the plan once for conflicts:
 
@@ -233,6 +247,16 @@ and fix-round diffs need it.
   (5) the report-file path and report contract. Exact values (numbers,
   magic strings, signatures, test cases) appear only in the brief. Never
   make a subagent read the whole plan file.
+- **Capability-grain briefs:** a brief extracted from a task whose block
+  `TASK <id>` line says `grain: capability` is not ready to dispatch. Expand
+  it first: compose the full TDD steps (failing test with exact code,
+  commands with expected output, implementation) from the task's contract
+  line, the handoff files of its deps, and the current code — the same bar
+  as write-plan's No Placeholders section. Write the expanded steps into the
+  brief file above the contract line (the contract line stays as the
+  recorded intent). Ledger: `Task <N>: expanded from capability grain`. If
+  the contract is wrong against the real code, surface it — never silently
+  improvise scope.
 - **Report file:** name the implementer's report file after the brief
   (brief `…/task-N-brief.md` → report `…/task-N-report.md`) and put it in
   the dispatch prompt. The implementer writes the full report there —
@@ -398,6 +422,11 @@ the cross-task context the reviewer lacks:
   your human partner with the finding, the plan text it collides with, and
   the fix history. Parking a structural failure lets every dependent task
   build on it and hands the final review a problem it cannot fix either.
+
+When a task stops BLOCKED, list its transitive dependents from the graph
+block (follow `deps:` chains through TASK ids) as **invalidated downstream**
+in the report — every dependent builds on code the finding touches, and the
+partner needs the blast radius, not just the finding.
 
 Adjudicate only at the cap. Adjudicating earlier to end a loop is
 pre-judging with a different name. Every adjudication is a ledger entry —

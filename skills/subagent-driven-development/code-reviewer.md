@@ -36,6 +36,13 @@ Subagent (general-purpose):
 
     ## What to Check
 
+    **Acceptance-criteria walk:** the dispatch includes the plan's
+    acceptance-criteria table (`| ACn | criterion | task | test | command |`).
+    Verify each row — run the row's command or confirm its test passed inside
+    the review package's evidence — and report a per-row table: ACn →
+    verified / not verified / not observable from diff. An unverified
+    criterion is a finding, not a footnote.
+
     **Plan alignment:**
     - Does the implementation match the plan / requirements?
     - Are deviations justified improvements, or problematic departures?
