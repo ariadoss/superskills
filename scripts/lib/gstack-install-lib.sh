@@ -37,10 +37,41 @@ gstack_install_state() {
     echo partial
 }
 
+# gstack_keep_skills <dir>: add every name in $GSTACK_KEEP_SKILLS that the
+# clone's opt-in manifest lists to gstack's saved skill_includes. gstack 1.109
+# installs only its core pack by default, and every later run of its own setup
+# (/gstack-upgrade, its auto-update) prunes the other skill links it owns, so
+# without this the coding pack's design-review, browse and
+# setup-browser-cookies vanish at the first gstack upgrade. Only adds, never
+# removes; core names are skipped (gstack refuses them as includes); a gstack
+# without packs has neither file and is left alone. Never fatal.
+gstack_keep_skills() {
+    local dir="$1" cfg="$1/bin/gstack-config" manifest="$1/packs/opt-in-manifest.json"
+    local current merged name added=""
+    [ -n "${GSTACK_KEEP_SKILLS:-}" ] && [ -x "$cfg" ] && [ -f "$manifest" ] || return 0
+    current="$("$cfg" get skill_includes 2>/dev/null)" || current=""
+    merged="$current"
+    for name in $GSTACK_KEEP_SKILLS; do
+        grep -Eq "\"name\"[[:space:]]*:[[:space:]]*\"$name\"" "$manifest" || continue
+        case ",$merged," in *",$name,"*) continue ;; esac
+        merged="${merged:+$merged,}$name"
+        added="${added:+$added }$name"
+    done
+    [ -n "$added" ] || return 0
+    # GSTACK_SETUP_RUNNING skips gstack's own relink: the caller links next.
+    if GSTACK_SETUP_RUNNING=1 "$cfg" set skill_includes "$merged" >/dev/null 2>&1; then
+        log "  [ok] gstack will keep these across its own upgrades: $added"
+    else
+        log "  [warn] could not save gstack's skill_includes; a gstack upgrade may drop: $added"
+    fi
+    return 0
+}
+
 # gstack_run_own_setup <dir> — run gstack's bundled setup if present (never fatal).
 gstack_run_own_setup() {
     local dir="$1"
     [ -x "$dir/setup" ] || return 0
+    gstack_keep_skills "$dir"
     (cd "$dir" && ./setup -q --no-prefix >/dev/null 2>&1) || {
         log "  [warn] gstack's own setup failed — skills may need manual activation"
     }

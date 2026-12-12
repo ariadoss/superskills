@@ -2,7 +2,7 @@
 name = "video-use"
 version = "0.1.0"
 description = "Conversation-driven video editor skill for Claude Code"
-requires-python = ">=3.10"
+requires-python = ">=3.11.5"
 dependencies = [
     "requests",
     "librosa",

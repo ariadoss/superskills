@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+<title>Brackenford Library</title>
+<style>
+body { font-family: Verdana, sans-serif; background: #fff; color: #222; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899); padding: 33px 12px 19px; color: #fff; }
+.top h1 { font-size: 17px; margin: 0; }
+.top p { font-size: 15px; }
+.b { background: #8b5cf6; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; border-radius: 22px; }
+.b2 { background: #06b6d4; }
+h2 { font-size: 18px; margin: 29px 0 9px; }
+.card { border-top: 4px solid #ec4899; border-radius: 15px; box-shadow: 0 3px 9px rgba(0,0,0,.16); padding: 17px; width: 270px; margin: 9px auto; }
+input, select { padding: 7px; outline: none; margin: 3px; width: 210px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 940px; }
+td, th { padding: 5px 11px; border: 1px solid #ddd; text-align: left; }
+</style>
+</head>
+<body>
+<div class="top"><h1>📚 Brackenford Library</h1><p>Your free public library on Mill Street. Books, computers, a children's corner and a quiet study room.</p>
+<div class="b" onclick="join()">Join the library</div><div class="b b2" onclick="hours()">Opening hours</div></div>
+<h2>🕘 Opening hours</h2>
+<table>
+<tr><th>Day</th><th>Main library</th><th>Children's corner</th><th>Study room</th><th>Computers</th><th>Local history room</th><th>Notes</th></tr>
+<tr><td>Monday</td><td>9:00 to 19:00</td><td>9:30 to 17:00</td><td>9:00 to 19:00</td><td>9:00 to 18:30</td><td>Closed</td><td>Rhyme time 10:30</td></tr>
+<tr><td>Tuesday</td><td>9:00 to 17:00</td><td>9:30 to 17:00</td><td>9:00 to 17:00</td><td>9:00 to 16:30</td><td>10:00 to 16:00</td><td></td></tr>
+<tr><td>Wednesday</td><td>9:00 to 19:00</td><td>9:30 to 17:00</td><td>9:00 to 19:00</td><td>9:00 to 18:30</td><td>Closed</td><td>Code club 16:00</td></tr>
+<tr><td>Thursday</td><td>9:00 to 17:00</td><td>9:30 to 17:00</td><td>9:00 to 17:00</td><td>9:00 to 16:30</td><td>10:00 to 16:00</td><td></td></tr>
+<tr><td>Friday</td><td>9:00 to 17:00</td><td>9:30 to 17:00</td><td>9:00 to 17:00</td><td>9:00 to 16:30</td><td>Closed</td><td>Book group last Friday</td></tr>
+<tr><td>Saturday</td><td>10:00 to 16:00</td><td>10:00 to 16:00</td><td>10:00 to 16:00</td><td>10:00 to 15:30</td><td>10:00 to 13:00</td><td>Lego club 11:00</td></tr>
+<tr><td>Sunday</td><td>Closed</td><td>Closed</td><td>Closed</td><td>Closed</td><td>Closed</td><td>Book drop open</td></tr>
+</table>
+<h2>🎟️ Membership</h2>
+<div class="card"><b>Adult card</b><br>Free. Borrow up to 15 books for 3 weeks. Bring proof of address.</div>
+<div class="card"><b>Children's card</b><br>Free from birth. No fines, ever.</div>
+<div class="card"><b>Visitor card</b><br>Free for anyone. Use computers and the study room, no borrowing.</div>
+<h2>✍️ Join online</h2>
+<p>Fill this in and collect your card from the front desk within 30 days.</p>
+<input placeholder="Full name"><br><input placeholder="Email"><br><input placeholder="Postcode"><br>
+<select><option>Adult card</option><option>Children's card</option><option>Visitor card</option></select><br>
+<div class="b" onclick="send()">Submit</div>
+<p style="font-size:11px;color:#999">Lost cards cost £1.50 to replace. Overdue adult books are 20p a day, up to £4.</p>
+</body>
+</html>

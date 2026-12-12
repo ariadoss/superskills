@@ -11,11 +11,9 @@ import re
 from pathlib import Path
 
 from engine import apply_rule
-
 # A word edge that also rejects apostrophes and hyphens, so "so-so so-so" and
-# "rock'n roll" are never read as repeats.
-_BEFORE = r"(?<![\w'’-])"
-_AFTER = r"(?![\w'’-])"
+# "rock'n roll" are never read as repeats. One definition, shared with the flags.
+from phrases import EDGE_AFTER as _AFTER, EDGE_BEFORE as _BEFORE
 
 _DOUBLED = re.compile(
     _BEFORE + r"([^\W\d_]{2,})(?: \1)+" + _AFTER, re.IGNORECASE
@@ -138,7 +136,7 @@ _NEVER_VALID_RE = re.compile(
 # one of these cue words they are left alone.
 _NOUN_MODALS = frozenset({"might of", "must of"})
 _NOUN_CUE = re.compile(
-    r"(?<![\w'\u2019-])(?:the|a|an|his|her|their|its|our|my|your|with|all|great|sheer|full|whole) +\Z",
+    _BEFORE + r"(?:the|a|an|his|her|their|its|our|my|your|with|all|great|sheer|full|whole) +\Z",
     re.IGNORECASE,
 )
 

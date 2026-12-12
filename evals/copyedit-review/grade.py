@@ -61,12 +61,16 @@ def load_thresholds(path):
         if not m:
             raise InputError(f"thresholds {path}: no row for {name}")
         mins[name] = float(m.group(1))
-    f = re.search(r"TPR below (\d+(?:\.\d+)?)", text)
-    return mins, float(f.group(1)) if f else None
+    f = re.search(r"no single run may\s+have TPR below (\d+(?:\.\d+)?)", text)
+    if not f:
+        raise InputError(f"thresholds {path}: no run floor sentence "
+                         "('no single run may have TPR below N')")
+    return mins, float(f.group(1))
 
 
 def score_run(key, verdicts):
-    """Return (Confusion, stats, per-rule-keyed (rule-less) list of (fid, idx, human, judge))."""
+    """Return (human, judge, cells, stats): the human and judge labels in key order,
+    the (fixture, row) cell of each, and counts of missing, invalid and extra verdicts."""
     human, judge, cells = [], [], []
     stats = {"missing": 0, "invalid": 0, "extra": 0}
     for fid, rows in key.items():
@@ -123,7 +127,7 @@ def main(argv=None):
         tpr = calibrate.metrics(c)["TPR (recall)"]
         print(f"run {n} ({Path(path).name}): {fmt(c)} TPR={'n/a' if tpr is None else tpr} "
               f"missing: {stats['missing']} invalid: {stats['invalid']} extra: {stats['extra']}")
-        if floor is not None and tpr is not None and tpr < floor:
+        if tpr is not None and tpr < floor:
             floor_fail.append((n, tpr))
         for (fid, idx), h, j in zip(cells, human, judge):
             rc = calibrate.confusion([h], [j], positive=POSITIVE)

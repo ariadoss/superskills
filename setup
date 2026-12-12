@@ -234,6 +234,8 @@ log ""
 
 # ── gstack (Garry Tan) ────────────────────────────────────────────────────────
 GSTACK_DIR="$HOME/.claude/skills/gstack"
+# The coding pack's gstack slice, kept across gstack's own upgrades.
+GSTACK_KEEP_SKILLS="$PACK_CODING_GSTACK"
 GSTACK_VENDOR_DIR="$SOURCE_DIR/vendor/gstack"
 # One definition for the notice, the invocation and the manual-install hint;
 # the supply-chain pin in tests/setup-cli.bats greps this line.
@@ -357,9 +359,10 @@ walk_flat_claude "$SKILLS_SRC_DIR" core
 # gstack skills ride the same selection — but only from a valid install (a
 # partial or foreign dir at that path is never walked). The coding roster's
 # gstack names (the PACK_CODING_GSTACK closure in skills-lib.sh) always
-# link; every other gstack skill links only under the gstack pack.
+# link; every other gstack skill links only under the gstack pack. The slice
+# is also saved in gstack's own skill_includes, so gstack's upgrades keep it.
 case "$(gstack_install_state "$GSTACK_DIR")" in
-  real|vendor) walk_flat_claude "$GSTACK_DIR" gstack ;;
+  real|vendor) gstack_keep_skills "$GSTACK_DIR"; walk_flat_claude "$GSTACK_DIR" gstack ;;
 esac
 
 log "  linked: ${#LINKED[@]} skills"

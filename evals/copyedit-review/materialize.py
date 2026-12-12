@@ -2,6 +2,7 @@
 """Materialise the copyedit-review eval into a scratch directory.
 
     materialize.py OUT_DIR
+    materialize.py --snapshot PATH   # rewrite the ledger snapshot after an intended change
 
 For each fixture in fixtures/*.md this runs the real skills/copyedit
 toolkit/copyedit.py on a copy of the fixture, then writes one self-contained
@@ -58,7 +59,10 @@ def snapshot(path, fixtures_dir=HERE / "fixtures"):
 
 
 def _check_snapshot(fid, rows, expected):
-    if expected is None or _row_data(rows) != expected:
+    if expected is None:
+        raise SystemExit(f"{fid}: no entry in ledger-snapshot.json (rerun with --snapshot "
+                         "after adding a fixture)")
+    if _row_data(rows) != expected:
         raise SystemExit(f"{fid}: key is stale: dash output depends on spaCy; the real ledger "
                          "differs from ledger-snapshot.json (install spaCy and en_core_web_sm, or "
                          "rerun with --snapshot if the change is intended)")

@@ -142,3 +142,17 @@ g() { python3 "$GRADE" --key "$D/key.json" --thresholds "$D/thr.md" "$@"; }
   [[ "$output" == *">= 0.90"* ]] || false
   [[ "$output" == *">= 0.88"* ]] || false
 }
+
+@test "the run floor comes only from its own sentence, not stray prose" {
+  { echo "An old draft had TPR below 0.99 here."; cat "$D/thr.md"; } > "$D/thr2.md"
+  run python3 "$GRADE" --key "$D/key.json" --thresholds "$D/thr2.md" "$D/perfect.json" "$D/run1.json"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"0.99"* ]] || false
+}
+
+@test "a thresholds file with no run-floor sentence exits 2" {
+  grep -v "TPR below" "$D/thr.md" > "$D/thr3.md"
+  run python3 "$GRADE" --key "$D/key.json" --thresholds "$D/thr3.md" "$D/perfect.json"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"floor"* ]] || false
+}

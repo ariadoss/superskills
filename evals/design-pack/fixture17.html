@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<title>Relayhook - API keys</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #0ea5e9, #8b5cf6); padding: 37px 12px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; white-space: nowrap; }
+.b { background: #8b5cf6; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #0ea5e9; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #8b5cf6; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; display: inline-block; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+pre { background: #111; color: #0f0; text-align: left; width: 700px; margin: 0 auto; padding: 12px; white-space: pre; overflow: hidden; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🔗 Relayhook</h1><p>Overview | Endpoints | Events | <b>API keys</b> | Logs | Usage | Team | Billing | Docs</p></div>
+<h2>🔑 API keys</h2>
+<p>Keys let your servers send events to Relayhook. Keep secret keys on the server, never in a browser or an app.</p>
+<div class="b" onclick="newkey()">+ Create key</div>
+<table>
+<tr><th>Name</th><th>Key</th><th>Type</th><th>Environment</th><th>Created</th><th>Last used</th><th>Requests (30 days)</th><th>Status</th><th></th></tr>
+<tr><td>Production server</td><td>rh_live_••••••••3f9a</td><td>Secret</td><td>Live</td><td>4 Jan</td><td>2 minutes ago</td><td>1,284,113</td><td>Active</td><td>Roll | Revoke</td></tr>
+<tr><td>Billing worker</td><td>rh_live_••••••••a21c</td><td>Secret</td><td>Live</td><td>19 Feb</td><td>1 hour ago</td><td>88,402</td><td>Active</td><td>Roll | Revoke</td></tr>
+<tr><td>Staging</td><td>rh_test_••••••••77d0</td><td>Secret</td><td>Test</td><td>4 Jan</td><td>3 days ago</td><td>12,019</td><td>Active</td><td>Roll | Revoke</td></tr>
+<tr><td>Old Heroku app</td><td>rh_live_••••••••0be4</td><td>Secret</td><td>Live</td><td>2 Aug last year</td><td>71 days ago</td><td>0</td><td>Unused</td><td>Roll | Revoke</td></tr>
+<tr><td>Dashboard widget</td><td>rh_pub_••••••••c5e2</td><td>Publishable</td><td>Live</td><td>11 Mar</td><td>5 minutes ago</td><td>402,551</td><td>Active</td><td>Roll | Revoke</td></tr>
+</table>
+<h2>📊 Usage this month</h2>
+<div class="card"><b>Events sent</b><br>1,786,085 of 2,000,000 on the Team plan</div>
+<div class="card"><b>Failed deliveries</b><br>0.4%, down from 0.9% last month</div>
+<div class="card"><b>Overage</b><br>$0.50 per extra 10,000 events</div>
+<h2>💻 Send your first event</h2>
+<pre>curl -X POST https://api.relayhook.example/v1/events -H "Authorization: Bearer $RELAYHOOK_API_KEY" -H "Content-Type: application/json" -d '{"type":"order.paid","data":{"order_id":"ord_8812","amount":4200}}'</pre>
+<p>Node.js</p>
+<pre>import { Relayhook } from "@relayhook/node";
+const rh = new Relayhook(process.env.RELAYHOOK_SECRET_KEY);
+await rh.events.send({ type: "order.paid", data: { orderId: "ord_8812", amount: 4200 } });</pre>
+<h2>⚠️ Danger</h2>
+<div class="b" onclick="revokeall()">Revoke all live keys</div>
+<p style="font-size:11px;color:#999">Revoked keys stop working within 30 seconds. This cannot be undone.</p>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<title>Cairn - Billing</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #10b981, #0ea5e9, #6366f1); padding: 39px 12px 22px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.nav a { color: #fff; margin: 0 9px; font-size: 13px; }
+.b { background: #0ea5e9; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #6366f1; }
+h2 { font-size: 18px; margin: 28px 0 11px; }
+.card { border-left: 5px solid #0ea5e9; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1010px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.b3 { background: #dc2626; }
+</style>
+</head>
+<body>
+<div class="top"><h1>⛰️ Cairn</h1><p>Uptime monitoring for small teams</p>
+<div class="nav"><a href="#">Monitors</a><a href="#">Incidents</a><a href="#">Status page</a><a href="#">Settings</a></div></div>
+<h2>💳 Billing and invoices</h2>
+<p>Fernway Labs is on the Team plan: $49 a month, 50 monitors, 5 seats. Next invoice on 1 July.</p>
+<div class="b" onclick="plan()">⬆️ Change plan</div><div class="b b2" onclick="card()">Update card</div>
+<div class="card"><b>This month so far</b><br>38 of 50 monitors<br>4 of 5 seats<br>212 of 500 SMS alerts</div>
+<div class="card"><b>Payment method</b><br>Visa ending 4417, expires 09/27<br>Receipts go to accounts@fernway.example</div>
+<h2>🧾 Invoices</h2>
+<table>
+<tr><th>Invoice</th><th>Date</th><th>Period</th><th>Plan</th><th>Extras</th><th>Tax</th><th>Total</th><th>Status</th><th></th></tr>
+<tr><td>CRN-2026-0006</td><td>1 Jun</td><td>1 Jun to 30 Jun</td><td>Team, $49.00</td><td>120 SMS alerts over, $6.00</td><td>$11.00</td><td>$66.00</td><td>Paid</td><td><a href="#">PDF</a></td></tr>
+<tr><td>CRN-2026-0005</td><td>1 May</td><td>1 May to 31 May</td><td>Team, $49.00</td><td>-</td><td>$9.80</td><td>$58.80</td><td>Paid</td><td><a href="#">PDF</a></td></tr>
+<tr><td>CRN-2026-0004</td><td>1 Apr</td><td>1 Apr to 30 Apr</td><td>Team, $49.00</td><td>1 extra seat, $9.00</td><td>$11.60</td><td>$69.60</td><td>Payment failed, retried 3 Apr</td><td><a href="#">PDF</a></td></tr>
+<tr><td>CRN-2026-0003</td><td>14 Mar</td><td>14 Mar to 31 Mar</td><td>Upgrade to Team, pro rata, $17.40</td><td>-</td><td>$3.48</td><td>$20.88</td><td>Paid</td><td><a href="#">PDF</a></td></tr>
+<tr><td>CRN-2026-0002</td><td>1 Mar</td><td>1 Mar to 31 Mar</td><td>Starter, $19.00</td><td>-</td><td>$3.80</td><td>$22.80</td><td>Paid</td><td><a href="#">PDF</a></td></tr>
+<tr><td>CRN-2026-0001</td><td>1 Feb</td><td>1 Feb to 28 Feb</td><td>Starter, $19.00</td><td>-</td><td>$3.80</td><td>$22.80</td><td>Refunded 9 Feb</td><td><a href="#">PDF</a></td></tr>
+</table>
+<h2>🏢 Billing details</h2>
+<form><input placeholder="Company name" value="Fernway Labs Ltd"><input placeholder="Tax number"><br>
+<input placeholder="Billing email" value="accounts@fernway.example"><select><option>Country</option><option>United Kingdom</option><option>Ireland</option><option>United States</option></select><br>
+<div class="b" onclick="save()">Save details</div></form>
+<h2>⚠️ Cancel plan</h2>
+<p>Your monitors keep running until 30 June, then pause. Nothing is deleted for 90 days.</p>
+<div class="b b3" onclick="cancel()">Cancel Team plan</div>
+</body>
+</html>

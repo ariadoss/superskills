@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<title>Scruff & Suds</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #22d3ee, #a78bfa, #f472b6); padding: 37px 12px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #a78bfa; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #22d3ee; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #a78bfa; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #ede9fe; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🐶 Scruff & Suds</h1><p>Dog grooming on Mill Lane. Baths, haircuts and nail trims, one dog at a time, no cages.</p>
+<div class="b" onclick="book()">Book a groom</div><div class="b b2" onclick="call()">📞 555 0143</div></div>
+<h2>🛁 Services and prices</h2>
+<table>
+<tr><th>Service</th><th>What's included</th><th>Small (up to 10kg)</th><th>Medium (10 to 25kg)</th><th>Large (25kg+)</th><th>Time</th><th>Notes</th></tr>
+<tr class="sec"><td colspan="7">🛁 Baths</td></tr>
+<tr><td>Bath and tidy</td><td>Wash, blow-dry, brush, ears, nails</td><td>$38</td><td>$48</td><td>$62</td><td>60 to 90 min</td><td>-</td></tr>
+<tr><td>De-shed treatment</td><td>Bath, de-shedding shampoo, undercoat rake</td><td>$46</td><td>$58</td><td>$78</td><td>90 min</td><td>Best for double coats</td></tr>
+<tr class="sec"><td colspan="7">✂️ Full grooms</td></tr>
+<tr><td>Full groom</td><td>Bath, haircut to your style, ears, nails, bandana</td><td>$55</td><td>$70</td><td>$90</td><td>2 to 3 hours</td><td>Bring a photo of the cut you like</td></tr>
+<tr><td>Puppy intro</td><td>Gentle bath, face and feet tidy, lots of treats</td><td>$30</td><td>$30</td><td>$30</td><td>45 min</td><td>Under 6 months, after second vaccination</td></tr>
+<tr><td>Hand strip</td><td>For wire coats, by hand, no clippers</td><td>$70</td><td>$90</td><td>-</td><td>3 hours</td><td>Terriers and wire-haired breeds</td></tr>
+<tr class="sec"><td colspan="7">🐾 Extras</td></tr>
+<tr><td>Nail trim</td><td>Walk in, no bath</td><td>$12</td><td>$12</td><td>$15</td><td>10 min</td><td>Tuesday and Saturday mornings</td></tr>
+<tr><td>Teeth brushing</td><td>Added to any groom</td><td>$8</td><td>$8</td><td>$8</td><td>5 min</td><td>-</td></tr>
+<tr><td>Matted coat</td><td>Careful de-matting before the groom</td><td>$15 per 15 min</td><td>$15 per 15 min</td><td>$15 per 15 min</td><td>varies</td><td>We will call you if a shave-down is kinder</td></tr>
+</table>
+<p style="font-size:11px;color:#999">Prices from 1 April. Dogs must be vaccinated. Nervous dogs welcome, tell us when you book and we'll give them the quiet room.</p>
+<h2>🕰 Opening hours</h2>
+<div class="card"><b>Tuesday to Friday</b><br>8:30am to 5pm, last drop-off 1pm</div>
+<div class="card"><b>Saturday</b><br>8am to 2pm, last drop-off 10am</div>
+<h2>📅 Request a booking</h2>
+<form><input placeholder="Your name"><input placeholder="Phone"><br><input placeholder="Dog's name and breed"><select><option>Bath and tidy</option><option>Full groom</option><option>Puppy intro</option><option>Hand strip</option></select><br><input type="date"><textarea placeholder="Anything we should know?"></textarea><br>
+<div class="b" onclick="send()">Send request</div></form>
+<p style="font-size:11px;color:#999">We confirm by text within a day. 24 hours' notice to cancel, please.</p>
+</body>
+</html>

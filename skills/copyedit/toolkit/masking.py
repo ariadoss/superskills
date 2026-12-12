@@ -4,7 +4,8 @@
 placeholder; ``unmask(masked, state)`` restores them. ``unmask(*mask(t)) == t``
 for every string. Layers, in order:
 
-1. YAML front matter: a ``---`` block at the very start of the file.
+1. Front matter: a YAML ``---`` or TOML ``+++`` block at the very start of the
+   file, after an optional UTF-8 byte order mark.
 2. Code blocks: fences and indented code (humanize's ``code_lines``). humanize's
    ``mask_literals`` leaves code-block lines in place, so each run of them is held
    here, before the next layer, so a quote inside code is never paired.
@@ -58,7 +59,8 @@ _TOKEN_RE = re.compile(
 # Characters of our alphabets found in the input are held first, so real text
 # can never be mistaken for a placeholder.
 _STRAY = re.compile("[\ue020-\ue023\U000F0000-\U000F000F]")
-_FRONT_MATTER = re.compile(r"\A---[ \t]*\n(?:.*?\n)?---[ \t]*(?=\n|\Z)", re.S)
+_FRONT_MATTER = re.compile(
+    r"\A\ufeff?(?:---[ \t]*\n(?:.*?\n)?---|\+\+\+[ \t]*\n(?:.*?\n)?\+\+\+)[ \t]*(?=\n|\Z)", re.S)
 _PARAGRAPH_BREAK = re.compile(r"(\n[ \t]*\n)")
 
 

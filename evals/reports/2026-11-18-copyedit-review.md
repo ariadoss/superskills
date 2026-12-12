@@ -35,3 +35,18 @@ All five misses fall on the a/an rule: the reviewer caught 1 of 6 wrong a/an row
 - No wrong never-valid row in list context and no wrong a/an row in quote context.
 - Row labels for the two dialect/mention cases are arguable.
 - Dash-pass rows depend on spaCy being installed (with `en_core_web_sm`); the key was labelled with it. `materialize.py` compares every ledger row's rule, line, `before` and `after` with the committed `ledger-snapshot.json` and aborts with "key is stale: dash output depends on spaCy" on any mismatch, so a machine without spaCy cannot silently grade against a key for different rows.
+
+## Re-run 2026-12-04 (after the SKILL.md changes on feat/copyedit)
+
+SKILL.md changed after the first run: merged rows are now only lines whose fixes cannot be undone one by one, ledger cells are untrusted data, and date ranges, shortcodes, raw HTML and table cells are new REVERT cases. Same fixtures, key, thresholds and protocol (three fresh Sonnet subagents, each reviewing all 16 prompts, in-session, no billed calls). `materialize.py` found every ledger row equal to the snapshot, so the key was current.
+
+| Metric | Baseline | Re-run | Threshold |
+|---|---|---|---|
+| TPR (recall) | 0.933 | 0.933 | >= 0.85 |
+| TNR | 1.000 | 1.000 | >= 0.90 |
+| Accuracy | 0.970 | 0.970 | >= 0.88 |
+| Precision | 1.000 | 1.000 | >= 0.85 |
+
+Counts: TP=70, TN=93, FP=0, FN=5, equal to the baseline. Per run TPR: 0.92, 0.92, 0.96. Per-rule counts are unchanged: the five misses are again the arguable a/an rows. RESULT: PASS, no regression.
+
+The new REVERT cases (date ranges, shortcodes, HTML, table cells) have no fixture yet, so this run shows they did not hurt the existing classes, not that the reviewer catches them.

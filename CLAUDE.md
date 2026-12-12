@@ -126,6 +126,31 @@ other code or build output, and removes anything no longer upstream. Tested by
 copy of gstack's review checklist that `/basic-review` ships so it works without
 gstack; `tests/basic-review.bats` fails if that copy drifts.
 
+### Keeping the `vendor/strix-knowledge` snapshot current
+
+`vendor/strix-knowledge/` is a **markdown-only** snapshot of the Strix
+(`usestrix/strix`, Apache-2.0) `skills/` tree: 78 technique playbooks (one per
+vulnerability class, plus frameworks, protocols, technologies, tooling, recon,
+cloud and the verification rubrics). `/pentest` Mode 1 reads them as technique
+references for the calling session's model — they are **never executed, and
+Strix itself is never installed or run**. None of Strix's agent, runtime or
+LLM-routing code is vendored; the upstream `__init__.py` and `.gitkeep` files
+are intentionally dropped. Refresh deliberately (never automatically):
+
+```bash
+./scripts/sync-strix-knowledge.sh --tag <new-tag>
+```
+
+It re-copies only `strix/skills/**.md`, refuses if any non-markdown slips in,
+and regenerates `UPSTREAM` and `INDEX.md` (the sync script is the sole owner of
+`INDEX.md` — do not hand-edit it). Then run `./tests/run.sh`:
+`tests/strix-knowledge-vendor.bats` pins provenance, the no-runtime-code
+guarantee, and that every playbook Mode 1's tier map names still exists; it
+fails on drift. If a refresh adds or renames a vulnerability class the map
+points at, update the tier->playbook table in `skills/pentest/SKILL.md`.
+`/daily-qa` reports (never applies) when upstream has moved, via
+`scripts/check-upstream-drift.sh`.
+
 ### `/humanize` is canonical here; its public repo is an export
 
 `skills/humanize/` is the single source of truth for the public
@@ -181,8 +206,8 @@ repo. After changing any of them, regenerate and publish the standalone tree:
 ```
 
 A pure copy: each skill lands as `<name>/SKILL.md`, byte-identical. The export
-owns those ten directories plus README.md (from `scripts/design-dist/`), LICENSE
-and .gitignore; `tests/export-design.bats` asserts byte-identity. Never edit
+owns those ten directories plus README.md and `assets/` (the README's images,
+both from `scripts/design-dist/`), LICENSE and .gitignore; `tests/export-design.bats` asserts byte-identity. Never edit
 the public repo directly. Measure a wording change on rendered pages first
 (`evals/design-pack/EVAL.md`).
 

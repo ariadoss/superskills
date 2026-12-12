@@ -395,3 +395,67 @@ sys.exit(copyedit.main(['$BATS_TEST_TMPDIR/b.md']))
   case "$output" in *Traceback*) echo "traceback leaked"; false;; esac
   [ ! -e "$BATS_TEST_TMPDIR/b_copyedited.md" ]
 }
+
+@test "a line with many fixes finishes quickly (no exponential revert search)" {
+  python3 -c "print(' '.join(['I saw the the cat.']*14) + ' It was a a apple.')" > "$BATS_TEST_TMPDIR/many.md"
+  python3 -c "print('One sentence here.  '*12)" >> "$BATS_TEST_TMPDIR/many.md"
+  python3 -c "print('hello world . '*12)" >> "$BATS_TEST_TMPDIR/many.md"
+  run timeout 20 python3 -B -I "$CLI" --stdout "$BATS_TEST_TMPDIR/many.md"
+  [ "$status" -eq 0 ]
+  has "$output" "I saw the cat. I saw the cat."
+  run timeout 20 python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/many.md"
+  [ "$status" -eq 0 ]
+  ! grep -q "the the" "$BATS_TEST_TMPDIR/many_copyedited.md" || false
+}
+
+@test "CLI refuses to write through a symlinked output path" {
+  ln -s "$BATS_TEST_TMPDIR/elsewhere.txt" "$BATS_TEST_TMPDIR/doc_copyedited.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -eq 1 ]
+  has "$output" "symlink"
+  [ ! -e "$BATS_TEST_TMPDIR/elsewhere.txt" ]
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md" ]
+}
+
+@test "CLI refuses to write through a symlinked ledger path, and writes neither file" {
+  ln -s "$BATS_TEST_TMPDIR/elsewhere.txt" "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -eq 1 ]
+  has "$output" "symlink"
+  [ ! -e "$BATS_TEST_TMPDIR/elsewhere.txt" ]
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.md" ]
+}
+
+@test "front matter after a UTF-8 BOM is left byte for byte" {
+  printf '\xef\xbb\xbf---\ntitle: the the cat\n---\nBody the the text.\n' > "$BATS_TEST_TMPDIR/bom.md"
+  run python3 -B -I "$CLI" --stdout "$BATS_TEST_TMPDIR/bom.md"
+  [ "$status" -eq 0 ]
+  has "$output" "title: the the cat"
+  has "$output" "Body the text."
+}
+
+@test "TOML front matter (+++) is left byte for byte" {
+  printf "+++\nsummary = 'He saw the the cat'\n+++\nBody the the text.\n" > "$BATS_TEST_TMPDIR/toml.md"
+  run python3 -B -I "$CLI" --stdout "$BATS_TEST_TMPDIR/toml.md"
+  [ "$status" -eq 0 ]
+  has "$output" "summary = 'He saw the the cat'"
+  has "$output" "Body the text."
+}
+
+@test "CLI refuses to write when the output path is a directory, and writes neither file" {
+  mkdir "$BATS_TEST_TMPDIR/doc_copyedited.md"
+  run python3 -B -I "$CLI" "$BATS_TEST_TMPDIR/doc.md"
+  [ "$status" -eq 1 ]
+  has "$output" "is not a regular file"
+  [ -z "$(ls -A "$BATS_TEST_TMPDIR/doc_copyedited.md")" ]
+  [ ! -e "$BATS_TEST_TMPDIR/doc_copyedited.ledger.md" ]
+  cmp "$BATS_TEST_TMPDIR/doc.md" "$BATS_TEST_TMPDIR/doc.orig"
+}
+
+@test "a line with more than 40 fixes is logged as one whole-line row that reverts cleanly" {
+  python3 -c "print(' '.join(['I saw the the cat.']*41))" > "$BATS_TEST_TMPDIR/cap.md"
+  run python3 -B -I "$CLI" --ledger-only "$BATS_TEST_TMPDIR/cap.md"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c '^| doubled-word | 1 |')" -eq 1 ]
+  has "$output" "| doubled-word | 1 | \"$(python3 -c "print(' '.join(['I saw the the cat.']*41))")\" | \"$(python3 -c "print(' '.join(['I saw the cat.']*41))")\" |"
+}

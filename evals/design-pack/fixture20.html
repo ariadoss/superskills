@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<title>Tallyho expenses</title>
+<style>
+body { font-family: Tahoma, sans-serif; background: #fff; color: #111; margin: 0; }
+.top { background: linear-gradient(90deg, #f43f5e, #f97316, #eab308); padding: 23px 12px 15px; color: #fff; text-align: center; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 14px; white-space: nowrap; }
+.b { background: #f97316; color: #fff; padding: 8px 15px; display: inline-block; margin: 4px; cursor: pointer; }
+.b2 { background: #10b981; } .b3 { background: #ef4444; }
+h2 { font-size: 17px; margin: 25px 12px 9px; text-align: center; }
+.card { border-left: 6px solid #eab308; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.17); padding: 15px; width: 250px; margin: 8px auto; text-align: center; }
+table { margin: 0 auto; font-size: 13px; width: 1060px; }
+td, th { padding: 5px 10px; border: 1px solid #ccc; text-align: left; }
+</style>
+</head>
+<body>
+<div class="top"><h1>💸 Tallyho</h1><p>Dashboard | My expenses | <b>Approvals</b> | Cards | Reports | Policies | Team | Settings</p></div>
+<h2>✅ Waiting for your approval</h2>
+<p style="text-align:center">You approve expenses for the Design team. 6 claims are waiting, the oldest for 9 days.</p>
+<div style="text-align:center"><div class="b b2" onclick="approveall()">Approve all</div><div class="b" onclick="exportcsv()">Export CSV</div></div>
+<table>
+<tr><th></th><th>Submitted by</th><th>Date</th><th>Merchant</th><th>Category</th><th>Amount</th><th>Receipt</th><th>Policy</th><th>Note</th><th></th></tr>
+<tr><td><input type="checkbox"></td><td>Priya Nair</td><td>21 Nov</td><td>Great Western Railway</td><td>Travel</td><td>£84.20</td><td>Yes</td><td>OK</td><td>Client visit, Bristol</td><td>Approve | Reject</td></tr>
+<tr><td><input type="checkbox"></td><td>Tom Okafor</td><td>20 Nov</td><td>Figma</td><td>Software</td><td>£144.00</td><td>Yes</td><td>OK</td><td>Annual seat</td><td>Approve | Reject</td></tr>
+<tr><td><input type="checkbox"></td><td>Priya Nair</td><td>19 Nov</td><td>The Ivy Clifton</td><td>Meals</td><td>£212.50</td><td>Yes</td><td>Over limit (£150)</td><td>Dinner with Harlow client, 4 people</td><td>Approve | Reject</td></tr>
+<tr><td><input type="checkbox"></td><td>Sam Reyes</td><td>18 Nov</td><td>Amazon</td><td>Equipment</td><td>£39.99</td><td>Missing</td><td>Needs receipt</td><td>USB-C hub</td><td>Approve | Reject</td></tr>
+<tr><td><input type="checkbox"></td><td>Tom Okafor</td><td>14 Nov</td><td>Uber</td><td>Travel</td><td>£18.70</td><td>Yes</td><td>OK</td><td>Late finish</td><td>Approve | Reject</td></tr>
+<tr><td><input type="checkbox"></td><td>Lena Fischer</td><td>12 Nov</td><td>Premier Inn</td><td>Accommodation</td><td>£96.00</td><td>Yes</td><td>OK</td><td>Workshop, Leeds</td><td>Approve | Reject</td></tr>
+</table>
+<h2>📈 This month</h2>
+<div class="card"><b>Approved</b><br>£3,412.80 across 41 claims</div>
+<div class="card"><b>Team budget left</b><br>£1,587.20 of £5,000</div>
+<div class="card"><b>Average time to approve</b><br>2.6 days</div>
+<h2>⚠️ Rejected recently</h2>
+<p style="text-align:center">Sam Reyes, 6 Nov, Pret A Manger, £11.40: personal lunch, not a business meal.</p>
+<div style="text-align:center"><div class="b b3" onclick="rejectall()">Reject all selected</div></div>
+</body>
+</html>

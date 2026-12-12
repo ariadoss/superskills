@@ -14,3 +14,4 @@ evals/_lib/.selftest-tmp/
 /handoff.md
 /handoff-*.md
 qa-full-reports/
+.zcode/

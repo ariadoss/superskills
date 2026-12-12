@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<title>Ashby Green Village Hall</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #84cc16, #f59e0b, #ef4444); padding: 37px 12px 21px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #f59e0b; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; }
+.b2 { background: #84cc16; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #f59e0b; border-radius: 13px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 19px; width: 260px; margin: 7px auto; }
+input, select, textarea { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 1000px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+.sec td { background: #fef3c7; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🏠 Ashby Green Village Hall</h1><p>The hall on the green, run by volunteers since 1923. Classes, clubs, parties and the Saturday market.</p>
+<div class="b" onclick="hire()">Hire a room</div><div class="b b2" onclick="events()">What's on</div></div>
+<h2>📅 What's on this month</h2>
+<table>
+<tr><th>Day</th><th>Time</th><th>Event</th><th>Room</th><th>Who it's for</th><th>Cost</th><th>Contact</th></tr>
+<tr class="sec"><td colspan="7">🔁 Every week</td></tr>
+<tr><td>Monday</td><td>10am to 11am</td><td>Chair yoga</td><td>Main hall</td><td>Over 60s, all abilities</td><td>$5</td><td>Pat, 555 0182</td></tr>
+<tr><td>Tuesday</td><td>9:30am to 11:30am</td><td>Toddler group</td><td>Main hall</td><td>Under 4s with a grown-up</td><td>$2 a family</td><td>Just turn up</td></tr>
+<tr><td>Wednesday</td><td>7pm to 9pm</td><td>Bridge club</td><td>Committee room</td><td>Players of any level</td><td>$3</td><td>Graham, 555 0119</td></tr>
+<tr><td>Thursday</td><td>6pm to 7:30pm</td><td>Scouts</td><td>Main hall</td><td>Ages 10 to 14</td><td>Termly fee</td><td>Ashby Green Scouts</td></tr>
+<tr><td>Saturday</td><td>9am to 12pm</td><td>Village market</td><td>Main hall and car park</td><td>Everyone</td><td>Free</td><td>Market team</td></tr>
+<tr class="sec"><td colspan="7">⭐ One-off</td></tr>
+<tr><td>Fri 12th</td><td>7:30pm</td><td>Quiz night</td><td>Main hall</td><td>Teams of up to 6</td><td>$4 each</td><td>Tickets at the market</td></tr>
+<tr><td>Sat 20th</td><td>2pm to 4pm</td><td>Repair café</td><td>Committee room</td><td>Bring broken things</td><td>Donations</td><td>-</td></tr>
+<tr><td>Sun 28th</td><td>3pm</td><td>Brass band concert</td><td>Main hall</td><td>Everyone</td><td>$8, children free</td><td>Box office at the post office</td></tr>
+</table>
+<h2>🪑 Rooms to hire</h2>
+<div class="card"><b>Main hall</b><br>120 standing, 80 seated, stage, kitchen hatch. $22 an hour, $180 for a full evening</div>
+<div class="card"><b>Committee room</b><br>20 people round tables, screen and wifi. $12 an hour</div>
+<div class="card"><b>Kitchen</b><br>Cooker, urn, crockery for 80. $8 an hour, with either room</div>
+<p style="font-size:11px;color:#999">Local residents and charities get 25% off. A $50 deposit holds the date and comes back after the hall is checked.</p>
+<h2>✉️ Ask about hiring</h2>
+<form><input placeholder="Your name"><input placeholder="Email or phone"><br><select><option>Main hall</option><option>Committee room</option></select><input type="date"><br><textarea placeholder="What's the occasion, and roughly how many people?"></textarea><br>
+<div class="b" onclick="send()">Send enquiry</div></form>
+<p style="font-size:11px;color:#999">The bookings secretary replies within three days. No parties with live music after 11pm.</p>
+</body>
+</html>

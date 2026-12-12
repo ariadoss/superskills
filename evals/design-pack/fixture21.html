@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<title>Hollins Farm Shop</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; text-align: center; }
+.top { background: linear-gradient(90deg, #22c55e, #3b82f6, #a855f7); padding: 35px 12px 20px; color: #fff; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { font-size: 16px; }
+.b { background: #22c55e; color: #fff; padding: 9px 17px; display: inline-block; margin: 5px; cursor: pointer; border-radius: 6px; }
+.b2 { background: #a855f7; }
+h2 { font-size: 18px; margin: 27px 0 11px; }
+.card { border-left: 5px solid #3b82f6; border-radius: 14px; box-shadow: 0 2px 7px rgba(0,0,0,.18); padding: 18px; width: 265px; margin: 8px auto; }
+input, select { padding: 7px; outline: none; margin: 3px; width: 200px; font-size: 14px; }
+table { margin: 0 auto; font-size: 13px; width: 980px; }
+td, th { padding: 5px 11px; border: 1px solid #ccc; text-align: left; }
+</style>
+</head>
+<body>
+<div class="top"><h1>🥕 Hollins Farm Shop</h1><p>Vegetables, eggs and meat from our farm and our neighbours, in a box every week. Collect from the shop or we deliver within 12 miles.</p>
+<div class="b" onclick="order()">Order a box</div><div class="b b2" onclick="whats()">This week's box</div></div>
+<h2>📦 Our boxes</h2>
+<div class="card"><b>Small veg box</b><br>£14 a week. For one or two people. 7 to 8 kinds of vegetable.</div>
+<div class="card"><b>Family veg box</b><br>£22 a week. For three to five people. 9 to 10 kinds, plus a dozen eggs.</div>
+<div class="card"><b>Meat and veg box</b><br>£38 a week. Family box plus about 1.5kg of our own beef, pork or lamb.</div>
+<h2>🗓️ In the box this week (week of 24 November)</h2>
+<table>
+<tr><th>Item</th><th>Small</th><th>Family</th><th>Meat and veg</th><th>Grown by</th><th>Miles away</th><th>Storage tip</th></tr>
+<tr><td>Potatoes (Maris Piper)</td><td>1kg</td><td>2kg</td><td>2kg</td><td>Hollins Farm</td><td>0</td><td>Dark and cool, out of the bag</td></tr>
+<tr><td>Carrots</td><td>500g</td><td>1kg</td><td>1kg</td><td>Hollins Farm</td><td>0</td><td>Fridge, tops off</td></tr>
+<tr><td>Cavolo nero</td><td>1 bunch</td><td>1 bunch</td><td>1 bunch</td><td>Ridley's Market Garden</td><td>4</td><td>Fridge, use in 4 days</td></tr>
+<tr><td>Leeks</td><td>2</td><td>4</td><td>4</td><td>Hollins Farm</td><td>0</td><td>Fridge</td></tr>
+<tr><td>Squash (Crown Prince)</td><td></td><td>1</td><td>1</td><td>Ridley's Market Garden</td><td>4</td><td>Room temperature for weeks</td></tr>
+<tr><td>Free-range eggs</td><td></td><td>12</td><td>12</td><td>Hollins Farm</td><td>0</td><td>Cupboard</td></tr>
+<tr><td>Beef mince and braising steak</td><td></td><td></td><td>1.5kg</td><td>Hollins Farm</td><td>0</td><td>Freezes well</td></tr>
+</table>
+<h2>🚚 Order</h2>
+<p>Order by Monday 6pm for that week. Pause or cancel any week, no charge.</p>
+<input placeholder="Name"><br><input placeholder="Email"><br><input placeholder="Postcode"><br>
+<select><option>Small veg box</option><option>Family veg box</option><option>Meat and veg box</option></select><br>
+<select><option>Collect from the shop (Thursday or Friday)</option><option>Deliver (Friday, £2)</option></select><br>
+<div class="b" onclick="send()">Order</div>
+<p style="font-size:11px;color:#999">Shop open Tuesday to Saturday, 9 to 5. Hollins Lane, Wetherfield.</p>
+</body>
+</html>

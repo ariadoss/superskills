@@ -14,14 +14,14 @@
 
 # _qfl_tool_uses <transcript...> — one compact JSON object per tool_use block.
 # Always succeeds: a malformed transcript (a subagent killed mid-write) yields
-# only the records before its bad line. Returning the last jq's status instead
-# made every caller's pipeline fail under the hook's pipefail whenever the LAST
+# every record but its bad lines (jq -R 'fromjson?' skips them). Returning the
+# last jq's status instead made every caller's pipeline fail under the hook's pipefail whenever the LAST
 # transcript was truncated, so the hook silently skipped the whole check.
 _qfl_tool_uses() {
   local f
   for f in "$@"; do
     [ -f "$f" ] || continue
-    jq -c 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use")' "$f" 2>/dev/null
+    jq -Rc 'fromjson? | select(type=="object" and .type=="assistant") | .message.content[]? | select(.type=="tool_use")' "$f" 2>/dev/null
   done
   return 0
 }
@@ -35,12 +35,15 @@ qfl_invoked_skills() {
 # qfl_invoked_qafull <transcript...> — exit 0 when the session invoked /qa-full
 # through the Skill tool or as a typed slash command.
 qfl_invoked_qafull() {
-  qfl_invoked_skills "$@" | grep -qx 'qa-full' && return 0
+  # Pipe into `grep >/dev/null`, never `producer | grep -q`: grep -q exits
+  # at the first match, the producer dies of SIGPIPE if it still has output, and
+  # under the hook's pipefail that turns the match into a miss.
+  qfl_invoked_skills "$@" | grep -x 'qa-full' >/dev/null && return 0
   local f
   for f in "$@"; do
     [ -f "$f" ] || continue
     jq -r 'select(.type=="user") | .message.content | if type=="string" then . else (map(.text? // "") | join(" ")) end' "$f" 2>/dev/null \
-      | grep -q '<command-name>/qa-full</command-name>' && return 0
+      | grep '<command-name>/qa-full</command-name>' >/dev/null && return 0
   done
   return 1
 }
@@ -49,7 +52,7 @@ qfl_invoked_qafull() {
 # SKILL.md directly (either following it by hand or just editing it).
 qfl_read_qafull() {
   _qfl_tool_uses "$@" | jq -r 'select(.name=="Read") | .input.file_path // empty' \
-    | grep -q '/qa-full/\(SKILL\.md\|steps/[^/]*\.md\)$'
+    | grep '/qa-full/\(SKILL\.md\|steps/[^/]*\.md\)$' >/dev/null
 }
 
 # qfl_ran_qafull <transcript...> — invoked it, or read its SKILL.md.
@@ -62,8 +65,8 @@ qfl_ran_qafull() {
 # unfilled "SHIP-READY | NOT READY" template line) is not a finished run.
 qfl_has_verdict() {
   grep -E '^#+[[:space:]]*VERDICT:' "$1" 2>/dev/null \
-    | grep -Eq 'SHIP-READY|NOT READY' || return 1
-  ! grep -E '^#+[[:space:]]*VERDICT:' "$1" | grep 'SHIP-READY' | grep -q 'NOT READY'
+    | grep -E 'SHIP-READY|NOT READY' >/dev/null || return 1
+  ! grep -E '^#+[[:space:]]*VERDICT:' "$1" | grep 'SHIP-READY' | grep 'NOT READY' >/dev/null
 }
 
 # qfl_ran_rows <report.md> — for each ledger row whose status says the check
@@ -120,7 +123,7 @@ qfl_missing() {
     [ -n "$row" ] || continue
     hit=""
     for name in $row; do
-      printf '%s\n' "$invoked" | grep -qx "$name" && { hit=1; break; }
+      printf '%s\n' "$invoked" | grep -x -- "$name" >/dev/null && { hit=1; break; }
     done
     [ -n "$hit" ] || printf '%s\n' "$row"
   done < <(qfl_ran_rows "$report")
@@ -137,9 +140,13 @@ _qfl_mtime() {
   return 1
 }
 
+# A jq definition: an ISO-8601 record timestamp as epoch seconds, or nothing.
+# jq's fromdateiso8601 rejects fractional seconds and a +00:00 offset, so both
+# are normalized first.
+_QFL_JQ_EPOCH='def epoch: sub("[+-]00:?00$"; "Z") | sub("\\.[0-9]+Z$"; "Z") | try fromdateiso8601 catch empty;'
+
 # qfl_session_start <transcript...> — the earliest record timestamp across the
-# transcripts, as epoch seconds; nothing when no record carries one. jq's
-# fromdateiso8601 rejects fractional seconds, so they are stripped first.
+# transcripts, as epoch seconds; nothing when no record carries one.
 qfl_session_start() {
   local f
   # One jq PER transcript, deliberately. A single jq over all of them aborts the
@@ -150,8 +157,7 @@ qfl_session_start() {
   for f in "$@"; do
     [ -f "$f" ] || continue
     jq -r 'select(type=="object") | .timestamp // empty' "$f" 2>/dev/null
-  done | jq -Rr 'sub("\\.[0-9]+Z$"; "Z") | try fromdateiso8601 catch empty' 2>/dev/null \
-       | LC_ALL=C sort -n | head -1
+  done | jq -Rr "$_QFL_JQ_EPOCH epoch" 2>/dev/null | LC_ALL=C sort -n | head -1
 }
 
 # qfl_latest_report <project-dir> [min-epoch] — newest qa-full-reports/*.md, or
@@ -173,33 +179,177 @@ qfl_latest_report() {
   done < <(ls -t "$dir"/qa-full-reports/*.md 2>/dev/null)
 }
 
-# qfl_written_report <transcript...> — the last qa-full report the session
-# wrote with Write or Edit that still exists, or nothing. A report since deleted
-# (a subagent's eval fixture in a cleaned-up temp dir) must not hide a real one.
+# qfl_written_report [--since <epoch>] <transcript...> — the last qa-full
+# report the session wrote with Write or Edit that still exists, or nothing. A
+# report since deleted (a subagent's eval fixture in a cleaned-up temp dir) must
+# not hide a real one. With --since, a write stamped before that epoch does not
+# count: in a resumed session it is the earlier /qa-full run's report. A write
+# without a timestamp always counts. Lines that are not JSON are skipped, so a
+# corrupt record does not hide the writes after it.
 qfl_written_report() {
-  local f last=""
+  local f t last="" since=0
+  if [ "${1:-}" = --since ]; then since="${2:-}"; shift 2; fi
+  case "$since" in "" | *[!0-9]*) since=0 ;; esac
   while IFS= read -r f; do
     [ -f "$f" ] && last="$f"
-  done < <(_qfl_tool_uses "$@" | jq -r 'select(.name=="Write" or .name=="Edit") | .input.file_path // empty' \
-             | grep '/qa-full-reports/[^/]*\.md$')
+  done < <(for t in "$@"; do
+             [ -f "$t" ] || continue
+             jq -Rr --argjson s "$since" "$_QFL_JQ_EPOCH"' fromjson? | select(type=="object" and .type=="assistant")
+               | select(([(.timestamp // "") | epoch] | first // 0) as $e | $e == 0 or $e >= $s)
+               | .message.content[]? | select(.type=="tool_use" and (.name=="Write" or .name=="Edit"))
+               | .input.file_path // empty' "$t" 2>/dev/null
+           done | grep '/qa-full-reports/[^/]*\.md$')
   [ -n "$last" ] && printf '%s\n' "$last"
   return 0
 }
 
-# qfl_report_path <cwd> <transcript...> — the last report the session wrote
+# qfl_run_start <transcript> [transcript...] — when this /qa-full run began:
+# the latest qa-full invocation (Skill call or typed /qa-full) in the first
+# transcript, as epoch seconds. Falls back to qfl_session_start over all of
+# them. A resumed session that runs /qa-full again must not accept the earlier
+# run's report, and the session's first record can be days older than the run.
+# Lines that are not JSON are skipped, so a corrupt record in the middle does
+# not hide a later invocation.
+qfl_run_start() {
+  local t
+  t="$(jq -Rr 'fromjson? | select(type=="object")
+      | select((.type=="assistant" and any(.message.content[]?; .type=="tool_use" and .name=="Skill" and ((.input.skill // "") | sub("^.*:"; "")) == "qa-full"))
+            or (.type=="user" and ((.message.content | if type=="string" then . else (map(.text? // "") | join(" ")) end) | contains("<command-name>/qa-full</command-name>"))))
+      | .timestamp // empty' "$1" 2>/dev/null \
+    | jq -Rr "$_QFL_JQ_EPOCH epoch" 2>/dev/null | LC_ALL=C sort -n | tail -1)"
+  if [ -n "$t" ]; then printf '%s\n' "$t"; return 0; fi
+  qfl_session_start "$@"
+}
+
+# qfl_report_path <cwd> <transcript...> — the last report this run wrote
 # (qa-full may run against a repo other than the session cwd), else the newest
-# report under the cwd that is no older than the session.
+# report under the cwd that is no older than this run.
 #
 # The fallback exists because a report written by a Bash heredoc is invisible to
 # qfl_written_report. It used to accept ANY report under the cwd, so a session
 # that ran /qa-full against another repo (an eval fixture, a sibling project)
 # was sent back to justify a days-old ledger it never wrote. A report is now
 # rejected only when the transcript's own timestamps prove it predates the
-# session; a transcript without timestamps keeps the old behaviour.
+# run (qfl_run_start); a transcript without timestamps keeps the old behaviour.
+#
+# When the cwd has no fresh report, the repo's worktrees are tried next (see
+# qfl_worktree_report); with no start time there is no freshness floor, so
+# that search is skipped.
 qfl_report_path() {
   local cwd="$1"; shift
-  local written
-  written="$(qfl_written_report "$@")"
+  local written start found
+  start="$(qfl_run_start "$@")"
+  written="$(qfl_written_report --since "$start" "$@")"
   if [ -n "$written" ]; then printf '%s\n' "$written"; return 0; fi
-  qfl_latest_report "$cwd" "$(qfl_session_start "$@")"
+  found="$(qfl_latest_report "$cwd" "$start")"
+  if [ -n "$found" ]; then printf '%s\n' "$found"; return 0; fi
+  [ -n "$start" ] || return 0
+  qfl_worktree_report "$cwd" "$start" "$@"
+}
+
+# _qfl_fresh_worktree_reports <cwd> <min-epoch> — fills _QFL_RM (mtimes) and
+# _QFL_RF (paths) with every qa-full report, across the git worktrees of the
+# cwd's repo, last modified at or after min-epoch. Arrays, not a joined string:
+# a path may hold spaces, tabs or newlines. `worktree list -z` prints such a
+# path whole; without -z a newline in it splits the record. Index i of one array
+# matches index i of the other; callers read them right after the call. git
+# before 2.36 has no -z, so the plain porcelain is read then instead, where a
+# newline in a worktree path still splits it.
+_qfl_fresh_worktree_reports() {
+  local cwd="$1" min="$2" rec wt f m
+  _QFL_RM=(); _QFL_RF=()
+  while IFS= read -r -d '' rec; do
+    case "$rec" in "worktree "*) wt="${rec#worktree }" ;; *) continue ;; esac
+    for f in "$wt"/qa-full-reports/*.md; do
+      [ -f "$f" ] || continue
+      m="$(_qfl_mtime "$f")" || continue
+      [ "$m" -ge "$min" ] || continue
+      _QFL_RM+=("$m"); _QFL_RF+=("$f")
+    done
+  done < <(git -C "$cwd" worktree list --porcelain -z 2>/dev/null \
+           || git -C "$cwd" worktree list --porcelain 2>/dev/null | tr '\n' '\0')
+}
+
+# _qfl_bash_lines <transcript...> — every line of every Bash command, as
+# "<epoch><TAB><line>". The epoch is the record's timestamp, 0 when it has none.
+_qfl_bash_lines() {
+  local f
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    jq -Rr "$_QFL_JQ_EPOCH"' fromjson? | select(type=="object" and .type=="assistant")
+      | ([(.timestamp // "") | epoch] | first // 0) as $e
+      | .message.content[]? | select(.type=="tool_use" and .name=="Bash")
+      | (.input.command // "") | split("\n")[] | "\($e)\t\(.)"' "$f" 2>/dev/null
+  done
+  return 0
+}
+
+# qfl_worktree_report <cwd> <min-epoch> <transcript...> — the newest fresh
+# report across the git worktrees of the cwd's repo whose file name one of this
+# session's own Bash commands names as qa-full-reports/<name> no later than the
+# file was last written, or nothing. A session started in the main checkout
+# often runs /qa-full in a sibling worktree to keep the owner's local changes
+# untouched, and a heredoc report there is otherwise never seen.
+#
+# Matching the report's name, not the worktree's path, means no path is
+# resolved: a worktree reached through a symlink, a relative cd or ~ is found
+# the same way. A parallel session's report is never adopted just because this
+# session ran `git -C <repo> log` or a read-only cd there, and two worktrees
+# cannot share a branch, so their <branch>-<date>.md names differ. A command
+# that names the report only after it was written (`cat` of a parallel
+# session's report) does not count: the file changed after the command, or the
+# command did not write it. Commands without a timestamp count at any time.
+# Tool output and file contents are not searched. Known miss: a name the shell
+# computes (`$(date +%F)`); the hook then lists the fresh unnamed reports.
+qfl_worktree_report() {
+  local cwd="$1" min="$2" lines f m b re i best="" best_m=-1
+  shift 2
+  # Freshness first: most sessions have no fresh report in any worktree, and
+  # then the transcripts are never parsed.
+  _qfl_fresh_worktree_reports "$cwd" "$min"
+  [ "${#_QFL_RF[@]}" -gt 0 ] || return 0
+  lines="$(_qfl_bash_lines "$@")"
+  [ -n "$lines" ] || return 0
+  for ((i = 0; i < ${#_QFL_RF[@]}; i++)); do
+    f="${_QFL_RF[$i]}"; m="${_QFL_RM[$i]}"; b="${f##*/}"
+    # A newline in the name would split the pattern into two.
+    case "$b" in *$'\n'*) continue ;; esac
+    # The name must end there: writing x.md.bak or x.mdx does not name x.md.
+    re="$(printf '%s' "$b" | sed 's/[][\\.*^$+?(){}|/]/\\&/g')"
+    # Two seconds of slack: mtime and the record's timestamp are both whole
+    # seconds read from the same clock, but they are taken at different moments.
+    printf '%s\n' "$lines" | awk -F '\t' -v m="$((m + 2))" '$1 <= m' \
+      | grep -E -- "qa-full-reports/${re}([^A-Za-z0-9._-]|\$)" >/dev/null || continue
+    [ "$m" -gt "$best_m" ] && { best="$f"; best_m="$m"; }
+  done
+  [ -n "$best" ] && printf '%s\n' "$best"
+  return 0
+}
+
+# _qfl_safe_name <name> <max> — name cut to [A-Za-z0-9._-] and max characters.
+_qfl_safe_name() {
+  printf '%s' "$1" | LC_ALL=C tr -cd 'A-Za-z0-9._-' | cut -c1-"$2"
+}
+
+# qfl_unadopted_reports <cwd> <transcript...> — fresh reports in the cwd repo's
+# worktrees, one "<worktree-dir>/qa-full-reports/<name>" per line, unique, for
+# the hook's "wrote no report" message when qfl_report_path found none of them
+# (a computed name, or a parallel session). Both parts are cut to
+# [A-Za-z0-9._-] (a name stem to 70 characters, then .md): the repo controls
+# them and the agent reads the message, so a name must not be able to carry a
+# sentence. A path holding a newline is skipped.
+qfl_unadopted_reports() {
+  local cwd="$1" start f b w
+  shift
+  start="$(qfl_run_start "$@")"
+  [ -n "$start" ] || return 0
+  _qfl_fresh_worktree_reports "$cwd" "$start"
+  for f in ${_QFL_RF[@]+"${_QFL_RF[@]}"}; do
+    case "$f" in *$'\n'*) continue ;; esac
+    b="$(_qfl_safe_name "${f##*/}" 1000)"; b="${b%.md}"
+    b="$(_qfl_safe_name "$b" 70)"
+    w="${f%/qa-full-reports/*}"; w="$(_qfl_safe_name "${w##*/}" 60)"
+    [ -n "$b" ] && printf '%s/qa-full-reports/%s.md\n' "${w:-.}" "$b"
+  done | LC_ALL=C sort -u
+  return 0
 }
