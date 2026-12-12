@@ -3,7 +3,7 @@
 # stub (no model calls): plan runs emit a canned v2-shaped plan, exec runs
 # mark the repo executed. Exercises: fixture generation, run-plan plumbing,
 # the validator on a real plan file, run-exec plumbing, audit counting.
-set -uo pipefail
+set -euo pipefail
 cd "$(dirname "$0")"
 bash mk-specs.sh
 u=runs/dry; rm -rf "$u"; mkdir -p "$u/shim"
@@ -49,7 +49,7 @@ bash run-plan.sh "$u" fixtures/notes-api skills/plan-v2.md "$PWD/$u/plan.md"
 test -s "$u/plan.md"
 
 # 2. the canned plan passes the validator (the spine's referee)
-bash ../scripts/validate-plan-graph "$u/plan.md"
+bash ../../scripts/validate-plan-graph "$u/plan.md"
 
 # 3. execution through the real wrapper (no-stack: also exercises the '-' path)
 bash run-exec.sh "$u" - specs/kvlog || true
