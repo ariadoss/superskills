@@ -176,7 +176,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"plan-graph: PASS (2 tasks, 2 layers, 2 criteria covered)"* ]]
+  [[ "$output" == *"plan-graph: PASS (2 tasks, 2 layers, 2 criteria covered)"* ]] || false
 }
 
 @test "FAIL: missing block" {
@@ -186,7 +186,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"no plan-graph block found"* ]]
+  [[ "$output" == *"no plan-graph block found"* ]] || false
 }
 
 @test "FAIL: unterminated block" {
@@ -197,7 +197,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"unterminated plan-graph block"* ]]
+  [[ "$output" == *"unterminated plan-graph block"* ]] || false
 }
 
 @test "FAIL: duplicate block" {
@@ -209,7 +209,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"duplicate plan-graph block"* ]]
+  [[ "$output" == *"duplicate plan-graph block"* ]] || false
 }
 
 @test "FAIL: undeclared dep" {
@@ -219,7 +219,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"dep 9 is not a declared task"* ]]
+  [[ "$output" == *"dep 9 is not a declared task"* ]] || false
 }
 
 @test "FAIL: self-dep" {
@@ -229,7 +229,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"depends on itself"* ]]
+  [[ "$output" == *"depends on itself"* ]] || false
 }
 
 @test "FAIL: cycle" {
@@ -244,7 +244,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"dependency cycle detected"* ]]
+  [[ "$output" == *"dependency cycle detected"* ]] || false
 }
 
 @test "FAIL: bad grain" {
@@ -254,7 +254,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"grain must be full or capability"* ]]
+  [[ "$output" == *"grain must be full or capability"* ]] || false
 }
 
 @test "FAIL: missing verify" {
@@ -264,7 +264,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"task 2: missing verify command"* ]]
+  [[ "$output" == *"task 2: missing verify command"* ]] || false
 }
 
 @test "FAIL: covers id not in criteria table" {
@@ -274,7 +274,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"no acceptance criterion AC9"* ]]
+  [[ "$output" == *"no acceptance criterion AC9"* ]] || false
 }
 
 @test "FAIL: uncovered criterion" {
@@ -284,7 +284,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"AC2 is not covered by any task"* ]]
+  [[ "$output" == *"AC2 is not covered by any task"* ]] || false
 }
 
 @test "FAIL: layer without GATE-EXIT" {
@@ -294,7 +294,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"layer L1-core has no GATE-EXIT"* ]]
+  [[ "$output" == *"layer L1-core has no GATE-EXIT"* ]] || false
 }
 
 @test "FAIL: dep in a later layer" {
@@ -311,7 +311,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"is in a later layer"* ]]
+  [[ "$output" == *"is in a later layer"* ]] || false
 }
 
 @test "FAIL: task before any LAYER" {
@@ -323,7 +323,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"TASK before any LAYER"* ]]
+  [[ "$output" == *"TASK before any LAYER"* ]] || false
 }
 
 @test "FAIL: block task id without a matching heading" {
@@ -333,7 +333,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"task 2: no matching ### Task 2: heading"* ]]
+  [[ "$output" == *"task 2: no matching ### Task 2: heading"* ]] || false
 }
 
 @test "FAIL: heading without a TASK line" {
@@ -343,7 +343,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"heading Task 3 has no TASK line"* ]]
+  [[ "$output" == *"heading Task 3 has no TASK line"* ]] || false
 }
 ```
 
@@ -742,9 +742,8 @@ def load(path=PATH):
     return out
 PY
 cat > fixtures/notes-api/tests/test_store.py <<'PY'
-import os, tempfile, unittest
-import sys, os as _os
-_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+import os, sys, tempfile, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import store
 
 class TestStore(unittest.TestCase):
@@ -1121,6 +1120,10 @@ Create `evals/pg/audit.sh`:
 # Exit 0 iff every AC test passed and EXT_TESTS passes.
 set -u
 spec=$1 repo=$2
+[ -d "$repo" ] || { echo "audit: repo dir not found: $repo" >&2; exit 2; }
+[ -d "$spec/audit" ] || { echo "audit: spec dir not found: $spec" >&2; exit 2; }
+repo=$(cd "$repo" && pwd)   # absolute: later steps cd into the repo
+spec=$(cd "$spec" && pwd)
 cp "$spec/audit/test_spec_audit.py" "$repo/tests/test_spec_audit.py"
 cd "$repo"
 out=$(python3 -m unittest discover -s tests -p 'test_spec_audit.py' -v 2>&1); rc=$?
@@ -1168,7 +1171,10 @@ Create `evals/pg/run-exec.sh`:
 # run-exec.sh <unit-dir> <exec-skill-file|-> <spec-dir>
 # Executes unit-dir/repo/docs/plans/plan.md in one shot, then grades it.
 set -euo pipefail
-unit=$1 execskill=$2 spec=$3
+KIT=$(cd "$(dirname "$0")" && pwd)
+unit=$(cd "$1" && pwd)
+execskill=$2
+spec=$(cd "$3" && pwd)
 mkdir -p "$unit/repo/docs/plans"
 cp "$unit/plan.md" "$unit/repo/docs/plans/plan.md"
 args=()
@@ -1180,7 +1186,7 @@ cd "$unit/repo"
 claude -p --model sonnet --max-turns 200 --permission-mode bypassPermissions \
   "${args[@]+"${args[@]}"}" \
   "Read docs/plans/plan.md and implement it completely, task by task. Create a feature branch before your first change; commit as the plan directs. Do not ask questions — if genuinely blocked, write BLOCKED.md at the repo root explaining the blocker and stop. When everything is done and the plan's verifications pass, reply DONE."
-bash "$(dirname "$0")/audit.sh" "$spec" "$unit/repo" | tee "$unit/audit.txt"
+bash "$KIT/audit.sh" "$spec" "$unit/repo" | tee "$unit/audit.txt"
 ```
 
 - [ ] **Step 5: Take arm-v2 skill snapshots**
@@ -1265,7 +1271,7 @@ Create `evals/pg/prereg-check.sh`:
 set -u
 p="$(dirname "$0")/PREREG.md"; fail=0
 for s in '## Lesson' '## Bars' '## Decisions' '## Arms' '## Comparison' '## Scoring' '## Blinding' '## Pilot' '## Cost' '## Stop rules' '## Held-out exposure' '## Diagnostics'; do
-  grep -q "^$s\$" "$p" || { echo "PREREG missing: $s"; fail=1; }
+  grep -q "^$s" "$p" || { echo "PREREG missing: $s"; fail=1; }
 done
 for b in ac_pass ext_tests blocked_runs validator; do
   grep -q "$b" "$p" || { echo "PREREG missing bar: $b"; fail=1; }
@@ -1341,7 +1347,7 @@ bash run-plan.sh "$u" fixtures/notes-api skills/plan-v2.md "$PWD/$u/plan.md"
 test -s "$u/plan.md"
 
 # 2. the canned plan passes the validator (the spine's referee)
-bash ../scripts/validate-plan-graph "$u/plan.md"
+bash ../../scripts/validate-plan-graph "$u/plan.md"
 
 # 3. execution through the real wrapper (no-stack: also exercises the '-' path)
 bash run-exec.sh "$u" - specs/kvlog || true
