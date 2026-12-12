@@ -46,6 +46,39 @@ Before defining tasks, map out which files will be created or modified and what 
 
 This structure informs the task decomposition. Each task should produce self-contained changes that make sense independently.
 
+## Dependency Graph (machine-readable)
+
+After the File Structure and before the first task, emit one `plan-graph` fenced block. It is the plan's checkable spine: `/plan-eng-review` reads it, the executing skills validate it before Task 1 and enforce its layer gates, and the ship-time audit walks its `covers` links. `scripts/validate-plan-graph <plan>` is the grammar's referee — a plan whose block fails it is not done.
+
+```plan-graph
+# plan-graph v1
+LAYER L0-foundation
+GATE-EXIT L0-foundation: ./tests/run.sh
+TASK 1 | deps: - | grain: full | verify: bats tests/a.bats | covers: AC1,AC2 | files: src/a.py,tests/a.bats
+TASK 2 | deps: 1 | grain: capability | verify: bats tests/b.bats | covers: AC3 | files: src/b.py
+
+LAYER L1-core
+GATE-EXIT L1-core: ./tests/run.sh
+TASK 3 | deps: 1,2 | grain: full | verify: pytest tests/test_b.py -q | covers: AC4 | files: src/c.py
+```
+
+Rules:
+
+- One `LAYER <name>` starts each build layer; every TASK belongs to the nearest LAYER above it. Layers are the roadmap's phases: bottom-up, each independently verifiable.
+- Exactly one `GATE-EXIT <layer>: <command>` per layer — the command that proves the layer is done before the next layer starts (suite green, migration applied, contract tests pass). A command that only prints is not a gate.
+- `TASK <id> | deps: <ids or -> | grain: full|capability | verify: <command> | covers: <AC ids> | files: <paths>`. Ids are plain integers matching the `### Task N:` headings. `deps` names the tasks whose interfaces this one builds on — never "assumed". A task may depend only on tasks in the same or an earlier layer.
+- No field value may contain a pipe character — the parser splits fields on `|`.
+- `covers` lists acceptance-criterion ids from the Test Plan & Verification table that this task makes pass. Every criterion id must be covered by ≥1 task; every covers id must exist in that table.
+- `grain: full` = complete bite-sized steps with code. `grain: capability` = the TASK line is the full contract (artifact + completion signal + verify + covers) and the executing skill expands it to full grain immediately before dispatch, from real interfaces of the completed deps.
+
+### Two-grain mode (plans over ~8 tasks)
+
+For plans with more than eight tasks, write the foundation layer at full grain and later layers at capability grain. Predicting complete code for layer 3 before layer 0 exists is how long plans drift; expansion moves that detail to the moment it can be correct. Plans of eight tasks or fewer are all full grain.
+
+**Expansion contract (binding on the executing skill):** expanding a capability task produces full bite-sized steps at the No Placeholders bar — exact files, failing test with code, commands with expected output — built from the completed dependency tasks' real interfaces and the code as it now exists, never from the plan's predictions. If expansion reveals the plan's contract is wrong, that is a plan defect: surface it to the partner (one-shot: record it in the report), do not silently improvise scope.
+
+The No Placeholders rule still applies to everything in the plan document; a capability-grain task is not a placeholder — it names artifact, completion signal, verify command and covered criteria. A line missing any of those IS a placeholder.
+
 ## Design Principles (call these out explicitly in the plan)
 
 > This skill operationalizes the superskills quality standard (TDD, DRY, SOLID,
@@ -190,6 +223,8 @@ git commit -m "feat: add specific feature"
 ```
 ````
 
+**Graph metadata lives in the plan-graph block — not in the task sections.** The block's `TASK <id>` line is the only carrier of layer, deps, covers, grain and verify. Consumers grep it by id: `grep "^TASK 7 |" docs/superpowers/plans/<plan>.md`. The validator enforces id↔`### Task N:` heading sync, so id lookup is reliable; a per-task Graph line would be a second hand-synced list — never add one.
+
 ## No Placeholders
 
 Every step must contain the actual content an engineer needs. These are **plan failures** — never write them:
@@ -223,8 +258,11 @@ After the tasks, every plan **MUST** end with a `## Test Plan & Verification` se
 - Coverage: `[exact command]` — expected: ≥ target above
 - E2E (if applicable): `[exact command]`
 
-**Acceptance criteria (from spec):**
-- [ ] [criterion] → covered by [task / test name]
+**Acceptance criteria (from spec):** one row per criterion — ids are the graph's `covers` vocabulary:
+
+| id | criterion (pass/fail, no subjective language) | covering task(s) | test | command |
+|----|-----------------------------------------------|------------------|------|---------|
+| AC1 | Orders older than 30 days return HTTP 410 for all 4 roles | Task 3 | test_expired_410 | pytest tests/test_orders.py -k expired |
 ```
 
 The coverage-target line is exactly what `/qa-full` Step 9 checks and `/verify` confirms — make it concrete, not "good coverage."
@@ -251,6 +289,8 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 **5. Principles check (DRY / SOLID / YAGNI):** For each new unit, can you name its single responsibility (SRP) and the existing helper it reuses (DRY)? Any duplicated logic across tasks, god-object, or speculative extensibility (YAGNI)? Fix or justify inline.
 
 **6. Trust-boundary check:** Does the feature cross any trust boundary (auth, untrusted input, sensitive data, new endpoint/integration, deserialization)? If yes, did you run `/cso` and turn each material threat into a design task **and** a negative test? If it crosses none, is that stated? Fix gaps — a trust-boundary feature with no security tasks is an incomplete plan.
+
+**7. Graph consistency:** Run `scripts/validate-plan-graph <saved plan>`. It must PASS. Check the FAIL lines it names (ids, deps, covers, gates) against the task headings and the criteria table, fix inline, and re-run until PASS. The block is the part other agents execute — a stale block is worse than none.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
