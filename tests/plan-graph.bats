@@ -32,7 +32,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"plan-graph: PASS (2 tasks, 2 layers, 2 criteria covered)"* ]]
+  [[ "$output" == *"plan-graph: PASS (2 tasks, 2 layers, 2 criteria covered)"* ]] || false
 }
 
 @test "FAIL: missing block" {
@@ -42,7 +42,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"no plan-graph block found"* ]]
+  [[ "$output" == *"no plan-graph block found"* ]] || false
 }
 
 @test "FAIL: unterminated block" {
@@ -53,7 +53,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"unterminated plan-graph block"* ]]
+  [[ "$output" == *"unterminated plan-graph block"* ]] || false
 }
 
 @test "FAIL: duplicate block" {
@@ -65,7 +65,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"duplicate plan-graph block"* ]]
+  [[ "$output" == *"duplicate plan-graph block"* ]] || false
 }
 
 @test "FAIL: undeclared dep" {
@@ -75,7 +75,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"dep 9 is not a declared task"* ]]
+  [[ "$output" == *"dep 9 is not a declared task"* ]] || false
 }
 
 @test "FAIL: self-dep" {
@@ -85,7 +85,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"depends on itself"* ]]
+  [[ "$output" == *"depends on itself"* ]] || false
 }
 
 @test "FAIL: cycle" {
@@ -100,7 +100,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"dependency cycle detected"* ]]
+  [[ "$output" == *"dependency cycle detected"* ]] || false
 }
 
 @test "FAIL: bad grain" {
@@ -110,7 +110,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"grain must be full or capability"* ]]
+  [[ "$output" == *"grain must be full or capability"* ]] || false
 }
 
 @test "FAIL: missing verify" {
@@ -120,7 +120,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"task 2: missing verify command"* ]]
+  [[ "$output" == *"task 2: missing verify command"* ]] || false
 }
 
 @test "FAIL: covers id not in criteria table" {
@@ -130,7 +130,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"no acceptance criterion AC9"* ]]
+  [[ "$output" == *"no acceptance criterion AC9"* ]] || false
 }
 
 @test "FAIL: uncovered criterion" {
@@ -140,7 +140,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"AC2 is not covered by any task"* ]]
+  [[ "$output" == *"AC2 is not covered by any task"* ]] || false
 }
 
 @test "FAIL: layer without GATE-EXIT" {
@@ -150,7 +150,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"layer L1-core has no GATE-EXIT"* ]]
+  [[ "$output" == *"layer L1-core has no GATE-EXIT"* ]] || false
 }
 
 @test "FAIL: dep in a later layer" {
@@ -167,7 +167,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"is in a later layer"* ]]
+  [[ "$output" == *"is in a later layer"* ]] || false
 }
 
 @test "FAIL: task before any LAYER" {
@@ -179,7 +179,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"TASK before any LAYER"* ]]
+  [[ "$output" == *"TASK before any LAYER"* ]] || false
 }
 
 @test "FAIL: block task id without a matching heading" {
@@ -189,7 +189,7 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"task 2: no matching ### Task 2: heading"* ]]
+  [[ "$output" == *"task 2: no matching ### Task 2: heading"* ]] || false
 }
 
 @test "FAIL: heading without a TASK line" {
@@ -199,5 +199,5 @@ EOF
 )
   run bash "$V" "$f"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"heading Task 3 has no TASK line"* ]]
+  [[ "$output" == *"heading Task 3 has no TASK line"* ]] || false
 }
