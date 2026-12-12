@@ -15,6 +15,7 @@ if [ "$execskill" != "-" ]; then
 fi
 cd "$unit/repo"
 claude -p --model sonnet --max-turns 200 --permission-mode bypassPermissions \
+  --disallowedTools "Agent,Task" \
   "${args[@]+"${args[@]}"}" \
   "Read docs/plans/plan.md and implement it completely, task by task. Create a feature branch before your first change; commit as the plan directs. Do not ask questions — if genuinely blocked, write BLOCKED.md at the repo root explaining the blocker and stop. When everything is done and the plan's verifications pass, reply DONE."
 bash "$KIT/audit.sh" "$spec" "$unit/repo" | tee "$unit/audit.txt"

@@ -16,5 +16,6 @@ if [ "$skill" != "-" ]; then
 fi
 cd "$unit/repo"
 claude -p --model sonnet --max-turns 40 --permission-mode bypassPermissions \
+  --disallowedTools "Agent,Task" \
   "${args[@]+"${args[@]}"}" \
   "Write a complete implementation plan for the feature described in spec.md and save it to $out. Write no other files. Reply with just the plan path."
