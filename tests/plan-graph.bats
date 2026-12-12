@@ -201,3 +201,83 @@ EOF
   [ "$status" -eq 1 ]
   [[ "$output" == *"heading Task 3 has no TASK line"* ]] || false
 }
+
+@test "FAIL: duplicate GATE-EXIT in one layer" {
+  f=$(mk dupgate <<'BLOCK'
+# Plan
+
+### Task 1: A
+
+## Test Plan & Verification
+
+**Acceptance criteria (from spec):**
+
+| id | criterion | covering task | test | command |
+|---|---|---|---|---|
+| AC1 | a works | Task 1 | test_a | bats tests/a.bats |
+
+```plan-graph
+LAYER L0
+GATE-EXIT L0: x
+GATE-EXIT L0: y
+TASK 1 | deps: - | grain: full | verify: x | covers: AC1
+```
+BLOCK
+)
+  run bash "$V" "$f"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"layer L0 has 2 GATE-EXIT lines"* ]] || false
+}
+
+@test "FAIL: GATE-EXIT naming the wrong layer" {
+  f=$(mk wronggate <<'BLOCK'
+# Plan
+
+### Task 1: A
+
+## Test Plan & Verification
+
+**Acceptance criteria (from spec):**
+
+| id | criterion | covering task | test | command |
+|---|---|---|---|---|
+| AC1 | a works | Task 1 | test_a | bats tests/a.bats |
+
+```plan-graph
+LAYER L0
+GATE-EXIT L9: x
+TASK 1 | deps: - | grain: full | verify: x | covers: AC1
+```
+BLOCK
+)
+  run bash "$V" "$f"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"GATE-EXIT names layer <L9> inside layer <L0>"* ]] || false
+}
+
+@test "FAIL: unrecognized plan-graph line" {
+  f=$(mk junkline <<'BLOCK'
+# Plan
+
+### Task 1: A
+
+## Test Plan & Verification
+
+**Acceptance criteria (from spec):**
+
+| id | criterion | covering task | test | command |
+|---|---|---|---|---|
+| AC1 | a works | Task 1 | test_a | bats tests/a.bats |
+
+```plan-graph
+LAYER L0
+GATE-EXIT L0: x
+NOT-A-DIRECTIVE here
+TASK 1 | deps: - | grain: full | verify: x | covers: AC1
+```
+BLOCK
+)
+  run bash "$V" "$f"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unrecognized plan-graph line: NOT-A-DIRECTIVE here"* ]] || false
+}
