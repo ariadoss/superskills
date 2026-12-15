@@ -1,0 +1,154 @@
+{
+  "rule_id": "wordy",
+  "note": "wordy phrase, try the plain form",
+  "phrases": [
+    {
+      "phrase": "a large number of",
+      "plain": "many"
+    },
+    {
+      "phrase": "a majority of",
+      "plain": "most"
+    },
+    {
+      "phrase": "as a result of",
+      "plain": "because of"
+    },
+    {
+      "phrase": "at the present time",
+      "plain": "now"
+    },
+    {
+      "phrase": "at this point in time",
+      "plain": "now"
+    },
+    {
+      "phrase": "by means of",
+      "plain": "by"
+    },
+    {
+      "phrase": "despite the fact that",
+      "plain": "although"
+    },
+    {
+      "phrase": "due to the fact that",
+      "plain": "because"
+    },
+    {
+      "phrase": "each and every",
+      "plain": "each"
+    },
+    {
+      "phrase": "first and foremost",
+      "plain": "first"
+    },
+    {
+      "phrase": "for the purpose of",
+      "plain": "for"
+    },
+    {
+      "phrase": "for the reason that",
+      "plain": "because"
+    },
+    {
+      "phrase": "give consideration to",
+      "plain": "consider"
+    },
+    {
+      "phrase": "has the ability to",
+      "plain": "can"
+    },
+    {
+      "phrase": "in a timely manner",
+      "plain": "promptly"
+    },
+    {
+      "phrase": "in close proximity to",
+      "plain": "near"
+    },
+    {
+      "phrase": "in light of the fact that",
+      "plain": "because"
+    },
+    {
+      "phrase": "in order to",
+      "plain": "to"
+    },
+    {
+      "phrase": "in spite of the fact that",
+      "plain": "although"
+    },
+    {
+      "phrase": "in the absence of",
+      "plain": "without"
+    },
+    {
+      "phrase": "in the course of",
+      "plain": "during"
+    },
+    {
+      "phrase": "in the event that",
+      "plain": "if"
+    },
+    {
+      "phrase": "in the near future",
+      "plain": "soon"
+    },
+    {
+      "phrase": "is able to",
+      "plain": "can"
+    },
+    {
+      "phrase": "is in need of",
+      "plain": "needs"
+    },
+    {
+      "phrase": "it is possible that",
+      "plain": "maybe"
+    },
+    {
+      "phrase": "make a decision",
+      "plain": "decide"
+    },
+    {
+      "phrase": "on a daily basis",
+      "plain": "daily"
+    },
+    {
+      "phrase": "prior to",
+      "plain": "before"
+    },
+    {
+      "phrase": "subsequent to",
+      "plain": "after"
+    },
+    {
+      "phrase": "take into consideration",
+      "plain": "consider"
+    },
+    {
+      "phrase": "the vast majority of",
+      "plain": "most"
+    },
+    {
+      "phrase": "until such time as",
+      "plain": "until"
+    },
+    {
+      "phrase": "whether or not",
+      "plain": "whether"
+    },
+    {
+      "phrase": "with regard to",
+      "plain": "about"
+    },
+    {
+      "phrase": "with respect to",
+      "plain": "about"
+    },
+    {
+      "phrase": "with the exception of",
+      "plain": "except"
+    }
+  ]
+}

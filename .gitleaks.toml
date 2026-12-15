@@ -1,0 +1,13 @@
+title = "superskills"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Vendored Strix playbook prose, not a credential"
+# generic-api-key trips on the words "OpsGenie/VictorOps" in a sentence about
+# passwords in vendor/strix-knowledge/skills/technologies/grafana_prometheus.md.
+# Only that literal is allowed, and only in that one file.
+condition = "AND"
+paths = ['''vendor/strix-knowledge/skills/technologies/grafana_prometheus\.md''']
+regexes = ['''^OpsGenie/VictorOps$''']

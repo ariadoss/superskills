@@ -4,8 +4,10 @@
 # (refreshes are deliberate via scripts/sync-*.sh, by design).
 #
 # Compares, for each tool:
-#   shannon    vendored tag (vendor/shannon/UPSTREAM) vs upstream's latest
-#              stable tag
+#   shannon         vendored tag (vendor/shannon/UPSTREAM) vs upstream's latest
+#                   stable tag
+#   strix-knowledge vendored tag (vendor/strix-knowledge/UPSTREAM) vs upstream's
+#                   latest stable tag (Mode 1's technique playbooks, markdown only)
 #   clearwing  installed commit (uv direct_url.json) vs the vendored pin
 #              (vendor/clearwing/UPSTREAM) vs upstream HEAD — by COMMIT,
 #              because upstream's version string is ambiguous (tag v1.0.0
@@ -44,19 +46,31 @@ cwdrift_latest_tag() {
   '
 }
 
-cwdrift_shannon_report() {
-  local vendor="$1" latest="$2" tag
+# cwdrift_tag_report <tool> <vendor> <latest> <upgrade-suffix> — the shared
+# tag-pinned vendor report (shannon, strix-knowledge): <tool> labels the line
+# and names its sync-<tool>.sh script; <upgrade-suffix> is appended to the
+# upgrade command (post-sync follow-ups differ per tool).
+cwdrift_tag_report() {
+  local tool="$1" vendor="$2" latest="$3" suffix="$4" tag
   tag="$(cwdrift_field "$vendor/UPSTREAM" "Tag")"
   if [ -z "$latest" ]; then
-    echo "shannon: vendored ${tag:-unknown}, upstream latest unverified (offline or no tags reachable) — not claimed up to date"
+    echo "$tool: vendored ${tag:-unknown}, upstream latest unverified (offline or no tags reachable) — not claimed up to date"
     return 0
   fi
   if [ "$latest" = "$tag" ]; then
-    echo "shannon: vendored $tag, upstream latest $latest — up to date"
+    echo "$tool: vendored $tag, upstream latest $latest — up to date"
   else
-    echo "shannon: vendored $tag, upstream latest $latest — upgrade available:"
-    echo "  scripts/sync-shannon.sh --tag $latest && ./tests/run.sh   # then shannon-agent-driven.sh prepare"
+    echo "$tool: vendored $tag, upstream latest $latest — upgrade available:"
+    echo "  scripts/sync-$tool.sh --tag $latest$suffix"
   fi
+}
+
+cwdrift_shannon_report() {
+  cwdrift_tag_report shannon "$1" "$2" " && ./tests/run.sh   # then shannon-agent-driven.sh prepare"
+}
+
+cwdrift_strix_report() {
+  cwdrift_tag_report strix-knowledge "$1" "$2" " && ./tests/run.sh"
 }
 
 cwdrift_clearwing_report() {
@@ -88,8 +102,9 @@ cwdrift_installed_rev() {
 
 cwdrift_main() {
   local root; root="$(cwdrift_repo_root "${BASH_SOURCE[0]}")"
-  local shannon_tags cw_tags cw_head installed
+  local shannon_tags strix_tags cw_tags cw_head installed
   shannon_tags="$(git ls-remote --tags https://github.com/KeygraphHQ/shannon 2>/dev/null || true)"
+  strix_tags="$(git ls-remote --tags https://github.com/usestrix/strix 2>/dev/null || true)"
   cw_tags="$(git ls-remote --tags https://github.com/Lazarus-AI/clearwing 2>/dev/null || true)"
   cw_head="$(git ls-remote https://github.com/Lazarus-AI/clearwing HEAD 2>/dev/null | awk '{print $1}')"
   installed="$(cwdrift_installed_rev)"
@@ -99,6 +114,11 @@ cwdrift_main() {
     cwdrift_shannon_report "$root/vendor/shannon" "$(cwdrift_latest_tag "$shannon_tags")"
   else
     echo "shannon: no vendor/shannon/UPSTREAM — is the vendored snapshot missing?"
+  fi
+  if [ -f "$root/vendor/strix-knowledge/UPSTREAM" ]; then
+    cwdrift_strix_report "$root/vendor/strix-knowledge" "$(cwdrift_latest_tag "$strix_tags")"
+  else
+    echo "strix-knowledge: no vendor/strix-knowledge/UPSTREAM — is the vendored snapshot missing?"
   fi
   if [ -f "$root/vendor/clearwing/UPSTREAM" ]; then
     cwdrift_clearwing_report "$root/vendor/clearwing" "$installed" "$cw_head" "$(cwdrift_latest_tag "$cw_tags")"

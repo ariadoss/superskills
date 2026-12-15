@@ -1,0 +1,14 @@
+{
+  "long_sentence_words": {
+    "value": 40,
+    "reason": "A sentence this long often holds more than one idea, so it is listed for a second look rather than corrected."
+  },
+  "passive_share_percent": {
+    "value": 30,
+    "reason": "When about a third of the sentences are passive, the prose can read as vague about who acts."
+  },
+  "same_length_run": {
+    "value": 5,
+    "reason": "Five or more sentences in a row of nearly equal length give a flat, monotonous rhythm."
+  }
+}

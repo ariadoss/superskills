@@ -117,3 +117,71 @@ setup() {
   [ ! -e "$DEST" ]
   [[ "$output" == *"not installed"* ]] || false
 }
+
+# A fake gstack with packs: gstack-config stores skill_includes in a file and
+# the opt-in manifest lists design-review and browse (review is core).
+_fake_packs_gstack() {
+  mkdir -p "$DEST/bin" "$DEST/packs"
+  cat > "$DEST/bin/gstack-config" <<'CFG'
+#!/bin/sh
+f="$(dirname "$0")/../.includes"
+case "$1" in
+  get) cat "$f" 2>/dev/null || true ;;
+  set) printf '%s' "$3" > "$f"; printf '%s' "${GSTACK_SETUP_RUNNING:-}" > "$f.setup-running" ;;
+esac
+CFG
+  chmod +x "$DEST/bin/gstack-config"
+  printf '{"skills": [\n  {"name": "design-review", "pack": "design"},\n  {"name": "browse", "pack": "browser"}\n]}\n' > "$DEST/packs/opt-in-manifest.json"
+}
+
+@test "keep skills: saves the opt-in slice names, skips core names, keeps existing includes" {
+  _fake_packs_gstack
+  printf 'digital-twin' > "$DEST/.includes"
+  GSTACK_KEEP_SKILLS="review qa design-review browse" run gstack_keep_skills "$DEST"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$DEST/.includes")" = "digital-twin,design-review,browse" ]
+  [ "$(cat "$DEST/.includes.setup-running")" = "1" ]
+  [[ "$output" == *"design-review browse"* ]] || false
+}
+
+@test "keep skills: a second run changes nothing and says nothing" {
+  _fake_packs_gstack
+  printf 'browse,design-review' > "$DEST/.includes"
+  GSTACK_KEEP_SKILLS="design-review browse" run gstack_keep_skills "$DEST"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ ! -f "$DEST/.includes.setup-running" ]
+}
+
+@test "keep skills: a gstack without packs, or no slice, is left alone" {
+  mkdir -p "$DEST"
+  GSTACK_KEEP_SKILLS="design-review" run gstack_keep_skills "$DEST"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  _fake_packs_gstack
+  GSTACK_KEEP_SKILLS="" run gstack_keep_skills "$DEST"
+  [ "$status" -eq 0 ]
+  [ ! -f "$DEST/.includes" ]
+}
+
+@test "keep skills: a refused save warns and is never fatal" {
+  _fake_packs_gstack
+  printf '#!/bin/sh\n[ "$1" = get ] && exit 0\nexit 1\n' > "$DEST/bin/gstack-config"
+  GSTACK_KEEP_SKILLS="browse" run gstack_keep_skills "$DEST"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"[warn]"* ]] || false
+}
+
+@test "ensure: a fresh clone saves the slice before gstack's own setup runs" {
+  printf '#!/bin/sh\nd="$(dirname "$0")"; cp "$d/.includes" "$d/.includes-at-setup" 2>/dev/null; touch "$d/.setup-ran"\n' > "$WORK/setup"
+  mkdir -p "$WORK/bin" "$WORK/packs"
+  printf '#!/bin/sh\nf="$(dirname "$0")/../.includes"\ncase "$1" in get) cat "$f" 2>/dev/null || true ;; set) printf "%%s" "$3" > "$f" ;; esac\n' > "$WORK/bin/gstack-config"
+  chmod +x "$WORK/bin/gstack-config"
+  printf '{"skills": [{"name": "design-review"}]}\n' > "$WORK/packs/opt-in-manifest.json"
+  git -C "$WORK" -c user.name=t -c user.email=t@t add -A
+  git -C "$WORK" -c user.name=t -c user.email=t@t commit -qm packs
+  rm -rf "$UPSTREAM"; git clone -q --bare "$WORK" "$UPSTREAM"
+  GSTACK_KEEP_SKILLS="review design-review" run gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$DEST/.includes-at-setup")" = "design-review" ]
+}

@@ -1,0 +1,17 @@
+Upstream:   https://github.com/usestrix/strix
+Tag:        v1.8.0
+Commit:     eb4e683eaa78e3f1d747b231a8253125f3c132a9 (2026-11-30)
+License:    Apache-2.0 (see LICENSE; the knowledge markdown is vendored
+            unmodified). Upstream path: strix/skills/ -> skills/ here.
+Scope:      KNOWLEDGE FILES ONLY. This is the 78-file technique library from
+            Strix's skills/ tree (one playbook per vulnerability class, plus
+            frameworks, protocols, technologies, tooling, recon, cloud and the
+            analysis/verification rubrics). NONE of Strix's agent, runtime,
+            LLM-routing or tooling CODE is vendored — the files here are read by
+            skills/pentest Mode 1 as technique references for THIS session's
+            model, never executed, and Strix itself is not installed or run.
+            The upstream __init__.py and .gitkeep files are intentionally dropped.
+Refresh:    scripts/sync-strix-knowledge.sh --tag <new-tag>   (deliberate, never auto)
+Contract:   tests/strix-knowledge-vendor.bats pins the facts skills/pentest
+            Mode 1 relies on; it fails when a refresh drops a referenced
+            playbook or lets runtime code leak into the snapshot.

@@ -65,6 +65,16 @@ EOF
   grep -qF 'sync-shannon.sh --tag v3.4.0' <<<"$output" || false
 }
 
+@test "strix-knowledge report: equal tags say up to date; newer upstream says upgrade with the exact command" {
+  V="$BATS_TEST_TMPDIR/vendor-strix"; mkdir -p "$V"
+  printf 'Upstream:   https://github.com/usestrix/strix\nTag:        v1.8.0\n' > "$V/UPSTREAM"
+  run cwdrift_strix_report "$V" "v1.8.0"
+  grep -qF 'up to date' <<<"$output" || false
+  run cwdrift_strix_report "$V" "v1.9.0"
+  grep -qF 'v1.9.0' <<<"$output" || false
+  grep -qF 'sync-strix-knowledge.sh --tag v1.9.0' <<<"$output" || false
+}
+
 @test "clearwing report: pins compared by COMMIT, and runtime drift is called out separately from upstream drift" {
   V="$BATS_TEST_TMPDIR/vendor-cw"; mkdir -p "$V"
   printf 'Upstream:   https://github.com/Lazarus-AI/clearwing\nPin:        commit 88d3a8a41c22ad9c4d8aaf67bbf5489549740454 (2026-04-24)\n' > "$V/UPSTREAM"
