@@ -16,7 +16,7 @@ build() { python3 "$D/build.py" --work-dir "$T/$1/w" --prompts-dir "$T/$1/p" --m
   cmp "$T/a/k/runmap.json" "$T/b/k/runmap.json"
   cmp "$T/a/k/server.json" "$T/b/k/server.json"
   [ "$(sed "s#$T/a#X#g" "$T/a/m.jsonl" | shasum)" = "$(sed "s#$T/b#X#g" "$T/b/m.jsonl" | shasum)" ]
-  [ "$(cd "$T/a/w/site" && find . -type f | sort | xargs shasum | shasum)" = "$(cd "$T/b/w/site" && find . -type f | sort | xargs shasum | shasum)" ]
+  [ "$(cd "$T/a/w/site" && find . -type f | sort | xargs shasum | shasum)" = "$(cd "$T/b/w/site" && find . -type f | sort | xargs shasum | shasum)" ] || false
   [ "$(cat "$T"/a/p/*.md | sed "s#$T/a#X#g" | shasum)" = "$(cat "$T"/b/p/*.md | sed "s#$T/b#X#g" | shasum)" ]
 }
 

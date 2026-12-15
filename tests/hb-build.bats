@@ -19,7 +19,7 @@ build() { python3 "$B" --work-dir "$T/$1/w" --prompts-dir "$T/$1/p" --manifest "
   for f in keys.json runmap.json synthetic.json; do cmp "$T/a/k/$f" "$T/b/k/$f" || { sed "s#$T/a#X#g" "$T/a/k/$f" | shasum; false; }; done
   [ "$(sed "s#$T/a#X#g" "$T/a/m.jsonl" | shasum)" = "$(sed "s#$T/b#X#g" "$T/b/m.jsonl" | shasum)" ]
   [ "$(cat "$T"/a/p/*.md | sed "s#$T/a#X#g" | shasum)" = "$(cat "$T"/b/p/*.md | sed "s#$T/b#X#g" | shasum)" ]
-  [ "$(cd "$T/a/w/runs" && find . -type f | sort | xargs shasum | shasum)" = "$(cd "$T/b/w/runs" && find . -type f | sort | xargs shasum | shasum)" ]
+  [ "$(cd "$T/a/w/runs" && find . -type f | sort | xargs shasum | shasum)" = "$(cd "$T/b/w/runs" && find . -type f | sort | xargs shasum | shasum)" ] || false
 }
 
 @test "build is idempotent: a second build into the same dirs changes nothing" {
@@ -28,7 +28,7 @@ build() { python3 "$B" --work-dir "$T/$1/w" --prompts-dir "$T/$1/p" --manifest "
   t1="$(cd "$T/a/w/runs" && find . -type f | sort | xargs shasum | shasum)"
   build a
   [ "$h1" = "$(cat "$T"/a/k/*.json "$T/a/m.jsonl" "$T"/a/p/*.md | shasum)" ]
-  [ "$t1" = "$(cd "$T/a/w/runs" && find . -type f | sort | xargs shasum | shasum)" ]
+  [ "$t1" = "$(cd "$T/a/w/runs" && find . -type f | sort | xargs shasum | shasum)" ] || false
 }
 
 @test "the committed manifest and key match a fresh build" {
@@ -261,7 +261,7 @@ PY
   [ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["browser"]["gates"]["browser_qa"]["verdict"])' <<<"$output")" = "pass (uncalibrated: calibration not passed)" ]
   runs_json "$(mk 3 2 1)" > "$T/low.json"       # 6 of 9
   run report "$T/low.json"
-  [[ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["browser"]["gates"]["browser_qa"]["verdict"])' <<<"$output")" == fail* ]]
+  [[ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["browser"]["gates"]["browser_qa"]["verdict"])' <<<"$output")" == fail* ]] || false
 }
 
 @test "scorer: a native run with no output fails the qa-full invocation gate; drop-missing sensitivity drops it" {
@@ -293,9 +293,9 @@ PY
   [ "$status" -eq 0 ]
   run report "$T/q.json"
   [ "$(python3 -c 'import json,sys;g=json.load(sys.stdin)["cells"]["qafull"]["gates"]["qa_full"];print(g["invoked_runs"],g["invoked_of"],g["verdict_match"],g["light_over_triggering"])' <<<"$output")" = "6 6 6 {'a11y': 3}" ]
-  [[ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["qafull"]["gates"]["qa_full"]["verdict"])' <<<"$output")" == pass* ]]
+  [[ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["qafull"]["gates"]["qa_full"]["verdict"])' <<<"$output")" == pass* ]] || false
   run report "$T/q2.json"
-  [[ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["qafull"]["gates"]["qa_full"]["verdict"])' <<<"$output")" == fail* ]]
+  [[ "$(python3 -c 'import json,sys;print(json.load(sys.stdin)["cells"]["qafull"]["gates"]["qa_full"]["verdict"])' <<<"$output")" == fail* ]] || false
   run report "$T/q2.json" --drop-missing
   [ "$(python3 -c 'import json,sys;g=json.load(sys.stdin)["cells"]["qafull"]["gates"]["qa_full"];print(g["invoked_runs"],g["invoked_of"])' <<<"$output")" = "5 5" ]
 }
