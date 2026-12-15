@@ -10,9 +10,6 @@ First, locate the dbmap install. Search in this order and use the first hit:
 
 1. `$REPOMAP_HOME` (if set — historical override, still honored)
 2. `$HOME/claude-dbmap-command`
-3. `$HOME/claude-repomap-command` (legacy combined install — dbmap still works from it)
-4. `$HOME/.claude-repomap-command`
-5. `$HOME/.local/share/claude-repomap-command`
 
 If none of those contain a `scripts/run.sh` file, tell the user to clone the repo:
 
@@ -64,6 +61,8 @@ After generating DBMAP.md, automatically run an index analysis. Read DBMAP.md an
 For every foreign key column, check whether a corresponding index exists. A missing index on an FK column means every JOIN or lookup on that relationship does a full table scan.
 
 Flag as: `⚠ MISSING INDEX: <table>.<column> (foreign key, no index)`
+
+Declared foreign keys count as is. Keep a column you only inferred from its name (for example `user_id`) as a foreign key only when its non-null values overlap the parent's key values and a join between the two tables returns at least one row. Otherwise list it under `Cannot confirm` and do not flag it for an index.
 
 ### 2. Columns likely used in WHERE / ORDER BY / GROUP BY without indexes
 Scan the codebase for query patterns (ORM calls, raw SQL strings) referencing columns that lack indexes. Flag columns that appear frequently in filters but have no index.
