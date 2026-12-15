@@ -79,7 +79,7 @@ _dp_rm_rf_unsafe() {
   for x in "${w[@]}"; do
     t="${x//[\'\"]/}"
     if [ "$seen" = 0 ]; then
-      t="${x##*[(\"\'\`]}"
+      t="${x##*[(\"\'\`\\]}"
       case "$t" in rm | */rm) seen=1 ;; esac
       continue
     fi
@@ -125,7 +125,7 @@ _dp_git_reason() {
           --hard) hard=1 ;;
           --*) ;;
           -*) [[ "$w" == *f* ]] && force=1; [[ "$w" == *n* ]] && dry=1 ;;
-          +?*) plus=1 ;;
+          +?* | *:+?*) plus=1 ;;
           .) [ "$prev" = "--" ] && co=1 ;;
         esac
         prev="$w" ;;
@@ -164,7 +164,7 @@ _dp_segment_reason() {
       *) return 1 ;;
     esac
   fi
-  local rm_re='(^|[[:space:](`/])rm[[:space:]]'
+  local rm_re='(^|[[:space:](`/\\])rm[[:space:]]'
   if [[ "$blank" =~ $rm_re ]] && _dp_rm_rf_unsafe "$seg"; then
     echo "rm -rf on a path outside /tmp and the build dirs"; return 0
   fi
