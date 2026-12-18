@@ -170,3 +170,14 @@ design_fake_repo() {
   done || return 1
   [[ "$output" == *"draft-unreleased.png"* ]] || { echo "the skipped untracked asset is not named"; return 1; }
 }
+
+@test "a tracked symlink in a skill folder stops the export instead of publishing its target" {
+  design_fake_repo
+  echo private > "$BATS_TEST_TMPDIR/outside-secret.txt"
+  ln -s "$BATS_TEST_TMPDIR/outside-secret.txt" "$FAKE/design-skills/design-polish/linked.md"
+  git -C "$FAKE" add design-skills/design-polish/linked.md
+  run bash "$FAKE/scripts/export-design.sh" "$OUT"
+  [ "$status" -ne 0 ] || { echo "export succeeded with a tracked symlink"; return 1; }
+  [[ "$output" == *"refusing to export symlinked file: design-polish/linked.md"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$OUT/design-polish/linked.md" ] || { echo "symlink target was published"; return 1; }
+}
