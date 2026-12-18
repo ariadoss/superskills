@@ -226,6 +226,132 @@ def lexical_illusion(masked, state):
             for m in _LEXICAL.finditer(masked)]
 
 
+# --- Construction rules: stock moves a phrase list cannot hold --------------
+
+_NAME = r"[A-Z][\w'’-]*(?:[ \t]+[A-Z][\w'’-]*){0,2}"
+_END = r"[.!?]"
+
+
+def _regex_rule(pattern, note, flags=0):
+    compiled = re.compile(pattern, flags)
+    return lambda masked, state: [Hit(m.start(), m.end(), note) for m in compiled.finditer(masked)]
+
+
+# ", like Farley." / ", from HBO Max." closing a sentence: the name tag bolted on.
+callback_tag = _regex_rule(
+    r",[ \t]+like[ \t]+" + _NAME + _END,
+    'callback tag at the end of a sentence: cut it, or use a parenthetical if the reference is needed')
+stiff_tail = _regex_rule(
+    r",[ \t]+from[ \t]+" + _NAME + _END,
+    "source bolted on after a comma: say it inside the sentence")
+_ITSELF = re.compile(_EDGE_BEFORE + r"the[ \t]+[^\W\d_]+[ \t]+(?:itself|himself|herself)" + _EDGE_AFTER, re.IGNORECASE)
+_HERE_IS = re.compile(r"here" + _GAP + r"is" + _EDGE_AFTER, re.IGNORECASE)
+
+
+def stiff_afterthought(masked, state):
+    hits = stiff_tail(masked, state)
+    hits += [Hit(m.start(), m.end(), 'filler "itself": drop it') for m in _ITSELF.finditer(masked)]
+    for paragraph in _openers(masked):
+        for opener in paragraph:
+            if opener and (m := _HERE_IS.match(masked, opener[0])):
+                hits.append(Hit(m.start(), m.end(), 'uncontracted opener: "Here\'s" is how it is said'))
+    return hits
+
+
+def imagine_opener(masked, state):
+    return [Hit(o[0], o[1], 'opens with "Imagine": start with the point, or state the scenario plainly')
+            for paragraph in _openers(masked) for o in paragraph
+            if o and o[2].lower() == "imagine"]
+
+
+_AND = re.compile(r",[ \t]+and" + _EDGE_AFTER, re.IGNORECASE)
+
+
+def and_chain(masked, state):
+    hits = []
+    for spans in sentence_spans(masked):
+        for a, b in spans:
+            ands = list(_AND.finditer(masked, a, b))
+            if len(ands) >= 2:
+                hits.append(Hit(ands[1].start(), ands[1].end(),
+                                'second ", and" in one sentence: split it (a serial list is fine)'))
+    return hits
+
+
+_CORRECTIVE = re.compile(
+    r",[ \t]+not[ \t]+(?:[^\W\d_][\w'’-]*[ \t]+){0,5}[^\W\d_][\w'’-]*[ \t]*" + _END
+    + r"|\b(?:it|this|that)(?:'s|’s|[ \t]+is)[ \t]+not[ \t]+[^.,;!?\n]{1,60},[ \t]*(?:it|this|that)(?:'s|’s|[ \t]+is)\b",
+    re.IGNORECASE)
+
+
+def corrective_tag(masked, state):
+    return [Hit(m.start(), m.end(), "corrective tag: say what it is, or cut the contrast")
+            for m in _CORRECTIVE.finditer(masked)]
+
+
+_MIRROR = re.compile(r"\bwho[ \t]+wanted[ \t]+(?:to[ \t]+)?[^.!?]{1,80}?\bgrew[ \t]+up[ \t]+to\b", re.IGNORECASE)
+_REASSURE = re.compile(r",[ \t]+" + _NAME + r"[ \t]+(?:Is|Are)[ \t]+Fine" + _END)
+
+
+def punchline_tag(masked, state):
+    hits = [Hit(m.start(), m.end(), 'mirrored closer ("X who wanted Y grew up to Z"): end on a plain fact or opinion')
+            for m in _MIRROR.finditer(masked)]
+    hits += [Hit(m.start(), m.end(), "reassurance tag: answers a worry the reader never had")
+             for m in _REASSURE.finditer(masked)]
+    return hits
+
+
+# A semicolon whose left side holds no comma (so it is not a list of lists).
+_SEMI = re.compile(r"[^;,.!?\n]*;")
+
+
+def semicolon(masked, state):
+    return [Hit(m.end() - 1, m.end(), "semicolon: would a period read more naturally?")
+            for m in _SEMI.finditer(masked) if m.group().count(" ") >= 3]
+
+
+_ASIDE = re.compile(r"\([^()\n]*[ \t][^()\n]*[ \t][^()\n]*\)")   # at least three words
+
+
+def parentheticals(masked, state):
+    hits = []
+    for para in _PARAGRAPH.finditer(masked):
+        asides = list(_ASIDE.finditer(masked, para.start(), para.end()))
+        if len(asides) >= 3:
+            third = asides[2]
+            hits.append(Hit(third.start(), third.end(),
+                            "third parenthetical aside in a paragraph: make it a sentence or cut it"))
+    return hits
+
+
+_EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\U0001F000-\U0001F2FF\u2B50\u2B06\u2705\u274C]")
+_HASHTAG = re.compile(r"(?<![\w&#/])#(?![0-9a-fA-F]{3,8}\b)[^\W\d_][\w]+")
+
+
+def emoji_hashtag(masked, state):
+    return [Hit(m.start(), m.end(), "emoji or hashtag in prose: cut it unless the format calls for it")
+            for m in sorted(list(_EMOJI.finditer(masked)) + list(_HASHTAG.finditer(masked)),
+                            key=lambda m: m.start())]
+
+
+_H1 = re.compile(r"^[ \t]*#[ \t]+([^\n]+)", re.MULTILINE)
+_HEADLINE_BAD = re.compile(
+    r",[ \t]+(?:and|but|so|yet)\b|;|\b(?:breaking|huge|shocking|must-see)\b"
+    r"|\bwhy\b[^,;]{1,60}\bmatters\b|\bthe truth about\b|\bjust changed everything\b"
+    r"|\beverything we know\b|\bwhat this means\b|\bhere's why\b|\bhere’s why\b", re.IGNORECASE)
+
+
+def headline(masked, state):
+    """First-level headings only: a headline is one clause with no hype label."""
+    hits = []
+    for h in _H1.finditer(masked):
+        for m in _HEADLINE_BAD.finditer(masked, h.start(1), h.end(1)):
+            hits.append(Hit(m.start(), m.end(),
+                            "headline: one clause, nothing stronger than the source, no hype label or meta"))
+    return hits
+
+
+
 # Registry order is the tie-break for flags on the same line; ids are stable.
 FLAG_RULES = [
     ("passive", passive),
@@ -237,6 +363,22 @@ FLAG_RULES = [
     ("so-opener", so_opener),
     ("repeated-opener", repeated_opener),
     ("lexical-illusion", lexical_illusion),
+    phrase_rule("stock-opener.json"),
+    ("imagine-opener", imagine_opener),
+    phrase_rule("scaffolding.json"),
+    phrase_rule("brochure.json"),
+    phrase_rule("filler.json"),
+    phrase_rule("source-narration.json"),
+    phrase_rule("verdict-tag.json"),
+    ("callback-tag", callback_tag),
+    ("stiff-afterthought", stiff_afterthought),
+    ("and-chain", and_chain),
+    ("corrective-tag", corrective_tag),
+    ("punchline-tag", punchline_tag),
+    ("semicolon", semicolon),
+    ("parentheticals", parentheticals),
+    ("emoji-hashtag", emoji_hashtag),
+    ("headline", headline),
 ]
 
 

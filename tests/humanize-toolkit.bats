@@ -484,6 +484,20 @@ import runpy; runpy.run_path('emdash_fix.py', run_name='__main__')
   [ "$output" = "2 1 True True" ] || { echo "got: $output"; return 1; }
 }
 
+@test "construction_scanner counts the general writing constructions, with a negative case for each" {
+  printf 'Truth be told, it works. In conclusion, we won. Furthermore, it is cutting-edge. Hold on until then, like Farley. Here is the trailer itself, from HBO Max. He left, and she stayed, and nobody spoke. It is worth noting that the fact that it rained mattered.\n' > "$BATS_TEST_TMPDIR/gw.md"
+  run python3 "$TK/construction_scanner.py" "$BATS_TEST_TMPDIR/gw.md"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  run python3 -c 'import json,sys; r=json.loads(sys.argv[1]); print(r["stock_opener_count"], r["scaffolding_count"], r["brochure_word_count"], r["name_tag_count"], r["and_chain_count"], r["filler_count"])' "$output"
+  [ "$output" = "1 1 2 2 1 3" ] || { echo "got: $output"; return 1; }
+  # negatives: plain prose, a serial list, one ", and", and the same phrases inside dialogue
+  printf 'It works. We won. The tool is simple. Hold on until then. Here is the trailer. He bought milk, eggs, and bread. He left, and she stayed. She said, "Truth be told, furthermore, in conclusion, it is cutting-edge, from Paris, like Farley."\n' > "$BATS_TEST_TMPDIR/gn.md"
+  run python3 "$TK/construction_scanner.py" "$BATS_TEST_TMPDIR/gn.md"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  run python3 -c 'import json,sys; r=json.loads(sys.argv[1]); print(r["stock_opener_count"], r["scaffolding_count"], r["brochure_word_count"], r["name_tag_count"], r["and_chain_count"], r["filler_count"])' "$output"
+  [ "$output" = "0 0 0 0 0 0" ] || { echo "got: $output"; return 1; }
+}
+
 @test "cmudict is loaded once per process, and a failed load is not retried" {
   # Regression: cmudict.dict() rebuilt ~130k entries on every syllable_count call.
   # A stub nltk on the path counts loads, so this needs no real corpus.

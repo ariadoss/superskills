@@ -1,0 +1,21 @@
+{
+  "rule_id": "stock-opener",
+  "note": "stock opener that clears its throat: start with the point",
+  "phrases": [
+    "great question",
+    "here's the deal",
+    "here's the thing",
+    "here's the truth",
+    "here’s the deal",
+    "here’s the thing",
+    "here’s the truth",
+    "imagine that",
+    "imagine this",
+    "let me be honest",
+    "let's be honest",
+    "let’s be honest",
+    "picture this",
+    "truth be told",
+    "what a great question"
+  ]
+}
