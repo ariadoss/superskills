@@ -158,3 +158,15 @@ design_fake_repo() {
   [[ "$output" == *"byte-identical"* ]] || false
   [[ "$output" == *"scratch-notes.md"* ]] || { echo "the skipped untracked file is not named"; return 1; }
 }
+
+@test "only git-tracked README assets are exported: an untracked image stays out" {
+  design_fake_repo
+  echo junk > "$FAKE/scripts/design-dist/assets/draft-unreleased.png"
+  run bash "$FAKE/scripts/export-design.sh" "$OUT"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ ! -e "$OUT/assets/draft-unreleased.png" ] || { echo "untracked asset was exported"; return 1; }
+  (cd "$FAKE/scripts/design-dist/assets" && git ls-files) | while IFS= read -r f; do
+    cmp "$FAKE/scripts/design-dist/assets/$f" "$OUT/assets/$f" || { echo "differs or missing: assets/$f"; exit 1; }
+  done || return 1
+  [[ "$output" == *"draft-unreleased.png"* ]] || { echo "the skipped untracked asset is not named"; return 1; }
+}

@@ -34,36 +34,50 @@ done
 # An allowlist, not a denylist: only files git tracks (committed or staged;
 # their working-tree content is copied) ship, as in export-eval.sh and
 # export-humanize.sh. Scratch notes, .DS_Store or a stray secret in a skill
-# folder stay out of the public tree. To publish a new file, `git add` it.
-tracked() { (cd "$SRC_ROOT/design-skills/$1" && git ls-files -z -- .); }
+# folder or in the README assets stay out of the public tree. To publish a new
+# file, `git add` it.
+tracked() { (cd "$1" && git ls-files -z -- .); }
+
+# copy_tracked SRC_DIR DEST_DIR LABEL: replace DEST_DIR with SRC_DIR's tracked
+# files, and name on stderr each untracked file it left behind.
+copy_tracked() {
+  local src="$1" dest="$2" label="$3" untracked
+  rm -rf "${dest:?}"
+  mkdir -p "$dest"
+  tracked "$src" | while IFS= read -r -d '' f; do
+    # A symlink would publish whatever it points at (or dangle in the public repo).
+    [ ! -L "$src/$f" ] || { echo "refusing to export symlinked file: $label/$f" >&2; exit 1; }
+    mkdir -p "$dest/$(dirname "$f")"
+    cp "$src/$f" "$dest/$f"
+  done
+  untracked="$(cd "$src" && git ls-files --others --exclude-standard -- .)"
+  [ -z "$untracked" ] || printf '%s\n' "$untracked" | sed "s|^|not exported (untracked; git add to publish): $label/|" >&2
+}
+
+# verify_tracked SRC_DIR DEST_DIR LABEL: DEST_DIR holds exactly SRC_DIR's
+# tracked files, byte-identical.
+verify_tracked() {
+  local src="$1" dest="$2" label="$3" want got
+  want="$(tracked "$src" | tr '\0' '\n' | LC_ALL=C sort)"
+  got="$(cd "$dest" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)"
+  [ "$want" = "$got" ] || { echo "export FAILED: $label/ file list differs from its tracked files" >&2; exit 1; }
+  tracked "$src" | while IFS= read -r -d '' f; do
+    cmp -s "$src/$f" "$dest/$f" || { echo "export FAILED: $label/$f differs from its source" >&2; exit 1; }
+  done
+}
 
 for n in "${SKILLS[@]}"; do
-  rm -rf "${OUT:?}/$n"
-  mkdir -p "$OUT/$n"
-  tracked "$n" | while IFS= read -r -d '' f; do
-    # A symlink would publish whatever it points at (or dangle in the public repo).
-    [ ! -L "$SRC_ROOT/design-skills/$n/$f" ] || { echo "refusing to export symlinked file: $n/$f" >&2; exit 1; }
-    mkdir -p "$OUT/$n/$(dirname "$f")"
-    cp "$SRC_ROOT/design-skills/$n/$f" "$OUT/$n/$f"
-  done
-  untracked="$(cd "$SRC_ROOT/design-skills/$n" && git ls-files --others --exclude-standard -- .)"
-  [ -z "$untracked" ] || printf '%s\n' "$untracked" | sed "s|^|not exported (untracked; git add to publish): $n/|" >&2
+  copy_tracked "$SRC_ROOT/design-skills/$n" "$OUT/$n" "$n"
 done
-rm -rf "${OUT:?}/assets"
-cp -R "$DIST/assets" "$OUT/assets"
+copy_tracked "$DIST/assets" "$OUT/assets" assets
 cp "$DIST/README.md"  "$OUT/README.md"
 cp "$DIST/.gitignore" "$OUT/.gitignore"
 cp "$SRC_ROOT/LICENSE" "$OUT/LICENSE"
 
-# Self-check: each skill dir holds exactly its tracked files, byte-identical.
+# Self-check: each exported dir holds exactly its tracked files, byte-identical.
 for n in "${SKILLS[@]}"; do
-  want="$(tracked "$n" | tr '\0' '\n' | LC_ALL=C sort)"
-  got="$(cd "$OUT/$n" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)"
-  [ "$want" = "$got" ] || { echo "export FAILED: $n/ file list differs from its tracked files" >&2; exit 1; }
-  tracked "$n" | while IFS= read -r -d '' f; do
-    cmp -s "$SRC_ROOT/design-skills/$n/$f" "$OUT/$n/$f" \
-      || { echo "export FAILED: $n/$f differs from its source" >&2; exit 1; }
-  done
+  verify_tracked "$SRC_ROOT/design-skills/$n" "$OUT/$n" "$n"
 done
+verify_tracked "$DIST/assets" "$OUT/assets" assets
 
 printf 'exported to %s (%s skills, byte-identical to design-skills/)\n' "$OUT" "${#SKILLS[@]}"
