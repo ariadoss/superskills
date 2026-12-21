@@ -36,6 +36,14 @@ Claude Code and Codex. A bump that doesn't reach them means existing plugin
 installs never see the update. VERSION is the single source of truth; the
 manifests are generated from it, never hand-edited.
 
+Tags and GitHub releases are automatic: a push to `main` that changes VERSION
+runs `.github/workflows/release.yml`, which tags that commit `v<VERSION>` and
+publishes its release with the commit subjects since the previous tag as notes
+(`scripts/publish-release.sh`, tested by `tests/publish-release.bats`). Never
+tag a release by hand. To backfill a tag that has no release, run
+`scripts/publish-release.sh <tag>`. It is idempotent and marks only the highest
+tag as latest.
+
 `sync-version.sh` also regenerates the `superskills-marketing` plugin:
 `marketing-skills/plugin-skills/` (one relative symlink per skill, named by its
 frontmatter `name`) and `marketing-skills/.claude-plugin/plugin.json`. The shim
