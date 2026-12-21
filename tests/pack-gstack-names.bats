@@ -42,12 +42,7 @@ unresolved() {
 }
 
 @test "every PACK_CODING_GSTACK name is the derived name of a skill in vendor/gstack" {
-  # The snapshot is the CI-safe copy but lags upstream. While it is older than
-  # the live clone it would validate a stale world (it still has cso), so it
-  # is skipped loudly, never silently passed.
-  if [ -f "$LIVE/VERSION" ] && [ "$(printf '%s\n%s\n' "$(cat "$VENDOR/VERSION")" "$(cat "$LIVE/VERSION")" | sort -V | head -1)" != "$(cat "$LIVE/VERSION")" ]; then
-    skip "vendor/gstack snapshot is behind live: run ./scripts/sync-gstack.sh"
-  fi
+  # Offline installs use the bundled copy regardless of the maintainer's live version.
   run unresolved "$VENDOR"
   [ -z "$output" ] || { echo "derived by no vendor skill:$output"; false; }
 }

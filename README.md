@@ -2,7 +2,7 @@
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-49 in-repo skills + 54 gstack skills + 174 marketing skills + 37 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+49 in-repo skills + 67 gstack skills + 174 marketing skills + 37 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -260,16 +260,16 @@ Your overlay repo can:
 ## Engineering standards & tests
 
 All executable code in this repo holds to [`ENGINEERING_STANDARDS.md`](ENGINEERING_STANDARDS.md)
-(TDD · DRY · SOLID · YAGNI). Shell code is unit-tested with [bats](https://github.com/bats-core/bats-core):
+(TDD · DRY · SOLID · YAGNI).
 
-```bash
-./tests/run.sh    # runs tests/*.bats (includes `claude plugin validate --strict`)
-```
+The shell tests need [bats](https://github.com/bats-core/bats-core) 1.5 or newer
+(`brew install bats-core`). Install ShellCheck
+(`brew install shellcheck`) to check shell scripts at warning level. With the Claude CLI
+installed, the suite checks the output of `claude plugin validate --json` against
+[the plugin warning policy](tests/plugin-validation-report.py).
 
-The suite needs bats 1.5 or newer (`brew install bats-core`). `shellcheck` (warning level;
-`brew install shellcheck`) is checked by the suite as `tests/shellcheck.bats`.
-`./tests/run.sh` runs test files in parallel across files (`--jobs N`, default: CPU count,
-at most 8; `SUPERSKILLS_TEST_JOBS` overrides) and accepts explicit test files:
+By default, `./tests/run.sh` runs one test file per CPU core, up to eight at a time.
+Set `SUPERSKILLS_TEST_JOBS` or pass `--jobs N` to change the limit.
 
 ```bash
 ./tests/run.sh                        # all tests, parallel across files

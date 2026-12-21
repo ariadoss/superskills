@@ -10,16 +10,17 @@ Find-and-replace (or append) the section. Block format depends on mode:
 - MCP URL: {MCP_URL}
 - Server version: gbrain v{SERVER_VERSION}  (from Step 4c verify)
 - Setup date: {today}
-- MCP registered: yes (user scope)
-- Token: stored in ~/.claude.json (do not commit; never written to CLAUDE.md)
+- MCP registered: {Claude Code, Codex, or none} (user scope)
+- Token: Claude Code keeps it in ~/.claude.json; Codex reads GBRAIN_MCP_TOKEN at launch (do not commit; never written to CLAUDE.md or AGENTS.md)
 - Artifacts repo: {gstack_artifacts_remote URL or "none"}
 - Artifacts sync: {off|artifacts-only|full}
 - Current repo policy: {read-write|read-only|deny|unset}
 ```
 
-The bearer token is **never** written to CLAUDE.md (CLAUDE.md is checked
-in to git in many projects). It lives only in `~/.claude.json` where
-`claude mcp add` placed it.
+The bearer token is **never** written to CLAUDE.md or AGENTS.md (both are
+checked in to git in many projects). It lives only in `~/.claude.json` where
+`claude mcp add` placed it, and in whatever environment the user starts
+Codex from.
 
 ### Paths 1, 2a, 2b, 3 (Local stdio)
 
@@ -29,51 +30,31 @@ in to git in many projects). It lives only in `~/.claude.json` where
 - Engine: {pglite|postgres}
 - Config file: ~/.gbrain/config.json (mode 0600)
 - Setup date: {today}
-- MCP registered: {yes/no}
+- MCP registered: {Claude Code, Codex, or none}
 - Artifacts sync: {off|artifacts-only|full}
 - Current repo policy: {read-write|read-only|deny|unset}
 ```
 
-**After Step 9 (smoke test) passes, also write the `## GBrain Search Guidance`
-block** so the coding agent learns when to prefer `gbrain` over Grep. This
-block is gated on the smoke test passing — write the Configuration block
-first (so the user knows what state they're in even if the smoke test fails),
-then return here after Step 9 and write the guidance block only if smoke
-test succeeded.
+### Where to write it
 
-When Step 9 passes, find-and-replace (or append) this block. Use HTML-comment
-delimiters so removal regex is unambiguous and never eats user content. The
-block content is machine-AGNOSTIC — no engine type, no page counts, no
-last-sync time. Machine state stays in the Configuration block above.
+Write the block to the repo root's CLAUDE.md, and to AGENTS.md (Codex reads
+AGENTS.md, not CLAUDE.md) when AGENTS.md already exists or Step 5a registered
+Codex. Each file gets exactly one block: replace the existing
+`## GBrain Configuration (configured by /setup-gbrain)` section through the
+next `## ` heading or EOF, else append it.
 
-```markdown
-## GBrain Search Guidance (configured by /sync-gbrain)
-<!-- gstack-gbrain-search-guidance:start -->
+Resolve each file first (`realpath`): AGENTS.md is often a symlink to
+CLAUDE.md or the reverse, so write each resolved file once. Write the complete
+new content to `<resolved>.setup-gbrain.tmp` beside the resolved file and
+`mv` it over that resolved path, never over the link (which would replace the
+link with a copy). Start the tmp with `cp -p <resolved> <tmp>` so it keeps the
+file's mode on macOS and Linux, then write the new content into it. A file
+that does not exist yet skips `realpath` and `cp -p`: write the tmp fresh
+beside the repo-root path and `mv` it there. Skip, with a warning, a resolved file outside the repo
+(`git rev-parse --show-toplevel`). Do not crash if a file is unwritable: warn
+and continue.
 
-GBrain is set up and synced on this machine. The agent should prefer gbrain
-over Grep when the question is semantic or when you don't know the exact
-identifier yet. Two indexed corpora available via the `gbrain` CLI:
-- This repo's code (registered as `gstack-code-<repo>` source).
-- `~/.gstack/` curated memory (registered as `gstack-brain-<user>` source via
-  the existing federation pipeline).
-
-Prefer gbrain when:
-- "Where is X handled?" / semantic intent, no exact string yet:
-    `gbrain search "<terms>"` or `gbrain query "<question>"`
-- "Where is symbol Y defined?" / symbol-based code questions:
-    `gbrain code-def <symbol>` or `gbrain code-refs <symbol>`
-- "What calls Y?" / "What does Y depend on?":
-    `gbrain code-callers <symbol>` / `gbrain code-callees <symbol>`
-- "What did we decide last time?" / past plans, retros, learnings:
-    `gbrain search "<terms>" --source gstack-brain-<user>`
-
-Grep is still right for known exact strings, regex, multiline patterns, and
-file globs. The brain auto-syncs incrementally on every gstack skill start.
-Run `/sync-gbrain` to force-refresh, `/sync-gbrain --full` for full reindex.
-
-<!-- gstack-gbrain-search-guidance:end -->
-```
-
-If Step 9 smoke test fails, skip the guidance block write entirely. The user's
-next `/sync-gbrain` run will re-evaluate capability and write the block when
-the round-trip works.
+Do not write a `## GBrain Search Guidance` block here. `/sync-gbrain` is its
+only writer: it writes the block after its read check confirms this repo's
+code index answers, and replaces any older block under the same heading.
+Step 10 offers to run `/sync-gbrain`.

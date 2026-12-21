@@ -15,7 +15,7 @@ Week of Mar 1: 47 commits (3 contributors), 3.2k LOC, 38% tests, 12 PRs, peak: 1
 (from Step 2)
 
 ### Trends vs Last Retro
-(from Step 12, loaded before save — skip if no matching history; in `compare` mode use **Current vs Prior Period** from the computed prior window even on the first run)
+(from Step 12, loaded before save — skip if no matching history; in `compare` mode use **Current vs Prior Period** from the computed prior window even on the first run). Include the Recommendation follow-through line when Step 12 produced one.
 
 ### Time & Session Patterns
 (from Steps 3-4)
@@ -35,10 +35,14 @@ Narrative covering:
 - Fix-chain detection (sequences of fix commits on the same subsystem)
 - Version bump discipline
 
+### Factory scorecard
+(from Step 7.5 when it ran; the table as printed, `unavailable (...)` lines kept; omit the section when the step was skipped)
+
 ### Code Quality Signals
 - Test LOC ratio trend
 - Hotspot analysis (are the same files churning?)
-- Greptile signal ratio and trend (if history exists): "Greptile: X% signal (Y valid catches, Z false positives)"
+- **Changes worth a second look** (from Step 6.5): list explicit linked reverts (`SECOND_LOOK_REVERTS`) separately from unlabeled 48h same-file production follow-ups (`SECOND_LOOK_FOLLOWUPS_48H` + top files, framed strictly as clues worth a glance — never a defect rate, never estimating token counts; preserve `unavailable (...)` wording)
+- Review bot signal ratio and trend per bot (if history exists): "<bot>: X% signal (Y valid catches, Z false positives)"
 
 ### Test Health
 - Total test files: N (`TEST_FILES_TOTAL`)
@@ -48,12 +52,13 @@ Narrative covering:
 - If test ratio < 20%: flag as growth area — "100% test coverage is the goal. Tests make vibe coding safe."
 
 ### Plan Completion
-Check review JSONL logs for plan completion data from /ship runs this period:
+Check review JSONL logs for plan completion data from /gstack-ship runs this period:
 
 ```bash
+GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
 setopt +o nomatch 2>/dev/null || true  # zsh compat
-eval "$(~/.claude/skills/gstack/bin/gstack-slug 2>/dev/null)"
-cat ~/.gstack/projects/$SLUG/*-reviews.jsonl 2>/dev/null | grep '"skill":"ship"' | grep '"plan_items_total"' || echo "NO_PLAN_DATA"
+SLUG=$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG 2>/dev/null)
+cat "$GSTACK_STATE_ROOT"/projects/$SLUG/*-reviews.jsonl 2>/dev/null | grep '"skill":"ship"' | grep '"plan_items_total"' || echo "NO_PLAN_DATA"
 ```
 
 If plan completion data exists within the retro time window:
@@ -117,10 +122,21 @@ Identify the 3 highest-impact things shipped in the window across the whole team
 - Why it matters (product/architecture impact)
 
 ### 3 Things to Improve
-Specific, actionable, anchored in actual commits. Mix personal and team-level suggestions. Phrase as "to get even better, the team could..."
+Specific, actionable, anchored in actual commits. Mix personal and team-level suggestions. Phrase as "to get even better, the team could..." These are the items saved as `recommendations` in the Step 13 snapshot, which the next retro scores for follow-through, so name a concrete file, script or check in each.
 
 ### 3 Habits for Next Week
 Small, practical, realistic. Each must be something that takes <5 minutes to adopt. At least one should be team-oriented (e.g., "review each other's PRs same-day").
 
 ### Week-over-Week Trends
 (if applicable, from Step 10)
+
+### Three Things That Changed (Weekly Human Changelog)
+(Optional in `7d`/`1w` repo-scoped retros only unless explicitly asked; skip in `compare`, `global`, and other windows)
+
+Pick **1 to 3 highest-impact user-visible changes** from this week (from Step 2's features and merged PRs/MRs; if fewer than 3 shipped, list only what actually shipped — never pad; if 0 user-visible changes shipped, note that inline and skip Step 14.5's file writes). Skip internal refactors, CI churn, test-only plumbing, and issue tracker codes. Write in plain English for someone using the project:
+
+- Heading: `# Week of <YYYY-MM-DD>: Three things that changed`
+- One-line window note covering the retro date range
+- Numbered bullets (`1.`, `2.`, `3.`) — each with a bold user-visible lead, 1–3 plain sentences explaining what users can now do or what stopped breaking, and verified PR/MR link(s) from `git log` / `gh pr list` / `glab` (or verified commit hashes in local-only repos; never fabricate URLs)
+
+Perform repository and local social-draft file writes only in Step 14.5 below (never duplicate them here). **NEVER auto-post** to X or any other social platform, and never call any posting CLI or API.
