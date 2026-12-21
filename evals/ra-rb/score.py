@@ -364,7 +364,7 @@ def cmd_report(a):
         gates["R-A"] = {"verdict": "no-data (every fixture voided or arm missing)"}
     if not (usable("rb-base") and usable("rb-gate")):
         gates["R-B"] = {"verdict": "no-data (every fixture voided or arm missing)"}
-    if usable("ra-base") and "ra-refuter" in sc:
+    if usable("ra-base") and usable("ra-refuter"):
         gates["R-A"] = lib.gate_ra(sc["ra-base"], sc["ra-refuter"])
     if usable("rb-base") and usable("rb-gate"):
         gates["R-B"] = lib.gate_rb(sc["rb-base"], sc["rb-gate"], sc["rb-pentest"] if usable("rb-pentest") else None)

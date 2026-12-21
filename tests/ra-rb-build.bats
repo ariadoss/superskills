@@ -184,3 +184,13 @@ assert d['confusion']['tp'] == 9 and d['confusion']['fn'] == 1 and d['unknown'] 
 assert d['confusion']['fp'] == 1 and abs(d['J'] - 0.8) < 1e-9, d
 " "$output"
 }
+
+@test "report with --drop-missing and an all-missing ra-refuter arm reports R-A no-data instead of crashing" {
+  build a; fake_outputs
+  python3 "$ROOT/evals/ra-rb/score.py" locate "$T/a/k" "$T/a/o" --arms ra-base,ra-refuter > "$T/runs.json"
+  echo '{}' > "$T/labels.json"
+  run python3 "$ROOT/evals/ra-rb/score.py" report "$T/runs.json" "$T/labels.json" "$T/a/k" --drop-missing
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  run python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert d['gates']['R-A']['verdict'].startswith('no-data'), d['gates']" "$output"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
