@@ -862,7 +862,7 @@ explicit test files:
 Run: `bats tests/readme-skills.bats`
 Expected: PASS (5 tests).
 
-Then run the final gate (AC10): `time ./tests/run.sh`. Expected: it ends with `All N test files passed.`. Record its wall time next to the 39 min 14 s serial baseline.
+Then run the final gate (AC10): `time ./tests/run.sh`. Expected: it ends with `All N test files passed.`. Record its wall time next to the 39 min 14 s serial baseline. Measured 2026-12-21 on the fixed tree: `./tests/run.sh` at the default 8 jobs passed all 126 test files in 11m 25.7s wall (rc=0), against the 39 min 14 s serial baseline.
 
 - [ ] **Step 5: Commit**
 
