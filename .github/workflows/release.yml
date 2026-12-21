@@ -1,0 +1,30 @@
+# Publish the GitHub release for a version bump: on a push to main that
+# changes VERSION, tag that commit v<VERSION> and create its release
+# (scripts/publish-release.sh). Free: the repo is public. Runs once per
+# release, not on every push.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tag and release VERSION
+        run: |
+          gh auth setup-git
+          gh repo clone "$GITHUB_REPOSITORY" repo -- --quiet
+          cd repo
+          git checkout -q "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/publish-release.sh

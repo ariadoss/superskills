@@ -1,0 +1,25 @@
+{
+  "rule_id": "filler",
+  "note": "filler: cut the words that add nothing, or say the thing",
+  "phrases": [
+    "it could possibly",
+    "it goes without saying",
+    "it is important to note that",
+    "it is worth noting",
+    "it is worth noting that",
+    "it may potentially",
+    "it's important to note that",
+    "it's worth noting",
+    "it's worth noting that",
+    "it’s important to note that",
+    "it’s worth noting",
+    "it’s worth noting that",
+    "may possibly",
+    "might potentially",
+    "moving on to",
+    "now let us talk about",
+    "now let's talk about",
+    "now let’s talk about",
+    "the fact that"
+  ]
+}

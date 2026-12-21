@@ -36,6 +36,14 @@ Claude Code and Codex. A bump that doesn't reach them means existing plugin
 installs never see the update. VERSION is the single source of truth; the
 manifests are generated from it, never hand-edited.
 
+Tags and GitHub releases are automatic: a push to `main` that changes VERSION
+runs `.github/workflows/release.yml`, which tags that commit `v<VERSION>` and
+publishes its release with the commit subjects since the previous tag as notes
+(`scripts/publish-release.sh`, tested by `tests/publish-release.bats`). Never
+tag a release by hand. To backfill a tag that has no release, run
+`scripts/publish-release.sh <tag>`. It is idempotent and marks only the highest
+tag as latest.
+
 `sync-version.sh` also regenerates the `superskills-marketing` plugin:
 `marketing-skills/plugin-skills/` (one relative symlink per skill, named by its
 frontmatter `name`) and `marketing-skills/.claude-plugin/plugin.json`. The shim
@@ -129,9 +137,10 @@ gstack; `tests/basic-review.bats` fails if that copy drifts.
 ### Keeping the `vendor/strix-knowledge` snapshot current
 
 `vendor/strix-knowledge/` is a **markdown-only** snapshot of the Strix
-(`usestrix/strix`, Apache-2.0) `skills/` tree: 78 technique playbooks (one per
+(`usestrix/strix`, Apache-2.0) `skills/` tree: 71 technique playbooks (one per
 vulnerability class, plus frameworks, protocols, technologies, tooling, recon,
-cloud and the verification rubrics). `/pentest` Mode 1 reads them as technique
+cloud and the verification rubrics) plus 7 orchestration docs (the top-level
+README, `scan_modes/` and `coordination/`). `/pentest` Mode 1 reads them as technique
 references for the calling session's model — they are **never executed, and
 Strix itself is never installed or run**. None of Strix's agent, runtime or
 LLM-routing code is vendored; the upstream `__init__.py` and `.gitkeep` files
@@ -143,7 +152,9 @@ are intentionally dropped. Refresh deliberately (never automatically):
 
 It re-copies only `strix/skills/**.md`, refuses if any non-markdown slips in,
 and regenerates `UPSTREAM` and `INDEX.md` (the sync script is the sole owner of
-`INDEX.md` — do not hand-edit it). Then run `./tests/run.sh`:
+`INDEX.md` — do not hand-edit it; after changing the text it writes, run it
+with `--regenerate`, which rewrites both files offline from the vendored tree).
+Then run `./tests/run.sh`:
 `tests/strix-knowledge-vendor.bats` pins provenance, the no-runtime-code
 guarantee, and that every playbook Mode 1's tier map names still exists; it
 fails on drift. If a refresh adds or renames a vulnerability class the map

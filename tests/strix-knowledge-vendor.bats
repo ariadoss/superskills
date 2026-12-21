@@ -11,6 +11,7 @@ setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   VENDOR="$REPO_ROOT/vendor/strix-knowledge"
   SKILL="$REPO_ROOT/skills/pentest/SKILL.md"
+  FAKE="$BATS_TEST_TMPDIR/repo"
 }
 
 @test "the vendor snapshot exists with provenance and a pinned upstream revision" {
@@ -84,4 +85,38 @@ setup() {
   grep -qF 'INDEX.md' "$SKILL" || false
   grep -qF 'counterevidence.md' "$SKILL" || false
   grep -qF 'fix_verification.md' "$SKILL" || false
+}
+
+# The generator is the only author of UPSTREAM and INDEX.md. --regenerate
+# rewrites both from the vendored tree without a network clone, so running it
+# on a copy and comparing proves the committed files are exactly its output.
+regen_copy() {
+  mkdir -p "$FAKE/scripts" "$FAKE/vendor"
+  cp "$REPO_ROOT/scripts/sync-strix-knowledge.sh" "$FAKE/scripts/"
+  cp -R "$VENDOR" "$FAKE/vendor/strix-knowledge"
+  bash "$FAKE/scripts/sync-strix-knowledge.sh" --regenerate
+}
+
+@test "UPSTREAM and INDEX.md are exactly what the generator writes" {
+  run regen_copy
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  cmp "$VENDOR/UPSTREAM" "$FAKE/vendor/strix-knowledge/UPSTREAM" || { diff "$VENDOR/UPSTREAM" "$FAKE/vendor/strix-knowledge/UPSTREAM"; return 1; }
+  cmp "$VENDOR/INDEX.md" "$FAKE/vendor/strix-knowledge/INDEX.md" || { diff "$VENDOR/INDEX.md" "$FAKE/vendor/strix-knowledge/INDEX.md"; return 1; }
+}
+
+@test "the counts separate per-class playbooks from orchestration docs" {
+  # Orchestration docs: the top-level README plus scan_modes/ and coordination/.
+  local total orch play
+  total="$(find "$VENDOR/skills" -name '*.md' | wc -l | tr -d ' ')"
+  orch="$( { find "$VENDOR/skills" -maxdepth 1 -name '*.md'; find "$VENDOR/skills/scan_modes" "$VENDOR/skills/coordination" -name '*.md'; } | wc -l | tr -d ' ')"
+  play=$((total - orch))
+  tr '\n' ' ' < "$VENDOR/UPSTREAM" | tr -s ' ' | grep -qF "$play technique playbooks plus $orch orchestration docs" || { echo "UPSTREAM lacks '$play technique playbooks plus $orch orchestration docs'"; return 1; }
+  tr '\n' ' ' < "$VENDOR/INDEX.md" | tr -s ' ' | grep -qF "$play technique playbooks plus $orch orchestration docs" || { echo "INDEX.md lacks the split counts"; return 1; }
+}
+
+@test "--regenerate leaves the vendored knowledge files untouched" {
+  run regen_copy
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  diff -r "$VENDOR/skills" "$FAKE/vendor/strix-knowledge/skills"
+  cmp "$VENDOR/LICENSE" "$FAKE/vendor/strix-knowledge/LICENSE"
 }

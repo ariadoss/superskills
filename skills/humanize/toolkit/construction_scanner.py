@@ -18,6 +18,7 @@ historical, not sequential):
   - Same-subject consecutive sentence runs
   - Magic adverbs, negative parallelism, generic emotional-rhetoric frames
   - Filler phrases and filler words
+  - Stock openers, scaffolding, brochure words, name tags (", from X."), and-chains
   - Said-bookisms and as-you-know-Bob exposition markers
   - Distancing verbs in first-person narration
   - Pushbutton words
@@ -150,6 +151,11 @@ FILLER_PATTERN = re.compile(
     r"|\bneedless to say\b"
     r"|\bit goes without saying\b"
     r"|\bit should be noted that\b"
+    r"|\bit(?:'|’)?s worth noting(?: that)?\b"
+    r"|\bit is worth noting(?: that)?\b"
+    r"|\bthe fact that\b"
+    r"|\bat the end of the day\b"
+    r"|\b(?:the|this|that)\s+[a-z]+\s+(?:itself|himself|herself)\b"
     r")",
     re.IGNORECASE,
 )
@@ -230,6 +236,43 @@ PUSHBUTTON_PATTERN = re.compile(
     r"\b(?:" + "|".join(_PUSHBUTTON_LIST) + r")\b",
     re.IGNORECASE,
 )
+
+# ---------------------------------------------------------------------------
+# Pattern 16: general writing-quality constructions (diagnostic only)
+# Stock openers, essay scaffolding, brochure vocabulary, a name tag bolted on
+# after a comma (", from HBO Max." / ", like Farley."), and an and-chain (two
+# or more ", and" in one sentence). Matched outside paired double quotes, since
+# dialogue may use any of them. Any instance is worth a look; none is a verdict flag.
+# ---------------------------------------------------------------------------
+_APOS = r"['\u2019]"
+_NAME_TAG = r"[A-Z][\w'\u2019-]*(?:\s+[A-Z][\w'\u2019-]*){0,2}"
+STOCK_OPENER_PATTERN = re.compile(
+    r"\b(?:here" + _APOS + r"s the (?:thing|truth|deal)|truth be told|let me be honest"
+    r"|let" + _APOS + r"s be honest|picture this|imagine (?:this|that)|great question)\b"
+    r"|(?:^|(?<=[.!?]\s))Imagine\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+SCAFFOLDING_PATTERN = re.compile(
+    r"\b(?:in summary|in conclusion|to sum up|firstly|secondly|thirdly|lastly"
+    r"|let" + _APOS + r"s (?:dive in|dive into|explore))\b",
+    re.IGNORECASE,
+)
+BROCHURE_PATTERN = re.compile(
+    r"\b(?:furthermore|moreover|additionally|synerg(?:y|ies)|empower(?:s|ing)?"
+    r"|revolutioni[sz]es?|best-in-class|world-class|cutting-edge|myriad|plethora"
+    r"|facilitat(?:e|es|ing)|navigate the complexities|comprehensive guide"
+    r"|in today" + _APOS + r"s (?:fast-paced|rapidly evolving|ever-changing))\b",
+    re.IGNORECASE,
+)
+NAME_TAG_PATTERN = re.compile(r",\s+(?:from|like)\s+" + _NAME_TAG + r"[.!?]")
+AND_CHAIN_PATTERN = re.compile(r",\s+and\b", re.IGNORECASE)
+_QUOTED_SPAN = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d')
+
+
+def count_and_chains(sentences: list[str]) -> int:
+    """Sentences holding two or more ', and' (a serial list has only one)."""
+    return sum(1 for s in sentences if len(AND_CHAIN_PATTERN.findall(s)) >= 2)
+
 
 # ---------------------------------------------------------------------------
 # Pattern 2: aphoristic sentence detection
@@ -408,6 +451,15 @@ def score(path: Path, verbose: bool = False) -> dict:
     distancing_count, distancing_density = hits(DISTANCING_VERB_PATTERN)    # Signal 14: soft > 2.0
     filler_word_count, filler_word_density = hits(FILLER_WORD_PATTERN)      # Signal 15: soft > 3.0
 
+    # Signal 16: general writing-quality constructions (diagnostic), outside quotes.
+    narration = _QUOTED_SPAN.sub(" ", text)
+    narration_sentences = split_sentences(narration)
+    stock_opener_count = len(STOCK_OPENER_PATTERN.findall(narration))
+    scaffolding_count = len(SCAFFOLDING_PATTERN.findall(narration))
+    brochure_count = len(BROCHURE_PATTERN.findall(narration))
+    name_tag_count = len(NAME_TAG_PATTERN.findall(narration))
+    and_chain_count = count_and_chains(narration_sentences)
+
     # ---------------------------------------------------------------------------
     # Thresholds and verdict
     #
@@ -488,6 +540,11 @@ def score(path: Path, verbose: bool = False) -> dict:
         "distancing_verb_density_per_1000w": distancing_density,
         "filler_word_count": filler_word_count,
         "filler_word_density_per_1000w": filler_word_density,
+        "stock_opener_count": stock_opener_count,
+        "scaffolding_count": scaffolding_count,
+        "brochure_word_count": brochure_count,
+        "name_tag_count": name_tag_count,
+        "and_chain_count": and_chain_count,
         "max_consecutive_short_run": max_run,
         "same_subject_run_count": same_subj_run_count,
         "same_subject_max_run": same_subj_max_run,
@@ -511,6 +568,7 @@ def score(path: Path, verbose: bool = False) -> dict:
         result["pushbutton_examples"] = PUSHBUTTON_PATTERN.findall(text)[:10]
         result["distancing_verb_examples"] = [m.group(0) for m in DISTANCING_VERB_PATTERN.finditer(text)][:10]
         result["filler_word_examples"] = FILLER_WORD_PATTERN.findall(text)[:15]
+        result["name_tag_examples"] = NAME_TAG_PATTERN.findall(narration)[:5]
         result["same_subject_run_examples"] = same_subj_runs[:3]
         result["anaphoric_pair_examples"] = anaphoric_pair_examples[:5]
 

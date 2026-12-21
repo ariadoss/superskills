@@ -1,0 +1,15 @@
+{
+  "rule_id": "verdict-tag",
+  "note": "appended verdict tag: lead the paragraph with the opinion and let the facts argue it",
+  "phrases": [
+    "i think it is the right call",
+    "i think it's the right call",
+    "i think it’s the right call",
+    "i think that is the right call",
+    "i think that is the right move",
+    "i think that's the right call",
+    "i think that's the right move",
+    "i think that’s the right call",
+    "i think that’s the right move"
+  ]
+}

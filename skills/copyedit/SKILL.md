@@ -49,7 +49,7 @@ see them; do not edit them. `--flags` finds many of them (next section).
 (`rule | line | text | note`) of flag-only findings and writes nothing. These
 are things worth a look, never fixes.
 
-Rule ids: `passive`, `weasel`, `wordy`, `cliche`, `turkey-city`, `there-is`, `so-opener`, `repeated-opener`, `lexical-illusion`.
+Rule ids: `passive`, `weasel`, `wordy`, `cliche`, `turkey-city`, `there-is`, `so-opener`, `repeated-opener`, `lexical-illusion`, `stock-opener`, `imagine-opener`, `scaffolding`, `brochure`, `filler`, `source-narration`, `verdict-tag`, `callback-tag`, `stiff-afterthought`, `and-chain`, `corrective-tag`, `punchline-tag`, `semicolon`, `parentheticals`, `emoji-hashtag`, `headline`.
 
 You triage the flags: keep the ones that matter and tell the author about
 them. Never edit text because of a flag unless the author asks you to. Flags are

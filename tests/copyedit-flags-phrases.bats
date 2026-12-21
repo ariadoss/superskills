@@ -8,7 +8,11 @@ load helpers/copyedit-flags
   run py "
 ids = [r for r, _ in flags.FLAG_RULES]
 assert ids == ['passive', 'weasel', 'wordy', 'cliche', 'turkey-city', 'there-is',
-               'so-opener', 'repeated-opener', 'lexical-illusion'], ids
+               'so-opener', 'repeated-opener', 'lexical-illusion', 'stock-opener',
+               'imagine-opener', 'scaffolding', 'brochure', 'filler', 'source-narration',
+               'verdict-tag', 'callback-tag', 'stiff-afterthought', 'and-chain',
+               'corrective-tag', 'punchline-tag', 'semicolon', 'parentheticals',
+               'emoji-hashtag', 'headline'], ids
 "
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
