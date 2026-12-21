@@ -53,8 +53,8 @@ The parallel-bound report (`reports/2026-10-29-parallel-bound.md`) uses
 and the judge rubric `_lib/parallel-judge-prompt.md`.
 
 **Generated artifacts are never committed.** `sheets-map.json`, `sheet-map.json`,
-`judgemap.json`, `repromap.json`, `owner-picks-*.json`, `calibration-*.jsonl`,
-`judge-out/`, `judge-prompts/`, `vout/` and `vprompts/` under `evals/` are run
+`judgemap.json`, `repromap.json`, `owner-picks-*.json`, `calibration-*.jsonl` (in `*-KEY`
+folders), `judge-out/`, `judge-prompts/`, `vout/` and `vprompts/` under `evals/` are run
 output; `.gitignore` covers them and `tests/repo-hygiene.bats` pins that they
 stay ignored. Answer keys (`evals/*-KEY/keys.json`, `runmap.json`, `repro/`) and
 `PREREG` reports are deliberate records and stay tracked. Never `git add -f` run

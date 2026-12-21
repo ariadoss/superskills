@@ -22,6 +22,7 @@ setup() {
     evals/re-KEY/sheet-map.json \
     evals/ra-rb/judge-out/x.txt \
     evals/ra-rb/judge-prompts/x.txt \
+    evals/ra-rb/repromap.json \
     evals/rc/vout/x.txt \
     evals/rc/vprompts/x.txt; do
     git check-ignore -q "$p" || { echo "not ignored: $p"; return 1; }

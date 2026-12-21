@@ -1014,9 +1014,10 @@ touch "$MARKER"
 sleep 30
 SH
   chmod +x "$BATS_TEST_TMPDIR/forker.sh"
-  ( _doctor_run_bounded 1 "$BATS_TEST_TMPDIR/out" "$BATS_TEST_TMPDIR/forker.sh" ) &
+  # The script needs time to write the pid file before the kill fires.
+  ( _doctor_run_bounded 3 "$BATS_TEST_TMPDIR/out" "$BATS_TEST_TMPDIR/forker.sh" ) &
   runner=$!
-  for i in $(seq 1 50); do [ -f "$BATS_TEST_TMPDIR/grandchild.pid" ] && break; sleep 0.1; done
+  for i in $(seq 1 80); do [ -f "$BATS_TEST_TMPDIR/grandchild.pid" ] && break; sleep 0.1; done
   gcpid="$(cat "$BATS_TEST_TMPDIR/grandchild.pid" 2>/dev/null)"
   wait "$runner" || true   # the bounded run is expected to return 124 (killed)
   sleep 0.3
