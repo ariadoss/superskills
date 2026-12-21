@@ -107,3 +107,17 @@ setup() {
   [[ "$output" == *"could not write"*"checklist.md"* ]] || { echo "$output"; return 1; }
   [[ "$output" != *"synced to gstack"* ]] || { echo "claimed success: $output"; return 1; }
 }
+
+@test "an upstream with no skills fails with a reason and leaves vendor untouched" {
+  NOSK="$BATS_TEST_TMPDIR/noskills"
+  mkdir -p "$NOSK"
+  echo "1.0" > "$NOSK/VERSION"
+  echo "x" > "$NOSK/index.ts"
+  git -C "$NOSK" init -q -b main
+  git -C "$NOSK" -c user.name=t -c user.email=t@t add .
+  git -C "$NOSK" -c user.name=t -c user.email=t@t commit -qm init
+  run "$SCRIPT" --upstream "$NOSK" --vendor "$VENDOR"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"no skills found"* ]] || false
+  [ -f "$VENDOR/old-skill/SKILL.md" ]
+}

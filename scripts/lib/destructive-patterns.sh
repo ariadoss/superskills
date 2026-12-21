@@ -204,13 +204,13 @@ _dp_drop_reason() {
 destructive_reason() {
   # Split the awk output with one IFS read into raw, blanked, raw, blanked, ...
   # (the "${x%%pat*}" and "${x#*pat}" forms are quadratic on large strings).
-  local -a flat; local x raw="" have=0 reason blanks=""
+  local -a flat; local x seg_raw="" have=0 reason blanks=""
   IFS=$'\037\036' read -r -d '' -a flat <<< "$(_dp_segments "$1")"
   for x in "${flat[@]}"; do
-    if [ "$have" = 0 ]; then raw="$x"; have=1; continue; fi
+    if [ "$have" = 0 ]; then seg_raw="$x"; have=1; continue; fi
     have=0
     case "$1" in *[Dd][Rr][Oo][Pp]*) blanks="$blanks $x" ;; esac
-    reason="$(_dp_segment_reason "$raw" "$x")" && { printf '%s' "$reason"; return 0; }
+    reason="$(_dp_segment_reason "$seg_raw" "$x")" && { printf '%s' "$reason"; return 0; }
   done
   [ -n "$blanks" ] && _dp_drop_reason "$1" "$blanks" && return 0
   return 1

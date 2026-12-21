@@ -34,7 +34,7 @@ push_re='(^|[;&|(]|[[:space:]]then[[:space:]]|[[:space:]]do[[:space:]])[[:space:
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOP="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-[ -n "$TOP" ] && cd "$TOP"
+if [ -n "$TOP" ]; then cd "$TOP" || exit 0; fi
 SCANNER="$ROOT/skills/humanize/toolkit/slop_report.py"
 USERFACING="$ROOT/skills/humanize/toolkit/userfacing.py"
 [ -f "$SCANNER" ] && [ -f "$USERFACING" ] || exit 0
@@ -50,7 +50,7 @@ branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 # plans, tests, vendored trees; then content type by extension). Modified
 # non-README copy is not gated: a hard block on every touch of a legacy page
 # punishes the wrong edit. Deletions never gate.
-status="$( { git -c core.quotePath=false diff --name-status @{push}..HEAD 2>/dev/null \
+status="$( { git -c core.quotePath=false diff --name-status "@{push}..HEAD" 2>/dev/null \
               || git -c core.quotePath=false diff --name-status "origin/${branch:-main}..HEAD" 2>/dev/null \
               || git -c core.quotePath=false diff --name-status origin/HEAD..HEAD 2>/dev/null; } || true)"
 [ -n "$status" ] || exit 0

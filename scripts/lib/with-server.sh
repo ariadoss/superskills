@@ -26,9 +26,9 @@ _ws_usage() {
 
 # _ws_stop_group <pgid> — TERM the group, then KILL whatever is left.
 _ws_stop_group() {
-  local pgid="$1" i
+  local pgid="$1"
   kill -TERM -- "-$pgid" 2>/dev/null || return 0
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
     kill -0 -- "-$pgid" 2>/dev/null || return 0
     sleep 0.1
   done

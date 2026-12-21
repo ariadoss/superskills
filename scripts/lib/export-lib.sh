@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # export-lib.sh — the shared source-overlap guard for the pure-copy export
 # scripts (export-humanize.sh, export-eval.sh, export-dbmap.sh).
 #

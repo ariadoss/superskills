@@ -9,6 +9,7 @@
 # iterates it and scripts/lib/doctor-lib.sh checks it, so they cannot drift.
 # marketing-skills/.claude-plugin/plugin.json is not here: it is regenerated
 # whole by scripts/sync-marketing-manifest.sh (the doctor still checks it).
+# shellcheck disable=SC2034  # sourced by sync-version.sh and doctor-lib.sh
 SUPERSKILLS_MANIFESTS=(
   ".claude-plugin/plugin.json"
   ".claude-plugin/marketplace.json"

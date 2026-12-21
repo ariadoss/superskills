@@ -44,6 +44,7 @@ PACK_STARTUP="validate-idea pricing minimalist-review"
 # link. Entries are the frontmatter names setup selects on (skill_name_from),
 # not directory names: gstack's ship/ directory declares `name: gstack-ship`.
 PACK_CODING_GSTACK="review qa design-review gstack-ship browse setup-browser-cookies"
+# shellcheck disable=SC2034  # consumed by tests/profiles.bats (sources this file)
 PACK_CODING="$PACK_CODING_REPO $PACK_CODING_GSTACK"
 
 packs_conf_path() {
@@ -408,7 +409,7 @@ skill_frontmatter_from() {
 # gstack upstream clone extends the trust boundary beyond this repo).
 _valid_skill_name() {
   case "$1" in
-    ""|/*|*/*|*..*|-*|"."|"..") return 1 ;;
+    ""|/*|*/*|*..*|-*|".") return 1 ;;
     *) return 0 ;;
   esac
 }

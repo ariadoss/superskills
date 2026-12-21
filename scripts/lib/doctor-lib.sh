@@ -294,7 +294,8 @@ doctor_check_zcode() {
   local md name link resolved real_root status msg select=0
   local total=0 ok=0 missing="" broken="" elsewhere="" stale="" seen=" "
   real_root="$(_doctor_realpath "$root")"
-  local g_real_root="$(_doctor_realpath "$gstack_dir")"
+  local g_real_root
+  g_real_root="$(_doctor_realpath "$gstack_dir")"
   # Expected names mirror what setup's ZCode block links: the skills/ tree
   # filtered by the pack selection (all of it for a pre-packs install, the
   # same rule doctor_check_links applies), plus gstack skills from a valid

@@ -50,7 +50,10 @@ fi
 # Tracked markdown that belongs to a skill directory (any top-level dir that
 # has a SKILL.md), plus docs/*.md, VERSION and CLAUDE.md. Tracked-only, so
 # local scratch files in the install never leak into the snapshot.
-skill_dirs="$(git -C "$UPSTREAM" ls-tree -r --name-only HEAD | grep -E '^[^/]+/SKILL\.md$' | cut -d/ -f1 | sort -u)"
+skill_dirs="$(git -C "$UPSTREAM" ls-tree -r --name-only HEAD | grep -E '^[^/]+/SKILL\.md$' | cut -d/ -f1 | sort -u)" || {
+    echo "error: no skills found in $UPSTREAM (no <dir>/SKILL.md at HEAD, or HEAD has no commits); vendor/gstack left unchanged." >&2
+    exit 1
+}
 
 is_skill_dir() {
     printf '%s\n' "$skill_dirs" | grep -qx "$1"
@@ -68,10 +71,14 @@ select_files() {
     done
 }
 files="$(select_files)"
+archive_args=()
+while IFS= read -r f; do
+    if [ -n "$f" ]; then archive_args+=("$f"); fi
+done <<< "$files"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-printf '%s\n' "$files" | git -C "$UPSTREAM" archive HEAD --format=tar -- $(cat) | tar -x -C "$tmp"
+git -C "$UPSTREAM" archive HEAD --format=tar -- "${archive_args[@]}" | tar -x -C "$tmp"
 
 rm -rf "$VENDOR"
 mkdir -p "$(dirname "$VENDOR")"

@@ -124,7 +124,8 @@ gstack_ensure() {
             log "  [ok] gstack already installed ($(cat "$dir/VERSION" 2>/dev/null))"
             return 0 ;;
         partial)
-            local aside="${dir}.broken-$(date +%Y%m%d%H%M%S)"
+            local aside
+            aside="${dir}.broken-$(date +%Y%m%d%H%M%S)"
             mv "$dir" "$aside"
             log "  [warn] gstack dir had no VERSION — moved aside to $aside" ;;
         vendor)

@@ -378,3 +378,9 @@ setup() {
   ! grep -q repomap "$BATS_TEST_TMPDIR/git.log" || false
   [ ! -e "$HOME/claude-repomap-command" ] || false
 }
+
+@test "--extend-from is still accepted, ignored, and says so" {
+  run bash "$REPO_ROOT/setup" --extend-from /nonexistent --list-skills
+  [ "$status" -eq 0 ] || false
+  [[ "$output" == *"--extend-from is ignored"* ]] || false
+}

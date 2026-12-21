@@ -5,7 +5,6 @@ umask 077
 # ── Flags ──────────────────────────────────────────────────────────────────────
 QUIET=0
 NO_KNOWLEDGE=0
-EXTEND_FROM=""
 INSTALL_CURSOR=0
 INSTALL_CLINE=0
 INSTALL_STATUSLINE=0
@@ -19,7 +18,6 @@ usage() {
 Usage: ./setup [options]
   -q, --quiet            less output
   --no-knowledge         skip knowledge-base prompts and clones
-  --extend-from <path>   overlay repo to extend from
   --packs <list>         comma list of packs: coding (always included; listed
                          by default — the workflow spine plus the security,
                          database and web skills), opt-in add-ons content,
@@ -43,8 +41,8 @@ while [ $# -gt 0 ]; do
     -q|--quiet)        QUIET=1; shift ;;
     --no-knowledge)    NO_KNOWLEDGE=1; shift ;;
     --extend-from)     [ $# -ge 2 ] || { echo "--extend-from needs a path" >&2; exit 2; }
-                       EXTEND_FROM="$2"; shift 2 ;;
-    --extend-from=*)   EXTEND_FROM="${1#--extend-from=}"; shift ;;
+                       echo "--extend-from is ignored and will be removed" >&2; shift 2 ;;
+    --extend-from=*)   echo "--extend-from is ignored and will be removed" >&2; shift ;;
     --packs)           [ $# -ge 2 ] || { echo "--packs needs a comma list" >&2; exit 2; }
                        PACKS_ARG="$2"; PACKS_GIVEN=1; shift 2 ;;
     --packs=*)         PACKS_ARG="${1#--packs=}"; PACKS_GIVEN=1; shift ;;

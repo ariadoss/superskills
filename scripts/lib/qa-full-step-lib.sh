@@ -81,7 +81,7 @@ qfs_trusted_roots() {
 
 # _qfs_dir_trusted <dir> — success when <dir> sits under a trusted root.
 _qfs_dir_trusted() {
-  local d roots r
+  local d r
   d="$(cd "$1" 2>/dev/null && pwd)" || return 1
   while IFS= read -r r; do
     [ -n "$r" ] || continue
