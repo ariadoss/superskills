@@ -94,15 +94,16 @@ tmpdir="$(mktemp -d 2>/dev/null)" || exit 0
 trap '[ -n "$tmpdir" ] && rm -rf "$tmpdir"' EXIT
 # Keep the package's vocabulary, and add the current project's reviewed terms.
 # Project terms stay in that repository, so one game's feature names do not
-# suppress findings in unrelated projects. An array preserves paths with spaces.
-EXEMPT_ARGS=()
+# suppress findings in unrelated projects. An empty file means no exemptions.
+: > "$tmpdir/exempt.txt"
 for exempt_file in "$ROOT/.humanize-exempt.txt" "${TOP:-$ROOT}/.humanize-exempt.txt"; do
   [ -f "$exempt_file" ] || continue
   cat "$exempt_file" >> "$tmpdir/exempt.txt"
   printf '\n' >> "$tmpdir/exempt.txt"
 done
-[ -f "$tmpdir/exempt.txt" ] && EXEMPT_ARGS=(--exempt "$tmpdir/exempt.txt")
-report=""
+# Keep large reports out of argv. Even a valid scan can exceed ARG_MAX.
+report="$tmpdir/report"
+: > "$report"
 n=0
 while IFS= read -r f; do
   [ -f "$f" ] && [ ! -L "$f" ] || continue
@@ -110,13 +111,11 @@ while IFS= read -r f; do
   t="$tmpdir/${n}_$(printf '%s' "${f//\//_}")"
   python3 "$USERFACING" extract "$f" > "$t" 2>/dev/null \
     || { echo "humanize pre-push gate: scan skipped: $f (could not extract its text)" >&2; continue; }
-  r="$(python3 "$SCANNER" "$t" "${EXEMPT_ARGS[@]}" 2>/dev/null)" \
+  r="$(python3 "$SCANNER" "$t" --exempt "$tmpdir/exempt.txt" 2>/dev/null)" \
     || { echo "humanize pre-push gate: scan skipped: $f (scanner failed)" >&2; continue; }
-  report="${report:+$report
-}$f
-$r"
+  printf '%s\n%s\n' "$f" "$r" >> "$report"
 done <<< "$files"
-[ -n "$report" ] || exit 0
+[ -s "$report" ] || exit 0
 
 # Verdict from the report — HIGH-PRECISION signals only. The unambiguous
 # AI-slop markers block on any hit: EQ-BENCH slop words/bigrams and phrase
@@ -125,16 +124,17 @@ done <<< "$files"
 # only a heavy density (index >= 10) blocks. Word/bigram/trigram counts
 # alone do NOT block.
 dirty=0
-if printf '%s' "$report" | grep -qE '^— (EQ-BENCH SLOP (WORDS|BIGRAMS)|SLOP PHRASE CLICHÉS|CLICHÉ SIMILES)[^:]*: [0-9]'; then
+if grep -qE '^— (EQ-BENCH SLOP (WORDS|BIGRAMS)|SLOP PHRASE CLICHÉS|CLICHÉ SIMILES)[^:]*: [0-9]' "$report"; then
   dirty=1
 fi
 while IFS= read -r idx; do
   [ -n "$idx" ] || continue
   [ "$(python3 -c "print(1 if float('$idx') >= 10 else 0)" 2>/dev/null)" = "1" ] && dirty=1
-done <<< "$(printf '%s' "$report" | sed -n 's/^slop_index = \([0-9.]*\).*/\1/p')"
+done <<< "$(sed -n 's/^slop_index = \([0-9.]*\).*/\1/p' "$report")"
 [ "$dirty" -eq 1 ] || exit 0
 
-jq -n --arg r "$report" --arg f "$files" '{
+printf '%s' "$files" > "$tmpdir/files"
+jq -n --rawfile r "$report" --rawfile f "$tmpdir/files" '{
   decision: "block",
-  reason: ("humanize pre-push gate: slop flags in the user-facing docs this push would carry:\n" + $f + "\n\n" + $r + "\n\nRun /humanize on the flagged files. If the flagged wording is deliberate, push again with HUMANIZE_PREPUSH=0 in the environment.")
+  reason: ("humanize pre-push gate: slop flags in the user-facing docs this push would carry:\n" + $f + "\n\n" + $r + "\nRun /humanize on the flagged files. If the flagged wording is deliberate, push again with HUMANIZE_PREPUSH=0 in the environment.")
 }' 2>/dev/null || exit 0

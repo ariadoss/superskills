@@ -50,6 +50,41 @@ run_hook() {  # run_hook <cwd> — feeds a git-push JSON payload on stdin
   [ -z "$(echo "$output" | jq -r '.decision // empty')" ]
 }
 
+isolated_hook() {
+  local root="$BATS_TEST_TMPDIR/isolated"
+  mkdir -p "$root/scripts" "$root/skills/humanize/toolkit"
+  cp "$HOOK" "$root/scripts/"
+  HOOK="$root/scripts/humanize-prepush-hook.sh"
+  cp "$REPO_ROOT/skills/humanize/toolkit/userfacing.py" "$root/skills/humanize/toolkit/"
+  SCANNER="$root/skills/humanize/toolkit/slop_report.py"
+}
+
+@test "an install without an exemption file still runs the scanner under nounset" {
+  commit_md README.md "Sample text."
+  isolated_hook
+  echo 'print("— EQ-BENCH SLOP WORDS: 1")' > "$SCANNER"
+  run run_hook "$WORK"
+  [ -n "$output" ] || false
+  printf '%s\n' "$output" | jq -e '.decision == "block"' >/dev/null
+}
+
+@test "a large flagged report still produces one complete block decision without pipe errors" {
+  local result="$BATS_TEST_TMPDIR/result.json"
+  commit_md README.md "Sample text."
+  commit_md .humanize-exempt.txt "tapestry"
+  isolated_hook
+  # A flag near the start and a report larger than a command's argument limit.
+  cat > "$SCANNER" <<'PY'
+print("— EQ-BENCH SLOP WORDS: 1")
+print("x" * 2097152)
+print("end of report")
+PY
+  run_hook "$WORK" > "$result" 2> "$result.err"
+  [ ! -s "$result.err" ] || { cat "$result.err"; return 1; }
+  [ -s "$result" ] || { echo "missing block decision"; return 1; }
+  jq -e '.decision == "block" and (.reason | contains("end of report"))' "$result" >/dev/null
+}
+
 @test "project vocabulary exemptions apply from a nested working directory" {
   commit_md README.md "The Incantation Lab now shows its opening time in your time zone."
   commit_md .humanize-exempt.txt "incantation"
