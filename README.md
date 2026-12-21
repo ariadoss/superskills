@@ -25,7 +25,7 @@ Setup will:
 ### Packs: choose what gets installed
 
 Every skill belongs to exactly one pack. `./setup` installs the **coding pack
-by default** (47 skills: 40 in-repo + 7 via gstack when a clone exists). It includes the
+by default** (47 skills: 41 in-repo + 6 via gstack when a clone exists). It includes the
 spec → plan → TDD → QA → ship spine **plus the security, database, and
 web/QA skills**, because most builds are web apps and a default install with
 `/qa-full`'s domain checks disarmed would be a trap, not a smaller install.
@@ -36,7 +36,7 @@ pack is always on: no pack list excludes it.
 
 | Pack | Contents |
 |------|----------|
-| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the seven gstack skills the QA gate executes through (`/review`, `/qa`, `/cso`, `/design-review`, `/ship`, `/browse`, `/setup-browser-cookies`) |
+| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the six gstack skills the QA gate executes through (`/review`, `/qa`, `/design-review`, `/gstack-ship`, `/browse`, `/setup-browser-cookies`) |
 | `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer` |
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
@@ -266,6 +266,17 @@ All executable code in this repo holds to [`ENGINEERING_STANDARDS.md`](ENGINEERI
 ./tests/run.sh    # runs tests/*.bats (includes `claude plugin validate --strict`)
 ```
 
+The suite needs bats 1.5 or newer (`brew install bats-core`). `shellcheck` (warning level;
+`brew install shellcheck`) is checked by the suite as `tests/shellcheck.bats`.
+`./tests/run.sh` runs test files in parallel across files (`--jobs N`, default: CPU count,
+at most 8; `SUPERSKILLS_TEST_JOBS` overrides) and accepts explicit test files:
+
+```bash
+./tests/run.sh                        # all tests, parallel across files
+./tests/run.sh --jobs 1               # serial
+./tests/run.sh tests/statusline.bats  # one file
+```
+
 Skill *behaviour* is tested with `claude plugin eval`, a suite under
 [`evals/`](evals/) with a sampling plan, binary graders and a no-plugin baseline
 so each case reports what the plugin actually contributed (Δ). See
@@ -479,7 +490,7 @@ Skills curated from:
 - [clearwing](https://github.com/Lazarus-AI/clearwing): security scanning
 - [KeygraphHQ/shannon](https://github.com/KeygraphHQ/shannon): autonomous web-app pentesting (vendored and pinned, AGPL-3.0; see `vendor/shannon/UPSTREAM`)
 - [ffuf](https://github.com/ffuf/ffuf): web fuzzing
-- [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills): 172 marketing skills
+- [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills): 174 marketing skills
 - [wondelai/skills](https://github.com/wondelai/skills): UX heuristics, Hook Model, Design Sprint
 - [emilkowalski/skill](https://github.com/emilkowalski/skill): design engineering philosophy
 - [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills): React, Next.js, Vercel deployment
