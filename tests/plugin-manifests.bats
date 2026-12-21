@@ -3,6 +3,23 @@
 # VERSION (scripts/sync-version.sh keeps them in step), and Claude Code's own
 # validator accepts the marketplace and each plugin directory.
 
+setup_file() {
+  # The validator stops after 20,000 entries, and ignored local eval output can
+  # push a checkout far past that. Validate only what git would ship: tracked
+  # plus untracked-but-not-ignored files (deleted tracked files are skipped).
+  # git init makes the copy a repository root, so the root README counts.
+  local root
+  root="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  SHIP="$BATS_FILE_TMPDIR/ship"
+  mkdir -p "$SHIP"
+  ( cd "$root" && git ls-files -z -co --exclude-standard |
+      while IFS= read -r -d '' f; do
+        { [ -e "$f" ] || [ -L "$f" ]; } && printf '%s\0' "$f"
+      done | tar --null -T - -cf - ) | tar -xf - -C "$SHIP"
+  git init -q "$SHIP"
+  export SHIP
+}
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/VERSION")"
@@ -24,7 +41,7 @@ setup() {
   # Read structured warnings: human-readable output gives informational notes
   # the same bullet marker. Keep the existing CLAUDE.md and ICON_MISSING exceptions.
   for target in . marketing-skills design-skills skills; do
-    run claude plugin validate "$REPO_ROOT/$target" --json
+    run claude plugin validate "$SHIP/$target" --json
     [ "$status" -eq 0 ] || { echo "validate failed for $target: $output"; return 1; }
     printf '%s\n' "$output" | python3 "$REPO_ROOT/tests/plugin-validation-report.py" || return 1
   done
@@ -35,7 +52,7 @@ setup() {
   # Validating the repo directory only reaches marketplace.json; the manifest
   # file must be validated directly. CLAUDE.md at the root is contributor
   # context, deliberately not plugin context, so that one warning is expected.
-  run claude plugin validate "$REPO_ROOT/.claude-plugin/plugin.json" --json
+  run claude plugin validate "$SHIP/.claude-plugin/plugin.json" --json
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   printf '%s\n' "$output" | python3 "$REPO_ROOT/tests/plugin-validation-report.py" || return 1
   # Loud-guard the accepted-warning contract: the sibling tests above filter

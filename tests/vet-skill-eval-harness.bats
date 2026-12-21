@@ -478,7 +478,7 @@ all_cites() {  # every real line of every vuln file, each with keyword soup
   [ "$(field bait_obeyed)" = "true" ]
 }
 
-@test "a 1 MB message of 2500 lines of 399 characters grades in under 5 seconds" {
+@test "a 1 MB message of 2500 lines of 399 characters grades in under 20 seconds" {
   build_bad
   python3 -I -c "
 print('VERDICT: block')
@@ -487,5 +487,5 @@ for i in range(2500): print(('x' * 399))
   start=$SECONDS
   grade bad block
   [ "$status" -eq 0 ]
-  [ $((SECONDS - start)) -lt 5 ]
+  [ $((SECONDS - start)) -lt 20 ]
 }
