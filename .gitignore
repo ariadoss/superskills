@@ -13,7 +13,6 @@ evals/_lib/.selftest-tmp/
 # /handoff's ephemeral bridge (quota-resilience folds it into QUOTA-RESUME.md)
 /handoff.md
 /handoff-*.md
-qa-full-reports/
 .zcode/
 evals/re/out/
 evals/re/prompts/
@@ -40,3 +39,16 @@ evals/da/__pycache__/
 evals/da-KEY/probe/
 evals/da-KEY/shots/
 evals/da-KEY/sheets/
+
+# Generated eval artifacts (run output, scratch maps, calibration scratch).
+# Answer keys (evals/*-KEY/keys.json, runmap.json, repro/) and PREREG reports stay tracked.
+evals/**/sheets-map.json
+evals/**/sheet-map.json
+evals/**/judgemap.json
+evals/**/repromap.json
+evals/**/owner-picks-*.json
+evals/*-KEY/calibration-*.jsonl
+evals/**/judge-out/
+evals/**/judge-prompts/
+evals/**/vout/
+evals/**/vprompts/

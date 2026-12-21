@@ -52,6 +52,14 @@ The parallel-bound report (`reports/2026-10-29-parallel-bound.md`) uses
 `_lib/parallel-fixture.sh`, the six case prompts in `_lib/parallel-cases/`,
 and the judge rubric `_lib/parallel-judge-prompt.md`.
 
+**Generated artifacts are never committed.** `sheets-map.json`, `sheet-map.json`,
+`judgemap.json`, `repromap.json`, `owner-picks-*.json`, `calibration-*.jsonl`,
+`judge-out/`, `judge-prompts/`, `vout/` and `vprompts/` under `evals/` are run
+output; `.gitignore` covers them and `tests/repo-hygiene.bats` pins that they
+stay ignored. Answer keys (`evals/*-KEY/keys.json`, `runmap.json`, `repro/`) and
+`PREREG` reports are deliberate records and stay tracked. Never `git add -f` run
+output.
+
 **Do not use in-session subagents for routing evals.** Tested directly: two
 45-run arms differing only in one prompt clause fired a skill in 22% and 26% of
 runs (`reports/2026-09-25-no-preamble-rerun.md`), against 12/12 for comparable
