@@ -426,3 +426,50 @@ Capability grain. Contract:
 | AC13 | local-avatar and local-video-gen name only measured backends, and no test is skipped | Task 7 | table case without skip | bats tests/paid-providers.bats |
 | AC14 | The eval meets its preset thresholds on D1 to D4 | Task 8 | eval doc | see eval doc |
 | AC15 | The README states the local options and the full suite passes | Task 9 | suite | ./tests/run.sh |
+
+## Review amendments (2026-12-24 adversarial pass, binding on task expansion)
+
+An outside Sonnet reviewer read this plan against the code and the MengTo clone. Each fix below overrides the task text it contradicts.
+
+- **Keys (Task 2):**
+  - In MengTo, the only key variables any script reads are `ELEVENLABS_API_KEY` and `HEYGEN_API_KEY`. Every other row gets `keys` = `-`, and the block then prints no key state.
+  - The "check the keys" step becomes a test: every `keys` name must appear in at least one MengTo script under `vendor/mengto-skills`.
+  - HeyGen's real use is a trained twin avatar (`HEYGEN_LOOK_ID`), so its note says the local avatar is a lip-sync stand-in, not a twin.
+- **Detection (Tasks 2 and 3):**
+  - Patterns are word-bounded and product-specific: `elevenlabs`, `heygen`, `\btripo(3d|\.ai| studio)?\b` but not `tripoli`, `replicate\.com|REPLICATE_API_TOKEN`, `\brunway ?ml\b|runway gen-?[0-9]`, `\bsuno(\.ai| ai)\b`, `\bkling\b`, `fal\.ai|\bFAL_KEY\b`, `gpt-image`, `\bmeshy\b`, `\bhiggsfield\b`, `\bseedream\b`, `\brunpod\b`.
+  - Negative tests cover "do not replicate", "financial runway" and "Tripoli".
+  - Build one alternation from the table and run one `grep -oiE` per file, then map the matches back to labels. Do not run one grep per provider per file: that took 19.5 s on the 174 marketing skills. The test keeps `/superskills marketing` under 3 s.
+- **Table and loader (Tasks 2 and 3):**
+  - Seed every `local` cell as `-`. Each local-skill task flips its own row in the same commit. That removes the skipped test, so the loader never names a skill that doesn't exist yet.
+  - Rename the read variable `local` to `localskill`.
+  - Key state uses `[ -n "${!k:-}" ]`, so a variable that is set but empty counts as not set. Test that case.
+  - Add a test that a `--root` tree shipping its own `scripts/paid-providers.tsv` is ignored.
+  - Tests match local skills by frontmatter name through `skill_name_from`.
+  - Task 3 depends on vet-gate Task 9 having landed. The vet-gate plan's "single regex constant" sentence is amended to point at this table.
+- **local-tts (Task 4):**
+  - `local_tts.py` adds its own directory to `sys.path` before `import align`, because `python3 -I` drops it. A bats case runs it exactly as SKILL.md documents.
+  - Normalization: casefold, strip punctuation, spell out digits, and join contractions that `-ml 1` splits. An n:m replace block spreads time across its words in proportion to letter count.
+  - New fixtures: a digit, a contraction, and a hyphenated word.
+  - Task 1 also compares forced alignment of the known script against transcribe-then-diff.
+  - Character times cover the spaces, and each word's first and last characters land exactly on its start and end.
+  - When `vendor/mengto-skills` exists, the round-trip test runs the real `vo-words.py --from-response` as data. It reads the JSON only, with `-I`, from a scratch copy, and no network is used. Without the snapshot, the test asserts the structural contract.
+  - Output is pinned to mp3 at 44.1 kHz and 128 kbps, checked with ffprobe.
+  - Long scripts are chunked, and each chunk's offset is added to its word times.
+  - Text goes to the generator through `--text=<value>` in argv, never as a bare argument.
+- **Pins (Task 4 threat model):**
+  - Model weights are downloaded once, at a pinned revision, with `snapshot_download(revision=...)`. Each file's sha256 is recorded in `pins.env`, and the CLI is passed the local path, not a repo id.
+  - pip installs from a lock file with `--require-hashes`.
+  - The whisper ggml model's sha256 is pinned.
+  - `--check` fails on any mismatch.
+  - Task 1 checks whether mlx-audio fetches anything at run time under `HF_HUB_OFFLINE=1`.
+- **Candidates (Tasks 1, 6, 7):**
+  - LivePortrait is video-driven, so it is dropped as a HeyGen stand-in. The avatar candidates are MuseTalk, SadTalker and Wav2Lip. Wav2Lip is non-commercial, so the spike notes it.
+  - TRELLIS needs CUDA. The 3D candidates become TripoSR (MIT), Stable Fast 3D and Hunyuan3D-2 mini.
+  - The spike records each candidate's license and stops at the first CUDA-only dependency, with nothing installed.
+  - Rigify needs a hand-fitted metarig, so the rig step moves into the spike. If no headless auto-rig is measured working, Task 6 ships mesh-only.
+- **Placement (Task 6):**
+  - `local-image-to-3d` sits in the media pack and its index line is labelled `(3D, not video)`. A separate 3D pack is out of scope.
+- **Eval (Task 8):**
+  - Run it after the vet-gate Task 11 eval, so both arms include the edited `skills/superskills/SKILL.md`.
+  - D4 runs with a fake key exported in the environment.
+  - D3 is dropped as deterministic (a bats case already covers it), and D5 replaces it: the reply offers `local-tts` before asking for a key.

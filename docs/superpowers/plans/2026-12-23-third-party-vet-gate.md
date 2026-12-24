@@ -733,6 +733,33 @@ Contract:
 | AC21 | Every eval dimension scores at least 0.9 on the after arm with a calibrated judge | Task 11 | eval doc | test -s docs/superpowers/plans/2026-12-23-third-party-vet-gate-eval.md |
 | AC22 | ./tests/run.sh passes and README prose clears the humanize gate | Task 12 | full suite | ./tests/run.sh |
 
+## Review amendments (2026-12-24 adversarial pass, binding on task expansion)
+
+These override the task text and code above where they conflict, alongside R1–R4. Each is a fix with no real alternative; the open design choices are R5–R7 in the ledger.
+
+- **Task 1 (gate):**
+  - Fold in R1–R4. Rewrite `changed()`, `scan_batch()` and the binary test to match them, and change AC5 to "known media passes, other binaries hold".
+  - Validate `--base` as 40 hex characters or `-` before it reaches git.
+  - Hold on any two changed paths that collide after case-folding and NFC normalization, because APFS would overwrite one blob with the other in the batch directory.
+  - Chunks of a text file over 900,000 bytes overlap by 8 KB. Test: steering text that straddles a seam is still held.
+  - With `--path` and base `-`, zero scanned files is a hold.
+  - `BATCH_FILES` and `BATCH_BYTES` come from `--batch-files` and `--batch-bytes`, test-only flags. The "split" test uses `--batch-files 2`, and a new byte-split case uses a small `--batch-bytes`. The 3005-file test passed even with no batching, because the scanner's own cap is 5000.
+- **Task 2 (library):**
+  - Expand `"${paths[@]}"` as `${paths[@]+"${paths[@]}"}` for bash 3.2 under `set -u`. Run one test under `/bin/bash`.
+  - Clone tests use `file://$UP`, because a bare local path ignores `--depth 1`. Add cases for a base that is missing but fetchable, and for a base that can't be fetched.
+  - Staging uses `mktemp -d` next to `<dir>` plus a lock file, so a post-merge hook and a manual `./setup` can't race.
+  - A held staging tree is kept at `<dir>.held-<sha>` (the newest one only) so `/vet-skill` can read it.
+  - `VET_GATE_ROOT` is never read from the environment. Tests override it through a test-only `VET_GATE_TEST_ROOT`, which is honored only when `BATS_TEST_TMPDIR` is set.
+- **Task 3:**
+  - Keep the `attempt N/M` clone log line and honor the existing `GSTACK_CLONE_ATTEMPTS`/`GSTACK_CLONE_BACKOFF` names that `tests/gstack-install-lib.bats` lines 30 and 54 set.
+- **Task 4:**
+  - Delete `.prev-<timestamp>` only when `gstack_run_own_setup` exits 0. Otherwise restore it and log the hold.
+  - With no vetted record, the base is `vendor/gstack/VETTED`. The installed HEAD is adopted only when it equals that pin or descends from it, never on its own.
+- **Task 9:**
+  - Use the MengTo clone only when its HEAD equals the vetted record and `git status --porcelain` is empty. Otherwise read the vendor snapshot and print `source: vendor (clone not vetted)`.
+  - Never follow a symlinked SKILL.md.
+  - The `[paid:]` detection follows the local-media plan's table (`scripts/paid-providers.tsv`), replacing the "single regex constant" sentence.
+
 ## Scope record (plan-eng-review)
 
 feature answers: none proposed (D1: B, skip /office-hours); structure: A, original arrangement (D2 answer "a"); accepted scope: the plan as written, three new modules `scripts/vet_gate.py`, `scripts/lib/vet-gate-lib.sh`, `scripts/lib/mengto-install-lib.sh`; pending remedies: R1, R2, R3
@@ -807,3 +834,48 @@ State: approved
 Actual answer: "Just add these alternatives to the pipeline..." (2026-12-24), read as approval of all revised recommendations
 Accepted scope: option A as written above
 History: found 2026-12-24 while re-checking D5
+
+### R5: Real gstack upgrades always hit the block floor
+Finding: adversarial pass 2026-12-24, P0, confidence 10/10, Task 1 hold rule and Task 4, reviewer plan-eng-review plus an outside Sonnet reviewer
+Plan baseline: any block-floor finding in the delta holds; only maintainer sync scripts have `--accept-findings`
+Runtime evidence: scanned real gstack deltas from `~/.claude/skills/gstack`. Every window held. 4 commits from 2026-12-24 (64 files): 3 VS001, 5 VS004, 1 VS007. Since 2026-12-23 (406 files): 14 VS001, 12 VS004, 12 VS007. Since the pin 6c637c8 (1542 files): block. The findings are in ordinary skill text (`ship/`, `autoplan/`, `crew/`, `README.md`, `bin/`), not only test fixtures. The scanner floors VS005 hooks, VS006 unpinned npx and VS009 shell exec at caution only.
+Question D7:
+D7, how a user gets past a hold, given that every real gstack upgrade holds. Recommendation: A.
+Header: Hold exit path
+Options:
+A) Fingerprint the new findings, review them, and accept by commit
+A finding counts only if its (rule, path, normalized snippet) is not also found in the base version of that file. `/superskills-upgrade` reads each new finding plus every changed file that gstack's setup runs (`setup`, `bin/**`, `package.json`, hook configs), gives a one-line call per item, and asks. A yes runs `./setup --upgrade-third-party --accept <head-sha>`, which passes only that exact commit. Sync scripts take the same `--accept-findings <sha>`.
+B) Accept by commit only, with no fingerprinting
+C) Keep the plan: users stay on the vendor copy until the maintainer re-syncs
+
+State: proposed
+History: proposed 2026-12-24
+
+### R6: gstack auto_upgrade and the code that runs outside the gate
+Finding: adversarial pass 2026-12-24, P0, confidence 10/10, Task 4 and `setup:347-348` with `gstack-install-lib.sh:48-66`
+Plan baseline: drift is a warning only. Every `./setup` still runs the live install's `bin/gstack-config` (`gstack_keep_skills`) and links its skills.
+Runtime evidence: the live install moved from 6c637c8 to 776333f overnight with no vet, through `auto_upgrade: true` in `~/.gstack/config.yaml`
+Question D8:
+D8, what setup does when gstack changed itself since the last vet. Recommendation: A.
+Header: Drifted gstack
+Options:
+A) Keep linking, never run its code, ask to turn auto_upgrade off
+On drift, setup skips `gstack_keep_skills` (no `bin/gstack-config` run), still links the skills so gstack keeps working, and prints one `[warn]` line. `/superskills-upgrade` asks once to turn auto_upgrade off. The goal line gains: "holds only while gstack's auto_upgrade is off". Test: a drifted install never runs `bin/gstack-config`.
+B) Fail closed: unlink drifted gstack skills until vetted
+C) Keep the plan's warning only
+
+State: proposed
+History: proposed 2026-12-24
+
+### R7: Whether `all` pulls MengTo
+Finding: adversarial pass 2026-12-24, P2, Assumptions line 16
+Plan baseline: `all` includes `mengto`, so every existing `--packs all` user clones 352 MB on their next setup
+Question D9:
+D9, whether `--packs all` pulls the 352 MB MengTo clone. Recommendation: A.
+Header: all and mengto
+Options:
+A) `all` excludes mengto; name it explicitly
+B) Keep the plan: `all` includes mengto
+
+State: proposed
+History: proposed 2026-12-24
