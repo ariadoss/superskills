@@ -732,3 +732,78 @@ Contract:
 | AC20 | /superskills-upgrade runs --upgrade-third-party and quotes hold lines | Task 10 | eval D3 | see eval doc |
 | AC21 | Every eval dimension scores at least 0.9 on the after arm with a calibrated judge | Task 11 | eval doc | test -s docs/superpowers/plans/2026-12-23-third-party-vet-gate-eval.md |
 | AC22 | ./tests/run.sh passes and README prose clears the humanize gate | Task 12 | full suite | ./tests/run.sh |
+
+## Scope record (plan-eng-review)
+
+feature answers: none proposed (D1: B, skip /office-hours); structure: A, original arrangement (D2 answer "a"); accepted scope: the plan as written, three new modules `scripts/vet_gate.py`, `scripts/lib/vet-gate-lib.sh`, `scripts/lib/mengto-install-lib.sh`; pending remedies: R1, R2, R3
+
+## Decision ledger
+
+### R1: How the gate reads changed files
+Finding: 1, P1 critical, confidence 10/10, plan lines 255 and 292, reviewer plan-eng-review (Scope Challenge surface-check)
+Plan baseline: `changed()` takes binary status from `git diff --numstat`; `scan_batch()` exports files with `git archive HEAD -- paths`
+Runtime evidence: probe repo in scratchpad `attr/`: `hidden.md export-ignore` made `git archive` silently omit the file; `*.txt binary` made numstat print `-	-` so the gate skips it; `git cat-file --batch` returned the true bytes of both. Re-check on 2026-12-24: text files over the scanner's 1,000,000-byte cap would be skipped and still pass: gstack `CHANGELOG.md` (changes every release) and `lib/diagram-render/dist/diagram-render.html`, MengTo 8 demo `index.html`/`handoff.js` files of 1.4 to 2.5 MB.
+Question D3:
+D3, stop the target repo's own settings, odd file names and oversized files from slipping past the scan. Recommendation: A.
+Header: Gate file source
+Options:
+A) One raw listing, blobs by id, our own binary test, chunk big text, hold on any scanner skip
+Take mode, blob id and path for every change from one `git diff --raw -z --no-abbrev --no-renames <base> HEAD` call (also feeds D4 and D5). Read contents with `git cat-file --batch` by blob id, never by name. Binary means a NUL byte in the first 8 KB, ignoring `.gitattributes`. Text over 900,000 bytes is split at line breaks into parts, and findings are mapped back to the real path and line. Refuse any path that is absolute, has a `..` part, or resolves outside the batch dir (hold). Any entry the scanner still reports in `skipped` is a hold. Depends on D5 A or B: a NUL-padded or UTF-16 text file counts as binary and must hold there. Tests: export-ignore file held, `*.md binary` file held, newline in a file name handled, 1.1 MB script with steering text at its end held, NUL at byte 9000 held.
+B) Keep archive and refuse suspicious attributes
+Denylist approach; leaves the oversized-file and file-name gaps open.
+
+State: approved
+Actual answer: "Let's go with all your recommendations for everything." (2026-12-24), revised after re-check; revision approved 2026-12-24
+Accepted scope: option A as written above
+History: proposed 2026-12-23; revised 2026-12-24 after the oversized-file and name-desync findings
+
+### R2: Symlinks and submodule entries in the change
+Finding: 2, P1, confidence 9/10, plan line 255 (`changed()` keeps every mode), reviewer plan-eng-review
+Plan baseline: symlinks reach the scanner, which skips them (caution floor), so the gate passes; gitlinks are not read at all
+Runtime evidence: probe symlink `key -> ../../.ssh/id_rsa` appeared in numstat and archive as a normal entry; gstack HEAD tracks 1 symlink (`connect-chrome`) and 0 gitlinks, MengTo e822e1e tracks 0 of either
+Question D4:
+D4, decide what the gate does with a new or changed symlink or submodule entry. Recommendation: A.
+Header: Links in the change
+Options:
+A) Hold on any added or changed symlink or gitlink
+Mode 120000 or 160000 in the raw listing is a hold reason. Tests: added symlink held, added gitlink held, unchanged symlink with an unrelated change passes. Flows with base `-` (first maintainer sync) hold once on gstack's `connect-chrome` link and are accepted with `--accept-findings`.
+B) Hold on gitlinks and escaping symlinks only
+
+State: approved
+Actual answer: "Let's go with all your recommendations for everything." (2026-12-24)
+Accepted scope: option A as written above
+History: proposed 2026-12-23; unchanged-symlink test added 2026-12-24
+
+### R3: Binary files in the change
+Finding: 3, P2, confidence 8/10, plan line 336 (`skipped_binary` is reported, never a hold), reviewer plan-eng-review
+Plan baseline: changed binaries are listed and passed
+Runtime evidence: MengTo tracks 651 binary files: jpg 403, webp 104, mp3 56, png 47, woff2 23, mp4 9, pyc 4, gif 2, bin 1, ttf 1, apng 1. The 4 `.pyc` and 1 `.bin` are exactly what a hold should catch. gstack binary churn since 2026-09-01 is 11 images.
+Question D5:
+D5, decide whether a changed binary file holds the upgrade. Recommendation: A.
+Header: Binaries in the change
+Options:
+A) Hold unless known media by its first bytes and not executable
+Pass only mode 100644 files whose bytes match: PNG/APNG `89 50 4E 47`, JPEG `FF D8 FF`, GIF `GIF8`, WebP `RIFF` + `WEBP` at offset 8, MP4 `ftyp` at offset 4, MP3 `ID3` or a frame sync (`FF` then a byte with the top three bits set), WOFF2 `wOF2`, WOFF `wOFF`, TTF `00 01 00 00` or `true`, OTF `OTTO`. Everything else binary holds, as does any binary with mode 100755. Tests: PNG passes, ELF holds, executable PNG holds, `.pyc` holds, NUL-padded text holds.
+B) Hold on every binary
+C) Keep the plan: list binaries, never hold
+
+State: approved
+Actual answer: "Let's go with all your recommendations for everything." (2026-12-24), revised after re-check; revision approved 2026-12-24
+Accepted scope: option A as written above
+History: proposed 2026-12-23; TTF/OTF/WOFF added and the MP3 test made exact 2026-12-24
+
+### R4: The vetted pin must cover the whole tree
+Finding: 4, P1, confidence 9/10, plan line 602 (sync-mengto gates only `agent-skills/` plus top-level `*.md`, then writes `VETTED`), reviewer plan-eng-review
+Plan baseline: `vendor/mengto-skills/VETTED` is written after a prefix-limited gate; the live clone then diffs against it, so files outside the prefixes at that commit (`SCREENSHOTS.html`, `.gitignore`, `SCREENSHOTS-preview.jpg`) are never scanned. sync-gstack already gates the whole tree (line 584).
+Question D6:
+D6, the commit pin that live installs trust must come from a whole-tree gate. Recommendation: A.
+Header: Pin coverage
+Options:
+A) Gate the whole tree before writing any VETTED file
+sync-mengto runs the gate with no `--path` before writing `VETTED`; the vendor copy stays text-only. `--path` stays for sync-strix-knowledge, whose pin no live install trusts. Test: a steering file outside `agent-skills/` holds the sync.
+B) Keep the prefix gate
+
+State: approved
+Actual answer: "Just add these alternatives to the pipeline..." (2026-12-24), read as approval of all revised recommendations
+Accepted scope: option A as written above
+History: found 2026-12-24 while re-checking D5
