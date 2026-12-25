@@ -91,7 +91,6 @@ check_snapshot() {
 # --- the committed snapshot ---
 
 @test "the committed snapshot is text-only, licensed, complete and pinned" {
-  [ -d "$VENDOR" ] || skip "no snapshot committed yet: the first sync is held for review"
   check_snapshot "$VENDOR"
 }
 
