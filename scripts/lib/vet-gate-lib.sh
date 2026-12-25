@@ -3,10 +3,15 @@
 # Callers (gstack-install-lib, mengto-install-lib, sync-*.sh) never clone or
 # scan on their own. Dirs, URLs and the `log` sink are parameters.
 #
-#   vet_gate_promote <name> <url> <dir> <base|->   clone, gate, then <dir>.vetted-new
+#   vet_gate_promote <name> <url> <dir> <base|->   clone, gate, then $VET_GATE_STAGED
+#   vet_gate_lock <name> / vet_gate_unlock <name>  hold across the caller's swap
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
 #
-# Environment: SS_VETTED_DIR (records and reports), SS_VET_ACCEPT (a 40-hex head
+# Nothing unvetted is ever put inside a tool's skills directory, where it would
+# load as a skill: staging and held trees live in the state directory.
+#
+# Environment: SS_VETTED_DIR (records and reports), SS_VET_STATE_DIR (staging,
+# held trees and locks; default ~/.superskills), SS_VET_ACCEPT (a 40-hex head
 # whose hold the user accepts), VET_GATE_CLONE_ATTEMPTS, VET_GATE_CLONE_BACKOFF.
 
 # The gate and scanner come from the tree holding this file, never from the
@@ -28,6 +33,8 @@ _vet_root() {
 
 _vet_dir() { printf '%s' "${SS_VETTED_DIR:-$HOME/.superskills/vetted}"; }
 
+_vet_state() { printf '%s' "${SS_VET_STATE_DIR:-$HOME/.superskills}"; }
+
 _vet_is_sha() { [[ "$1" =~ ^[0-9a-fA-F]{40}$ ]]; }
 
 # git that runs nothing from a third-party tree and ignores the GIT_DIR and
@@ -41,13 +48,28 @@ _vet_git() (
         -c filter.lfs.required=false "$@"
 )
 
+# One clone attempt. The checkout is separate so the tree's own .gitattributes
+# cannot convert it: the installed bytes must be the blobs the gate scans.
+# (working-tree-encoding is "!": git dies on "-working-tree-encoding".)
+_vet_clone_once() {
+    local url="$1" dest="$2"
+    _vet_git clone --depth 1 --single-branch --no-tags --no-checkout --quiet -- "$url" "$dest" || return 1
+    if mkdir -p "$dest/.git/info" \
+        && echo '* -text -eol -filter -diff -merge -ident !working-tree-encoding' > "$dest/.git/info/attributes" \
+        && _vet_git -C "$dest" reset --hard --quiet HEAD; then
+        return 0
+    fi
+    rm -rf "$dest"  # the clone succeeded, so everything in it is ours
+    return 1
+}
+
 # vet_gate_clone <url> <dest> → 0, or 1 after every attempt failed. <dest> must
-# be absent or empty; git removes what a failed clone created and nothing else.
+# be absent or empty; a directory with content is never deleted.
 vet_gate_clone() {
     local url="$1" dest="$2" i
     local attempts="${VET_GATE_CLONE_ATTEMPTS:-3}" backoff="${VET_GATE_CLONE_BACKOFF:-2}"
     for ((i = 1; i <= attempts; i++)); do
-        if _vet_git clone --depth 1 --single-branch --no-tags --quiet -- "$url" "$dest" 2>/dev/null; then
+        if _vet_clone_once "$url" "$dest" 2>/dev/null; then
             return 0
         fi
         log "  [warn] clone of $url failed (attempt $i/$attempts)"
@@ -108,10 +130,11 @@ vet_gate_report_head() {
 }
 
 # vet_gate_check <name> <repo> <base|-> <report> [prefix...] → 0 pass, 1 hold.
-# Passes only on exit 0 with a passing report for the repo's HEAD.
+# Passes only on exit 0 with a passing report for the repo's HEAD. The report
+# is written per run and renamed into place, so no run reads another's.
 vet_gate_check() {
     local name="$1" repo="$2" base="$3" report="$4" root prefix rc=0
-    local verdict="" head="" counts="" reasons=""
+    local verdict="" head="" counts="" reasons="" run_report=""
     local accept="${SS_VET_ACCEPT:-}"
     local -a args
     shift 4
@@ -124,9 +147,10 @@ vet_gate_check() {
         log "  [warn] ignoring SS_VET_ACCEPT: not a 40-hex commit"
     fi
 
-    mkdir -p "$(dirname "$report")" && rm -f "$report"
-    python3 -I "$root/scripts/vet_gate.py" "${args[@]}" > "$report" 2>/dev/null || rc=$?
-    { read -r verdict; read -r head; read -r counts; read -r reasons; } < <(_vet_report "$report") || true
+    mkdir -p "$(dirname "$report")" && run_report="$(mktemp "$report.XXXXXX")" || run_report=""
+    python3 -I "$root/scripts/vet_gate.py" "${args[@]}" > "$run_report" 2>/dev/null || rc=$?
+    { read -r verdict; read -r head; read -r counts; read -r reasons; } < <(_vet_report "$run_report") || true
+    if [ -n "$run_report" ]; then mv -f "$run_report" "$report"; fi
 
     if [ "$rc" -eq 0 ] && [ "$verdict" = pass ] && _vet_is_sha "$head" \
         && [ "$head" = "$(_vet_git -C "$repo" rev-parse HEAD 2>/dev/null)" ]; then
@@ -137,10 +161,19 @@ vet_gate_check() {
     return 1
 }
 
-# Create <lock> holding this shell's PID. A lock whose process is gone is
-# replaced; the mkdir guard lets only one caller do that at a time.
-_vet_lock() {
-    local lock="$1" holder rc=1
+_vet_lock_path() { printf '%s/locks/%s.lock' "$(_vet_state)" "$1"; }
+
+# $$ is the same in this shell and its subshells, so it names one whole run.
+_vet_lock_mine() { [ "$(cat "$(_vet_lock_path "$1")" 2>/dev/null)" = "$$" ]; }
+
+# vet_gate_lock <name> → 0 when this shell holds it, 1 when another process does.
+# A lock whose process is gone is replaced; the mkdir guard lets only one caller
+# do that at a time.
+vet_gate_lock() {
+    local lock holder rc=1
+    lock="$(_vet_lock_path "$1")"
+    _vet_lock_mine "$1" && return 0
+    mkdir -p "$(dirname "$lock")" || return 1
     (set -C; echo "$$" > "$lock") 2>/dev/null && return 0
     mkdir "$lock.break" 2>/dev/null || return 1
     holder="$(cat "$lock" 2>/dev/null)" || holder=""
@@ -152,43 +185,92 @@ _vet_lock() {
     return "$rc"
 }
 
+# vet_gate_unlock <name> — release this shell's lock; another's is left alone.
+vet_gate_unlock() {
+    if _vet_lock_mine "$1"; then rm -f "$(_vet_lock_path "$1")"; fi
+}
+
+_vet_same_device() {
+    python3 -I -c 'import os, sys; sys.exit(os.stat(sys.argv[1]).st_dev != os.stat(sys.argv[2]).st_dev)' "$1" "$2"
+}
+
+# Where a cross-device install is staged: on the install dir's device, hidden,
+# and one level down so it cannot load as a skill.
+_vet_copy_dir() { printf '%s/.vet-copy-%s' "$(dirname "$2")" "$1"; }
+
 # vet_gate_promote <name> <url> <dir> <base|->
-#   0  vetted tree is at <dir>.vetted-new; the caller does the swap
-#   1  held; the tree is at <dir>.held-<sha> (the newest only, until a pass) for /vet-skill
+#   0  the vetted tree is at $VET_GATE_STAGED; the caller moves it to <dir>.
+#      It shares <dir>'s device, so that mv is a rename.
+#   1  held; the tree is at <state>/held/<name>-<sha> (newest only, until a
+#      pass) for /vet-skill
 #   2  clone or staging failed
-#   3  another run holds <dir>.vet-lock; nothing was touched
-# The body is a subshell so its cleanup traps never replace the caller's.
-vet_gate_promote() (
+#   3  another process holds the lock; nothing was touched
+# Call it directly: in $(...) or `run` the VET_GATE_STAGED setting is lost.
+# Hold vet_gate_lock <name> first to keep other runs out until the swap is done.
+vet_gate_promote() {
+    local rc=0 copy
+    # shellcheck disable=SC2034  # read by the caller
+    VET_GATE_STAGED=""
+    (_vet_promote "$@") || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        copy="$(_vet_copy_dir "$1" "$3")/tree"
+        if [ -d "$copy" ]; then
+            # shellcheck disable=SC2034
+            VET_GATE_STAGED="$copy"
+        else
+            # shellcheck disable=SC2034
+            VET_GATE_STAGED="$(_vet_state)/staging/$1.vetted"
+        fi
+    fi
+    return "$rc"
+}
+
+# Runs in its own subshell, so its traps never replace the caller's.
+_vet_promote() {
     name="$1" url="$2" dir="$3" base="$4"
-    out="$dir.vetted-new" lock="$dir.vet-lock" staging=""
+    state="$(_vet_state)" owned="" staging=""
+    out="$state/staging/$name.vetted" copy="$(_vet_copy_dir "$name" "$dir")"
     report="$(_vet_dir)/reports/$name.json"
 
-    mkdir -p "$(dirname "$dir")" || exit 2
-    if ! _vet_lock "$lock"; then
-        log "  [warn] $name: another vet is running (lock $lock); nothing changed"
-        exit 3
+    if ! _vet_lock_mine "$name"; then
+        if ! vet_gate_lock "$name"; then
+            log "  [warn] $name: another vet is running (lock $(_vet_lock_path "$name")); nothing changed"
+            exit 3
+        fi
+        owned="$name"
     fi
-    trap 'rm -rf "$lock" ${staging:+"$staging"}' EXIT
+    trap 'rm -rf ${staging:+"$staging"}; if [ -n "$owned" ]; then vet_gate_unlock "$owned"; fi' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
 
-    rm -rf "$out" "$dir".vet-staging.*
+    mkdir -p "$state/staging" "$state/held" "$(dirname "$dir")" || exit 2
+    rm -rf "$state/staging/$name".* "$copy"
     # The clone goes one level down: mktemp makes owner-only directories.
-    staging="$(mktemp -d "$dir.vet-staging.XXXXXX")" || exit 2
+    staging="$(mktemp -d "$state/staging/$name.XXXXXX")" || exit 2
     tree="$staging/tree"
     vet_gate_clone "$url" "$tree" || exit 2
     vet_gate_fetch_base "$tree" "$base"
-    if vet_gate_check "$name" "$tree" "$base" "$report"; then
-        mv "$tree" "$out" || exit 2
-        rm -rf "$dir".held-*  # unvetted content has no reason to stay
-        exit 0
-    fi
 
     sha="$(_vet_git -C "$tree" rev-parse HEAD 2>/dev/null)" || sha=""
     _vet_is_sha "$sha" || sha=unknown
-    rm -rf "$dir".held-*
-    if mv "$tree" "$dir.held-$sha"; then
-        log "  [hold] $name: held tree kept at $dir.held-$sha"
+    # Only this name's trees: <name>-vendor-<sha> belongs to another name.
+    hex40='????????????????????????????????????????'
+    if vet_gate_check "$name" "$tree" "$base" "$report"; then
+        if _vet_same_device "$state/staging" "$(dirname "$dir")"; then
+            mv "$tree" "$out" || exit 2
+        else
+            log "  [warn] $name: $state is on another device than $dir; copying the vetted tree across"
+            mkdir -p "$copy" && cp -Rp "$tree" "$copy/tree" || { rm -rf "$copy"; exit 2; }
+        fi
+        # shellcheck disable=SC2086  # the pattern must glob
+        rm -rf "$state/held/$name-"$hex40 "$state/held/$name-unknown"  # unvetted, no reason to stay
+        exit 0
+    fi
+
+    # shellcheck disable=SC2086
+    rm -rf "$state/held/$name-"$hex40 "$state/held/$name-unknown"
+    if mv "$tree" "$state/held/$name-$sha"; then
+        log "  [hold] $name: held tree kept at $state/held/$name-$sha"
     fi
     exit 1
-)
+}
