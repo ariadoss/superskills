@@ -66,10 +66,10 @@ class Git:
     def run(self, *args):
         return subprocess.run([*self.cmd, *args], capture_output=True, check=True, env=self.env).stdout
 
-    def changes(self, base, prefixes):
+    def changes(self, base, head, prefixes):
         """[(old mode, new mode, old id, new id, path)] for every path added, modified or retyped."""
         fields = self.run("diff", "--raw", "-z", "--no-abbrev", "--no-renames", "--ignore-submodules=none",
-                          base, "HEAD", "--", *prefixes).split(b"\0")
+                          base, head, "--", *prefixes).split(b"\0")
         rows = []
         for meta, path in zip(fields[0::2], fields[1::2]):
             old_mode, new_mode, old_id, new_id, status = meta.decode()[1:].split()
@@ -225,7 +225,7 @@ def fingerprints(findings, texts):
 def review(git, scanner, base, prefixes, report):
     """Fill `report` with the change's findings and every reason to hold it."""
     hold = report["reasons"].append
-    rows = git.changes(EMPTY_TREE if base == "-" else base, prefixes)
+    rows = git.changes(EMPTY_TREE if base == "-" else base, report["head"], prefixes)
     report["changed"] = len(rows)
     for group in collisions([r[4] for r in rows]):
         hold(f"paths collide on a case-insensitive file system: {group}")
@@ -295,8 +295,6 @@ def decide(repo, base, scanner, prefixes=(), accept=None, max_files=BATCH_FILES,
         return report
     try:
         review(git, Scanner(scanner, max_files, max_bytes), base, list(prefixes), report)
-        if git.run("rev-parse", "HEAD").decode().strip() != report["head"]:
-            raise RuntimeError("HEAD moved during the scan")
     except Exception as exc:  # fail closed: whatever went wrong, the change was not vetted
         fail(f"gate error: {type(exc).__name__}: {exc}")
         return report
