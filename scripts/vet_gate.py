@@ -24,9 +24,11 @@ change to those prefixes. Exit 0 pass, 4 hold, 2 bad arguments. Prints one JSON 
 
 Holds that --accept <scanned HEAD> overrides: a new block-floor finding, a symlink, gitlink or
 unknown file mode, an unsafe or case/NFC-colliding path, an unknown binary, a NUL in a text
-file, and anything the scanner skipped or truncated or the gate could not write for it.
-Holds it never overrides, because the change was not vetted: a missing or in-repo scanner,
-a missing base or HEAD, a git or scanner error, and --path with "-" scanning no files.
+file, a line in an oversized file that had to be cut to chunk it, and anything the scanner
+skipped.
+Holds it never overrides, because content was never scanned: a missing or in-repo scanner,
+a missing base or HEAD, a git or scanner error, a truncated batch, a file the gate could
+not write for the scanner, and --path with "-" scanning no files.
 Known limits, accepted:
 - A file over 900,000 bytes is scanned in chunks, each with its own first VS007 line, so
   prepended text can shift the chunks and report an old VS007 finding as new (it holds).
@@ -57,6 +59,8 @@ SNIFF = 8_192
 REGULAR = ("100644", "100755")
 LINKS = {"120000": "symlink", "160000": "gitlink"}
 BOMS = (b"\xff\xfe", b"\xfe\xff")  # UTF-16 text
+ANY_BOM = (*BOMS, b"\xef\xbb\xbf")
+TWO_LINE_RULES = ("VS001", "VS004")  # the scanner also matches these across a line and the next
 EOL = re.compile(rb"\r\n|\r|\n")
 TEXT_EOL = re.compile(r"\r\n|\r|\n")  # the scanner's line numbering
 PADDING = re.compile(r"([^\S\r\n])[^\S\r\n]{63,}")  # a long run of blanks within one line
@@ -171,15 +175,20 @@ def unpadded(data):
 
 
 def chunks(data):
-    """Yield (part, lines before it). Parts stay under CHUNK, break at a line end where the
-    second half has one, and overlap by at least OVERLAP so nothing hides on a seam."""
+    """Yield (part, lines before it, cut mid-line). Parts stay under CHUNK, break at a line end
+    where the second half has one, and overlap by at least OVERLAP. A part cut mid-line may hide
+    a long match on the seam. A later part that starts with a byte-order mark gets a space before
+    it, so the scanner cannot take the mark as the part's encoding."""
     start = lines = 0
     while True:
         end = min(start + CHUNK, len(data))
+        midline = False
         if end < len(data):
             cut = data.rfind(b"\n", start + CHUNK // 2, end) + 1
+            midline = not cut
             end = cut or end - (data[end - 1:end + 1] == b"\r\n")
-        yield data[start:end], lines
+        part = data[start:end]
+        yield b" " + part if start and part.startswith(ANY_BOM) else part, lines, midline
         if end == len(data):
             return
         nxt = end - OVERLAP
@@ -198,15 +207,18 @@ class Scanner:
         spec = importlib.util.spec_from_file_location("vet_scan_trusted", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.floor = module._finding_floor  # the scanner owns which findings block
+        # The scanner owns which findings block: the floor of one finding alone.
+        self.floor = lambda finding: module.floor([finding], [], False)
 
     def scan(self, files):
-        """files: iterable of (path, bytes). Returns findings, skipped and truncated with
-        real paths and line numbers, and the number of batches."""
-        result = {"findings": [], "skipped": [], "truncated": False, "batches": 0, "unwritable": []}
+        """files: iterable of (path, bytes). Returns findings and skipped with real paths and
+        line numbers, what could not be scanned whole, and the number of batches."""
+        result = {"findings": [], "skipped": [], "truncated": False, "batches": 0, "unwritable": [], "midline": set()}
         parts, size = [], 0
         for path, data in files:
-            for part, offset in chunks(unpadded(data)):
+            for part, offset, midline in chunks(unpadded(data)):
+                if midline:
+                    result["midline"].add(path)
                 if parts and (len(parts) >= self.max_files or size + len(part) > self.max_bytes):
                     self._run(parts, result)
                     parts, size = [], 0
@@ -250,18 +262,21 @@ class Scanner:
 
 
 def fingerprints(findings, texts):
-    """(rule, path, the finding's whole source line with whitespace collapsed) for each finding.
-    The whole line, because the scanner's snippet is cut short."""
+    """(rule, path, the finding's source lines with whitespace collapsed) for each finding: the
+    whole line, because the scanner's snippet is cut short, and for TWO_LINE_RULES the next one."""
     lines = {}
     for f in findings:
         path = f["path"]
         if path not in lines:
             lines[path] = TEXT_EOL.split(texts[path].decode("utf-8", "replace"))
-        yield f["rule"], path, " ".join(lines[path][f["line"] - 1].split())
+        first = f["line"] - 1
+        source = lines[path][first:first + (2 if f["rule"] in TWO_LINE_RULES else 1)]
+        yield f["rule"], path, tuple(" ".join(line.split()) for line in source)
 
 
 def review(git, scanner, base, prefixes, report):
-    """Fill `report` with the change's findings and every reason to hold it."""
+    """Fill `report` with the change's findings and every reason to hold it. False when the
+    scanner never saw some of the content, which no --accept can stand in for."""
     hold = report["reasons"].append
     rows = git.changes(EMPTY_TREE if base == "-" else base, report["head"], prefixes)
     report["changed"] = len(rows)
@@ -302,6 +317,8 @@ def review(git, scanner, base, prefixes, report):
         f["blocking"] = f["blocking"] and f["new"]
         if f["blocking"]:
             hold(f"new block-floor finding {f['rule']} in {f['path']!r}")
+    for path in sorted(head["midline"]):
+        hold(f"oversized line, cannot chunk safely: {path!r}")
     for path in head["unwritable"]:
         hold(f"could not write for scanning: {path!r}")
     for s in head["skipped"]:
@@ -309,6 +326,7 @@ def review(git, scanner, base, prefixes, report):
     if head["truncated"]:
         hold("scanner truncated a batch")
     report.update(findings=head["findings"], skipped=head["skipped"], batches=head["batches"])
+    return not (head["unwritable"] or head["truncated"])
 
 
 def decide(repo, base, scanner, prefixes=(), accept=None, max_files=BATCH_FILES, max_bytes=BATCH_BYTES):
@@ -332,14 +350,14 @@ def decide(repo, base, scanner, prefixes=(), accept=None, max_files=BATCH_FILES,
         fail(f"base commit {base} or HEAD not available in the repo")
         return report
     try:
-        review(git, Scanner(scanner, max_files, max_bytes), base, list(prefixes), report)
+        complete = review(git, Scanner(scanner, max_files, max_bytes), base, list(prefixes), report)
     except Exception as exc:  # fail closed: whatever went wrong, the change was not vetted
         fail(f"gate error: {type(exc).__name__}: {exc}")
         return report
     report["reasons"] = sorted(set(report["reasons"]))
     if not report["reasons"]:
         report["verdict"] = "pass"
-    elif accept == report["head"]:
+    elif complete and accept == report["head"]:
         report.update(verdict="pass", accepted=accept)
     return report
 
