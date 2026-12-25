@@ -18,7 +18,8 @@ change to those prefixes. Exit 0 pass, 4 hold, 2 bad arguments. Prints one JSON 
                   snippet, note, plus new (not produced by the base version of that file) and
                   blocking (new and block-floor)
   skipped         scanner skips: [{path, reason}]
-  skipped_binary  changed binary files; only known media, not executable, do not hold
+  skipped_binary  changed binary files; only media whose extension and first bytes agree, not
+                  executable, do not hold
   accepted        the --accept sha when it turned a hold into a pass, else null
 
 Holds that --accept <scanned HEAD> overrides: a new block-floor finding, a symlink, gitlink or
@@ -26,6 +27,14 @@ unknown file mode, an unsafe or case/NFC-colliding path, an unknown binary, a NU
 file, and anything the scanner skipped or truncated or the gate could not write for it.
 Holds it never overrides, because the change was not vetted: a missing or in-repo scanner,
 a missing base or HEAD, a git or scanner error, and --path with "-" scanning no files.
+Known limits, accepted:
+- A file over 900,000 bytes is scanned in chunks, each with its own first VS007 line, so
+  prepended text can shift the chunks and report an old VS007 finding as new (it holds).
+- VS007 reports once per file, so a new upload call in a file whose base already had that
+  VS007 finding is not marked new.
+- VS007 and VS005 judge a whole file, and in a file over 900,000 bytes the two halves of a
+  finding can fall in different chunks and be missed.
+
 Reads the repo's objects by id; never imports, enters, or runs anything from <repo>.
 """
 import argparse
@@ -48,8 +57,6 @@ SNIFF = 8_192
 REGULAR = ("100644", "100755")
 LINKS = {"120000": "symlink", "160000": "gitlink"}
 BOMS = (b"\xff\xfe", b"\xfe\xff")  # UTF-16 text
-MEDIA_PREFIXES = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"ID3", b"wOF2", b"wOFF",
-                  b"\x00\x01\x00\x00", b"true", b"OTTO")
 EOL = re.compile(rb"\r\n|\r|\n")
 TEXT_EOL = re.compile(r"\r\n|\r|\n")  # the scanner's line numbering
 PADDING = re.compile(r"([^\S\r\n])[^\S\r\n]{63,}")  # a long run of blanks within one line
@@ -112,13 +119,33 @@ def is_binary(data):
     return data[:2] in BOMS or b"\x00" in data[:SNIFF]
 
 
-def is_media(data):
-    """Known image, audio, video or font, by its first bytes."""
-    return (data.startswith(MEDIA_PREFIXES)
-            or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
-            or data[4:8] == b"ftyp"
-            # an MP3 frame sync, minus FF FE: that is the UTF-16 byte-order mark
-            or (data[:1] == b"\xff" and data[:2] not in BOMS and len(data) > 1 and data[1] >= 0xE0))
+def _starts(*prefixes):
+    return lambda data: data.startswith(prefixes)
+
+
+def _mp4(data):
+    return data[4:8] == b"ftyp"
+
+
+def _mp3(data):
+    # ID3 tag, or a frame sync other than FF FE, which is the UTF-16 byte-order mark
+    return data.startswith(b"ID3") or (data[:1] == b"\xff" and data[:2] not in BOMS
+                                       and len(data) > 1 and data[1] >= 0xE0)
+
+
+_PNG, _JPEG, _FONT = _starts(b"\x89PNG"), _starts(b"\xff\xd8\xff"), _starts(b"\x00\x01\x00\x00", b"true", b"OTTO")
+MEDIA = {  # extension -> the test its first bytes must pass
+    "png": _PNG, "apng": _PNG, "jpg": _JPEG, "jpeg": _JPEG, "gif": _starts(b"GIF8"),
+    "webp": lambda data: data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+    "mp4": _mp4, "m4v": _mp4, "mov": _mp4, "mp3": _mp3,
+    "woff2": _starts(b"wOF2"), "woff": _starts(b"wOFF"), "ttf": _FONT, "otf": _FONT,
+}
+
+
+def is_media(path, data):
+    """Known image, audio, video or font: its extension and its first bytes agree."""
+    test = MEDIA.get(path.rsplit(".", 1)[-1].lower()) if "." in path else None
+    return bool(test and test(data))
 
 
 def unsafe(path):
@@ -253,7 +280,7 @@ def review(git, scanner, base, prefixes, report):
                 data = read(new_id)
                 if is_binary(data):
                     report["skipped_binary"].append(path)
-                    if mode != "100644" or not is_media(data):
+                    if mode != "100644" or not is_media(path, data):
                         hold(f"binary that is not known, non-executable media: {path!r}")
                     continue
                 if b"\x00" in data:

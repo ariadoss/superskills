@@ -204,6 +204,24 @@ png() { printf '\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR' > "$1"; }
   done
 }
 
+@test "media bytes under a name that does not match them hold" {
+  for case in 'evil.md:GIF8\x00' 'a.sh:ID3\x00' 'a.jpg:\x89PNG\x00' 'noext:OTTO\x00'; do
+    printf "${case#*:}" > "$R/skill/${case%%:*}"; commit odd >/dev/null
+    gate "$BASE"
+    held || false
+    says "skill/${case%%:*}" || false
+    g rm -q "skill/${case%%:*}"
+  done
+}
+
+@test "a matching extension is accepted in any case, and its aliases" {
+  png "$R/skill/A.PNG"; png "$R/skill/b.apng"; printf '\xff\xd8\xff\x00' > "$R/skill/c.jpeg"
+  printf '\x00\x00\x00\x18ftypqt  ' > "$R/skill/d.mov"; printf '\x00\x00\x00\x18ftypM4V ' > "$R/skill/e.m4v"
+  printf 'OTTO\x00' > "$R/skill/f.ttf"; commit media >/dev/null
+  gate "$BASE"
+  passed
+}
+
 @test "an executable PNG holds" {
   png "$R/skill/a.png"; chmod +x "$R/skill/a.png"; commit png >/dev/null
   gate "$BASE"
