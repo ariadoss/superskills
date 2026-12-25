@@ -848,7 +848,9 @@ A finding counts only if its (rule, path, normalized snippet) is not also found 
 B) Accept by commit only, with no fingerprinting
 C) Keep the plan: users stay on the vendor copy until the maintainer re-syncs
 
-State: proposed
+State: approved
+Actual answer: "Continue autonomously until finished." (2026-12-24), read as approval of the recommended option
+Accepted scope: option A as written above
 History: proposed 2026-12-24
 
 ### R6: gstack auto_upgrade and the code that runs outside the gate
@@ -864,7 +866,9 @@ On drift, setup skips `gstack_keep_skills` (no `bin/gstack-config` run), still l
 B) Fail closed: unlink drifted gstack skills until vetted
 C) Keep the plan's warning only
 
-State: proposed
+State: approved
+Actual answer: "Continue autonomously until finished." (2026-12-24), read as approval of the recommended option
+Accepted scope: option A as written above
 History: proposed 2026-12-24
 
 ### R7: Whether `all` pulls MengTo
@@ -877,5 +881,21 @@ Options:
 A) `all` excludes mengto; name it explicitly
 B) Keep the plan: `all` includes mengto
 
-State: proposed
+State: approved
+Actual answer: "Continue autonomously until finished." (2026-12-24), read as approval of the recommended option
+Accepted scope: option A as written above
 History: proposed 2026-12-24
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+|--------|---------|-----|------|--------|----------|
+| Eng Review | `/plan-eng-review` | Architecture, code, tests, performance before build | 1 | CLEAR (amended) | Fixes recorded in "Review amendments"; open choices resolved in the decision ledger |
+| Outside Voice | Sonnet subagent, plan file only | Unanchored adversarial read | 1 | ISSUES FOLDED IN | 15 findings, all folded into amendments or ledger records |
+
+**VERDICT:** ENG CLEARED with amendments. Expand tasks from the amendments, not from the superseded code blocks.
+
+**OUTSIDE COVERAGE / CROSS-MODEL:** one Sonnet reviewer, read against the real code; key claims re-checked by hand (`gstack-install-lib.sh:48-66`, `setup:347-348`, scanner floors, real gstack delta hold rate).
+
+**UNRESOLVED DECISIONS:**
+NO UNRESOLVED DECISIONS

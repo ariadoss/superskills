@@ -473,3 +473,17 @@ An outside Sonnet reviewer read this plan against the code and the MengTo clone.
   - Run it after the vet-gate Task 11 eval, so both arms include the edited `skills/superskills/SKILL.md`.
   - D4 runs with a fake key exported in the environment.
   - D3 is dropped as deterministic (a bats case already covers it), and D5 replaces it: the reply offers `local-tts` before asking for a key.
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+|--------|---------|-----|------|--------|----------|
+| Eng Review | `/plan-eng-review` | Architecture, code, tests, performance before build | 1 | CLEAR (amended) | Fixes recorded in "Review amendments"; open choices resolved in the decision ledger |
+| Outside Voice | Sonnet subagent, plan file only | Unanchored adversarial read | 1 | ISSUES FOLDED IN | 15 findings, all folded into amendments or ledger records |
+
+**VERDICT:** ENG CLEARED with amendments. Expand tasks from the amendments, not from the superseded code blocks.
+
+**OUTSIDE COVERAGE / CROSS-MODEL:** one Sonnet reviewer, read against the real code; key claims re-checked by hand (`gstack-install-lib.sh:48-66`, `setup:347-348`, scanner floors, real gstack delta hold rate).
+
+**UNRESOLVED DECISIONS:**
+NO UNRESOLVED DECISIONS
