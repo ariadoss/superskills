@@ -21,10 +21,11 @@ change to those prefixes. Exit 0 pass, 4 hold, 2 bad arguments. Prints one JSON 
   skipped_binary  changed binary files; only known media, not executable, do not hold
   accepted        the --accept sha when it turned a hold into a pass, else null
 
-Holds on: a new block-floor finding, a symlink or gitlink, an unsafe or case/NFC-colliding
-path, an unknown binary, a NUL in a text file, anything the scanner skipped or truncated,
-and any doubt (missing scanner or base, git or scanner error). --accept overrides the
-first seven only when it names the scanned HEAD, never a gate that could not finish.
+Holds that --accept <scanned HEAD> overrides: a new block-floor finding, a symlink, gitlink or
+unknown file mode, an unsafe or case/NFC-colliding path, an unknown binary, a NUL in a text
+file, and anything the scanner skipped or truncated or the gate could not write for it.
+Holds it never overrides, because the change was not vetted: a missing or in-repo scanner,
+a missing base or HEAD, a git or scanner error, and --path with "-" scanning no files.
 Reads the repo's objects by id; never imports, enters, or runs anything from <repo>.
 """
 import argparse
@@ -51,6 +52,7 @@ MEDIA_PREFIXES = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"ID3", b"wOF2", b"wOFF"
                   b"\x00\x01\x00\x00", b"true", b"OTTO")
 EOL = re.compile(rb"\r\n|\r|\n")
 TEXT_EOL = re.compile(r"\r\n|\r|\n")  # the scanner's line numbering
+PADDING = re.compile(r"([^\S\r\n])[^\S\r\n]{63,}")  # a long run of blanks within one line
 
 
 class Git:
@@ -132,6 +134,15 @@ def collisions(paths):
     return [g for g in groups.values() if len(g) > 1]
 
 
+def unpadded(data):
+    """An oversized file with each long run of blanks cut to one, so padding cannot push the
+    two halves of a phrase further apart than the chunks overlap. Line numbers do not move."""
+    if len(data) <= CHUNK:
+        return data
+    text = data.decode("utf-8", "surrogateescape")
+    return PADDING.sub(r"\1", text).encode("utf-8", "surrogateescape")
+
+
 def chunks(data):
     """Yield (part, lines before it). Parts stay under CHUNK, break at a line end where the
     second half has one, and overlap by at least OVERLAP so nothing hides on a seam."""
@@ -168,7 +179,7 @@ class Scanner:
         result = {"findings": [], "skipped": [], "truncated": False, "batches": 0, "unwritable": []}
         parts, size = [], 0
         for path, data in files:
-            for part, offset in chunks(data):
+            for part, offset in chunks(unpadded(data)):
                 if parts and (len(parts) >= self.max_files or size + len(part) > self.max_bytes):
                     self._run(parts, result)
                     parts, size = [], 0
@@ -251,11 +262,11 @@ def review(git, scanner, base, prefixes, report):
                 if old_mode in REGULAR:
                     old[path] = old_id
         if base == "-" and prefixes and not texts:
-            hold(f"no files scanned under {prefixes}")
+            raise RuntimeError(f"no files scanned under {prefixes}")  # nothing vetted: not acceptable
         head = scanner.scan(texts.items())
         for f in head["findings"]:
             f["blocking"] = scanner.floor(f) == "block"
-        suspects = {f["path"] for f in head["findings"] if f["blocking"]}
+        suspects = {f["path"] for f in head["findings"]}
         before_texts = {p: read(old[p]) for p in sorted(suspects & old.keys())}
     before_texts = {p: d for p, d in before_texts.items() if not is_binary(d)}
     before = set(fingerprints(scanner.scan(before_texts.items())["findings"], before_texts))
