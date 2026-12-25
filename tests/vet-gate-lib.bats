@@ -261,7 +261,8 @@ fake_root() {
   [ "$status" -eq 1 ] || false
   SS_VET_ACCEPT="$NEW" run vet_gate_promote demo "$URL" "$D" "$BASE"
   [ "$status" -eq 0 ] || false
-  [ -f "$D.vetted-new/bad.md" ]
+  [ -f "$D.vetted-new/bad.md" ] || false
+  [ "$(siblings)" = "demo.vetted-new " ]
 }
 
 @test "a malformed SS_VET_ACCEPT is ignored with a warning" {

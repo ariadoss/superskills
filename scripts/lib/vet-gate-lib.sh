@@ -154,7 +154,7 @@ _vet_lock() {
 
 # vet_gate_promote <name> <url> <dir> <base|->
 #   0  vetted tree is at <dir>.vetted-new; the caller does the swap
-#   1  held; the tree is at <dir>.held-<sha> (the newest only) for /vet-skill
+#   1  held; the tree is at <dir>.held-<sha> (the newest only, until a pass) for /vet-skill
 #   2  clone or staging failed
 #   3  another run holds <dir>.vet-lock; nothing was touched
 # The body is a subshell so its cleanup traps never replace the caller's.
@@ -180,6 +180,7 @@ vet_gate_promote() (
     vet_gate_fetch_base "$tree" "$base"
     if vet_gate_check "$name" "$tree" "$base" "$report"; then
         mv "$tree" "$out" || exit 2
+        rm -rf "$dir".held-*  # unvetted content has no reason to stay
         exit 0
     fi
 
