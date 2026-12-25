@@ -165,6 +165,22 @@ fake_root() {
   [ "$status" -eq 1 ]
 }
 
+@test "a rev is HEAD, a commit or a tag name, never an option or a refspec" {
+  for rev in HEAD "$BASE" v1.2 release/1; do
+    vet_gate_is_rev "$rev" || { echo "refused $rev"; return 1; }
+  done
+  for rev in "" -x --upload-pack=x a..b "v1:refs/heads/x" "a b"; do
+    if vet_gate_is_rev "$rev"; then echo "took '$rev'"; return 1; fi
+  done
+}
+
+@test "the report path is where promote writes its report" {
+  publish_clean
+  vet_gate_promote demo "$URL" "$D" -
+  [ "$(vet_gate_report_path demo)" = "$(report)" ] || false
+  [ -f "$(vet_gate_report_path demo)" ]
+}
+
 @test "promote returns 2 when the rev cannot be fetched" {
   publish_clean
   rc=0; vet_gate_promote demo "$URL" "$D" - 0000000000000000000000000000000000000000 || rc=$?

@@ -81,19 +81,22 @@ vet_gate_clone() {
 # vet_gate_git <args...> — the hardened git, for reading a cloned tree.
 vet_gate_git() { _vet_git "$@"; }
 
+# vet_gate_is_rev <rev> → 0 for HEAD, a commit or a tag name.
+vet_gate_is_rev() {
+    [ "$1" = HEAD ] || _vet_is_sha "$1" \
+        || { [[ "$1" != -* ]] && _vet_git check-ref-format "refs/tags/$1"; }
+}
+
 # vet_gate_checkout <repo> <sha|tag|HEAD> → 0, or 1. Moves a clone to that rev
 # at depth 1; the clone's attributes file still keeps the bytes as committed.
 vet_gate_checkout() {
     local repo="$1" rev="$2" ref
     [ "$rev" = HEAD ] && return 0
-    if _vet_is_sha "$rev"; then
-        ref="$rev"
-    elif [[ "$rev" != -* ]] && _vet_git check-ref-format "refs/tags/$rev"; then
-        ref="refs/tags/$rev"
-    else
+    if ! vet_gate_is_rev "$rev"; then
         log "  [error] not a commit or tag: $rev"
         return 1
     fi
+    if _vet_is_sha "$rev"; then ref="$rev"; else ref="refs/tags/$rev"; fi
     if _vet_git -C "$repo" fetch --depth 1 --no-tags --quiet origin "$ref" 2>/dev/null \
         && _vet_git -C "$repo" checkout --quiet --force --detach 'FETCH_HEAD^{commit}' \
         && { ! _vet_is_sha "$rev" || [ "$(_vet_git -C "$repo" rev-parse HEAD)" = "$rev" ]; }; then
@@ -144,6 +147,9 @@ for value in (d["verdict"], d["head"], counts, "; ".join(d["reasons"])):
     print(" ".join(str(value).splitlines()))
 ' "$1" 2>/dev/null
 }
+
+# vet_gate_report_path <name> → where vet_gate_promote writes <name>'s report.
+vet_gate_report_path() { printf '%s/reports/%s.json' "$(_vet_dir)" "$1"; }
 
 # vet_gate_report_head <report> → prints the commit that was scanned, or 1.
 # Install exactly this commit: the repo's HEAD may move after the scan.
@@ -276,7 +282,7 @@ _vet_promote() {
     name="$1" url="$2" dir="$3" base="$4" rev="${5:-HEAD}"
     state="$(_vet_state)" owned="" staging=""
     out="$state/staging/$name.vetted" copy="$(_vet_copy_dir "$name" "$dir")"
-    report="$(_vet_dir)/reports/$name.json"
+    report="$(vet_gate_report_path "$name")"
 
     if ! _vet_lock_mine "$name"; then
         if ! vet_gate_lock "$name"; then

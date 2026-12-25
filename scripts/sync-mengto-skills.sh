@@ -46,19 +46,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$REV" ] || usage "a --rev is required: upgrades are deliberate"
-{ [[ "$REV" != -* ]] && git check-ref-format "refs/tags/$REV"; } || usage "--rev is not a commit or tag: $REV"
+vet_gate_is_rev "$REV" || usage "--rev is not a commit or tag: $REV"
 
-if [ -n "$(git -C "$REPO_ROOT" status --porcelain -- vendor/mengto-skills 2>/dev/null)" ]; then
-  die "vendor/mengto-skills has uncommitted changes; commit or stash them first"
-fi
+DIRTY="$(vet_gate_git -C "$REPO_ROOT" status --porcelain -- vendor/mengto-skills)" \
+  || die "cannot check vendor/mengto-skills for uncommitted changes"
+[ -z "$DIRTY" ] || die "vendor/mengto-skills has uncommitted changes; commit or stash them first"
 
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
 WORK=""
+BUILD=""
 VET_GATE_STAGED=""
 cleanup() {
-  rm -rf ${WORK:+"$WORK"} ${VET_GATE_STAGED:+"$VET_GATE_STAGED"}
+  rm -rf ${WORK:+"$WORK"} ${BUILD:+"$BUILD"} ${VET_GATE_STAGED:+"$VET_GATE_STAGED"}
   vet_gate_unlock "$NAME"
 }
 vet_gate_lock "$NAME" || die "another sync is running; nothing changed"
@@ -73,7 +74,7 @@ BASE="$(SS_VETTED_DIR="$VENDOR" vet_gate_record_get VETTED)" || BASE="-"
 rc=0
 vet_gate_promote "$NAME" "$REPO_URL" "$WORK/tree" "$BASE" "$REV" || rc=$?
 [ "$rc" -le 1 ] || die "could not get $REV from $REPO_URL"
-HEAD_SHA="$(vet_gate_report_head "$(_vet_dir)/reports/$NAME.json")" || die "the gate reported no commit"
+HEAD_SHA="$(vet_gate_report_head "$(vet_gate_report_path "$NAME")")" || die "the gate reported no commit"
 [ -z "$ACCEPT" ] || [ "$ACCEPT" = "$HEAD_SHA" ] \
   || usage "--accept-findings $ACCEPT is not the scanned commit $HEAD_SHA"
 [ "$rc" -eq 0 ] || die "held at $HEAD_SHA; vendor/mengto-skills is unchanged"
@@ -82,8 +83,12 @@ tree_git() { vet_gate_git -C "$VET_GATE_STAGED" "$@"; }
 
 # Copy from the scanned commit's blobs, never from the checkout: a link or a
 # colliding name in the work tree cannot change what lands.
-OUT="$WORK/out"
-mkdir -p "$OUT"
+# Built beside the vendor dir so the swap is a rename. One level down, because
+# mktemp makes owner-only directories.
+mkdir -p "$(dirname "$VENDOR")"
+BUILD="$(mktemp -d "$(dirname "$VENDOR")/.mengto-sync.XXXXXX")"
+OUT="$BUILD/tree"
+mkdir "$OUT"
 tree_git ls-tree -r -z --full-tree "$HEAD_SHA" > "$WORK/list"
 while IFS= read -r -d '' entry; do
   meta="${entry%%$'\t'*}"
@@ -96,7 +101,8 @@ while IFS= read -r -d '' entry; do
     *//*|*/./*|*/../*|*/.[gG][iI][tT]/*) die "unsafe path upstream: $path" ;;
   esac
   case "$meta" in
-    "100644 blob "*|"100755 blob "*) ;;
+    "100644 blob "*) ;;
+    "100755 blob "*) echo "  [skip] executable: $path"; continue ;;
     *) echo "  [skip] not a regular file: $path"; continue ;;
   esac
   [ ! -e "$OUT/$path" ] || die "two upstream paths land on one file: $path"
@@ -119,7 +125,6 @@ License: MIT
 META
 SS_VETTED_DIR="$OUT" vet_gate_record_set VETTED "$HEAD_SHA"
 
-mkdir -p "$(dirname "$VENDOR")"
 rm -rf "$VENDOR"
 mv "$OUT" "$VENDOR"
 echo "==> vendored $(find "$VENDOR/agent-skills" -name SKILL.md | wc -l | tr -d ' ') skills at $HEAD_SHA"
