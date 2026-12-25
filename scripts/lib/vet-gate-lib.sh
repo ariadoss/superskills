@@ -3,7 +3,7 @@
 # Callers (gstack-install-lib, mengto-install-lib, sync-*.sh) never clone or
 # scan on their own. Dirs, URLs and the `log` sink are parameters.
 #
-#   vet_gate_promote <name> <url> <dir> <base|->   clone, gate, then $VET_GATE_STAGED
+#   vet_gate_promote <name> <url> <dir> <base|-> [rev]   clone, gate, then $VET_GATE_STAGED
 #   vet_gate_lock <name> / vet_gate_unlock <name>  hold across the caller's swap
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
 #
@@ -75,6 +75,31 @@ vet_gate_clone() {
         log "  [warn] clone of $url failed (attempt $i/$attempts)"
         if [ "$i" -lt "$attempts" ]; then sleep "$backoff"; fi
     done
+    return 1
+}
+
+# vet_gate_git <args...> — the hardened git, for reading a cloned tree.
+vet_gate_git() { _vet_git "$@"; }
+
+# vet_gate_checkout <repo> <sha|tag|HEAD> → 0, or 1. Moves a clone to that rev
+# at depth 1; the clone's attributes file still keeps the bytes as committed.
+vet_gate_checkout() {
+    local repo="$1" rev="$2" ref
+    [ "$rev" = HEAD ] && return 0
+    if _vet_is_sha "$rev"; then
+        ref="$rev"
+    elif [[ "$rev" != -* ]] && _vet_git check-ref-format "refs/tags/$rev"; then
+        ref="refs/tags/$rev"
+    else
+        log "  [error] not a commit or tag: $rev"
+        return 1
+    fi
+    if _vet_git -C "$repo" fetch --depth 1 --no-tags --quiet origin "$ref" 2>/dev/null \
+        && _vet_git -C "$repo" checkout --quiet --force --detach 'FETCH_HEAD^{commit}' \
+        && { ! _vet_is_sha "$rev" || [ "$(_vet_git -C "$repo" rev-parse HEAD)" = "$rev" ]; }; then
+        return 0
+    fi
+    log "  [warn] could not check out $rev"
     return 1
 }
 
@@ -218,7 +243,8 @@ _vet_drop_held() {
     rm -rf "$1/held/$2-"$hex40 "$1/held/$2-unknown"
 }
 
-# vet_gate_promote <name> <url> <dir> <base|->
+# vet_gate_promote <name> <url> <dir> <base|-> [rev]
+# [rev] (a commit or tag) is vetted instead of the branch tip.
 #   0  the vetted tree is at $VET_GATE_STAGED; the caller moves it to <dir>.
 #      It shares <dir>'s device, so that mv is a rename.
 #   1  held; the tree is at <state>/held/<name>-<sha> (newest only, until a
@@ -247,7 +273,7 @@ vet_gate_promote() {
 
 # Runs in its own subshell, so its traps never replace the caller's.
 _vet_promote() {
-    name="$1" url="$2" dir="$3" base="$4"
+    name="$1" url="$2" dir="$3" base="$4" rev="${5:-HEAD}"
     state="$(_vet_state)" owned="" staging=""
     out="$state/staging/$name.vetted" copy="$(_vet_copy_dir "$name" "$dir")"
     report="$(_vet_dir)/reports/$name.json"
@@ -269,6 +295,7 @@ _vet_promote() {
     staging="$(mktemp -d "$state/staging/$name.XXXXXX")" || exit 2
     tree="$staging/tree"
     vet_gate_clone "$url" "$tree" || exit 2
+    vet_gate_checkout "$tree" "$rev" || exit 2
     vet_gate_fetch_base "$tree" "$base"
 
     sha="$(_vet_git -C "$tree" rev-parse HEAD 2>/dev/null)" || sha=""

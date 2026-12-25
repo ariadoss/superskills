@@ -146,6 +146,32 @@ fake_root() {
 
 # --- promote ---
 
+@test "promote at a rev stages that commit, not the branch tip" {
+  publish_clean
+  vet_gate_promote demo "$URL" "$D" - "$BASE"
+  [ "$(git -C "$VET_GATE_STAGED" rev-parse HEAD)" = "$BASE" ] || false
+  [ "$(cat "$VET_GATE_STAGED/SKILL.md")" = ok ]
+}
+
+@test "checkout takes a tag and refuses what is not a rev" {
+  git -C "$W" -c user.name=t -c user.email=t@t tag -a v1 -m v1
+  publish_clean
+  vet_gate_clone "$URL" "$BATS_TEST_TMPDIR/c"
+  vet_gate_checkout "$BATS_TEST_TMPDIR/c" v1
+  [ "$(git -C "$BATS_TEST_TMPDIR/c" rev-parse HEAD)" = "$BASE" ] || false
+  run vet_gate_checkout "$BATS_TEST_TMPDIR/c" "--upload-pack=x"
+  [ "$status" -eq 1 ] || false
+  run vet_gate_checkout "$BATS_TEST_TMPDIR/c" "v1:refs/heads/x"
+  [ "$status" -eq 1 ]
+}
+
+@test "promote returns 2 when the rev cannot be fetched" {
+  publish_clean
+  rc=0; vet_gate_promote demo "$URL" "$D" - 0000000000000000000000000000000000000000 || rc=$?
+  [ "$rc" -eq 2 ] || false
+  [ -z "$(staging)" ]
+}
+
 @test "promote passes a clean change and stages it in the state dir" {
   publish_clean
   vet_gate_promote demo "$URL" "$D" "$BASE" > "$BATS_TEST_TMPDIR/out"
