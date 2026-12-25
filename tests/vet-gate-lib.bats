@@ -59,6 +59,11 @@ fake_root() {
   [ "$(vet_gate_record_get gstack)" = "$BASE" ]
 }
 
+@test "a commit is 40 lowercase hex digits, as git prints it" {
+  run vet_gate_record_set gstack ABCDEF0123456789ABCDEF0123456789ABCDEF01
+  [ "$status" -eq 1 ]
+}
+
 @test "records: a damaged record file reads as absent" {
   mkdir -p "$SS_VETTED_DIR"; echo junk > "$SS_VETTED_DIR/gstack"
   run vet_gate_record_get gstack
@@ -79,8 +84,10 @@ fake_root() {
 @test "clone runs no hooks and no lfs smudge from the user's git config" {
   printf '*.bin filter=lfs\n' > "$W/.gitattributes"; echo pointer > "$W/a.bin"; ci lfs >/dev/null; publish
   mkdir -p "$BATS_TEST_TMPDIR/hooks"
-  printf '#!/bin/sh\ntouch "%s/hook-ran"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/hooks/post-checkout"
-  chmod +x "$BATS_TEST_TMPDIR/hooks/post-checkout"
+  for hook in post-checkout reference-transaction post-index-change; do
+    printf '#!/bin/sh\ntouch "%s/hook-ran"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/hooks/$hook"
+    chmod +x "$BATS_TEST_TMPDIR/hooks/$hook"
+  done
   git config --global core.hooksPath "$BATS_TEST_TMPDIR/hooks"
   git config --global filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; cat"
   vet_gate_clone "$URL" "$BATS_TEST_TMPDIR/c"
@@ -202,6 +209,14 @@ fake_root() {
   [ -d "$HELD/demo-vendor-$BASE" ]
 }
 
+@test "promote warns when the held tree cannot be kept" {
+  publish_steering; mkdir -p "$HELD"; chmod 500 "$HELD"
+  run vet_gate_promote demo "$URL" "$D" "$BASE"
+  chmod 700 "$HELD"
+  [ "$status" -eq 1 ] || false
+  [[ "$output" == *"[warn] demo: could not keep the held tree at $HELD/demo-$NEW"* ]] || false
+}
+
 @test "promote holds when the base cannot be fetched" {
   publish_clean
   run vet_gate_promote demo "$URL" "$D" 1111111111111111111111111111111111111111
@@ -246,6 +261,22 @@ fake_root() {
   run vet_gate_promote demo "$URL" "$D" "$BASE"
   [ "$status" -eq 0 ] || false
   [ ! -e "$LOCK" ]
+}
+
+@test "a lock or guard left too long is taken over, a fresh one is not" {
+  mkdir -p "$(dirname "$LOCK")"
+  : > "$LOCK"
+  run vet_gate_lock demo
+  [ "$status" -eq 1 ] || false
+  touch -t 202001010000 "$LOCK"
+  vet_gate_lock demo
+  vet_gate_unlock demo
+  hold_lock_elsewhere; mkdir "$LOCK.break"
+  touch -t 202001010000 "$LOCK" "$LOCK.break"
+  vet_gate_lock demo
+  kill "$OTHER"
+  [ "$(cat "$LOCK")" = "$$" ] || false
+  [ ! -e "$LOCK.break" ]
 }
 
 @test "a caller's lock survives promote until the caller unlocks" {
@@ -328,9 +359,12 @@ fake_root() {
 }
 
 @test "report head prints nothing for a missing or malformed report" {
-  run vet_gate_report_head "$BATS_TEST_TMPDIR/none.json"
-  [ "$status" -eq 1 ] || false
-  [ -z "$output" ]
+  echo '{"head":' > "$BATS_TEST_TMPDIR/bad.json"
+  for report in none.json bad.json; do
+    run vet_gate_report_head "$BATS_TEST_TMPDIR/$report"
+    [ "$status" -eq 1 ] || false
+    [ -z "$output" ] || false
+  done
 }
 
 # --- accept ---

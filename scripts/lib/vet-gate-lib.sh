@@ -35,7 +35,7 @@ _vet_dir() { printf '%s' "${SS_VETTED_DIR:-$HOME/.superskills/vetted}"; }
 
 _vet_state() { printf '%s' "${SS_VET_STATE_DIR:-$HOME/.superskills}"; }
 
-_vet_is_sha() { [[ "$1" =~ ^[0-9a-fA-F]{40}$ ]]; }
+_vet_is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
 
 # git that runs nothing from a third-party tree and ignores the GIT_DIR and
 # friends a hook (post-merge runs ./setup) may have exported. LFS stays off: a
@@ -166,18 +166,30 @@ _vet_lock_path() { printf '%s/locks/%s.lock' "$(_vet_state)" "$1"; }
 # $$ is the same in this shell and its subshells, so it names one whole run.
 _vet_lock_mine() { [ "$(cat "$(_vet_lock_path "$1")" 2>/dev/null)" = "$$" ]; }
 
+# _vet_older <path> <minutes>
+_vet_older() { [ -n "$(find "$1" -prune -mmin +"$2" 2>/dev/null)" ]; }
+
+# Stale: its process is gone, it is over an hour old (a reused PID would hold it
+# forever), or it is still empty after a minute (killed before writing).
+_vet_lock_stale() {
+    local holder
+    _vet_older "$1" 60 && return 0
+    holder="$(cat "$1" 2>/dev/null)" || return 1
+    if [ -z "$holder" ]; then _vet_older "$1" 1; else ! kill -0 "$holder" 2>/dev/null; fi
+}
+
 # vet_gate_lock <name> → 0 when this shell holds it, 1 when another process does.
-# A lock whose process is gone is replaced; the mkdir guard lets only one caller
-# do that at a time.
+# A stale lock is replaced; the mkdir guard lets only one caller do that at a
+# time.
 vet_gate_lock() {
-    local lock holder rc=1
+    local lock rc=1
     lock="$(_vet_lock_path "$1")"
     _vet_lock_mine "$1" && return 0
     mkdir -p "$(dirname "$lock")" || return 1
     (set -C; echo "$$" > "$lock") 2>/dev/null && return 0
+    if _vet_older "$lock.break" 60; then rmdir "$lock.break" 2>/dev/null; fi
     mkdir "$lock.break" 2>/dev/null || return 1
-    holder="$(cat "$lock" 2>/dev/null)" || holder=""
-    if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+    if _vet_lock_stale "$lock"; then
         rm -f "$lock"
         if (set -C; echo "$$" > "$lock") 2>/dev/null; then rc=0; fi
     fi
@@ -197,6 +209,14 @@ _vet_same_device() {
 # Where a cross-device install is staged: on the install dir's device, hidden,
 # and one level down so it cannot load as a skill.
 _vet_copy_dir() { printf '%s/.vet-copy-%s' "$(dirname "$2")" "$1"; }
+
+# _vet_drop_held <state> <name> — remove this name's held trees. The pattern is
+# exact: <name>-vendor-<sha> belongs to another name.
+_vet_drop_held() {
+    local hex40='????????????????????????????????????????'
+    # shellcheck disable=SC2086  # the pattern must glob
+    rm -rf "$1/held/$2-"$hex40 "$1/held/$2-unknown"
+}
 
 # vet_gate_promote <name> <url> <dir> <base|->
 #   0  the vetted tree is at $VET_GATE_STAGED; the caller moves it to <dir>.
@@ -253,24 +273,24 @@ _vet_promote() {
 
     sha="$(_vet_git -C "$tree" rev-parse HEAD 2>/dev/null)" || sha=""
     _vet_is_sha "$sha" || sha=unknown
-    # Only this name's trees: <name>-vendor-<sha> belongs to another name.
-    hex40='????????????????????????????????????????'
     if vet_gate_check "$name" "$tree" "$base" "$report"; then
         if _vet_same_device "$state/staging" "$(dirname "$dir")"; then
             mv "$tree" "$out" || exit 2
         else
+            # The one tree allowed beside <dir>: it has passed, and one level
+            # down it cannot load as a skill.
             log "  [warn] $name: $state is on another device than $dir; copying the vetted tree across"
             mkdir -p "$copy" && cp -Rp "$tree" "$copy/tree" || { rm -rf "$copy"; exit 2; }
         fi
-        # shellcheck disable=SC2086  # the pattern must glob
-        rm -rf "$state/held/$name-"$hex40 "$state/held/$name-unknown"  # unvetted, no reason to stay
+        _vet_drop_held "$state" "$name"  # unvetted, no reason to stay
         exit 0
     fi
 
-    # shellcheck disable=SC2086
-    rm -rf "$state/held/$name-"$hex40 "$state/held/$name-unknown"
-    if mv "$tree" "$state/held/$name-$sha"; then
+    _vet_drop_held "$state" "$name"
+    if mv "$tree" "$state/held/$name-$sha" 2>/dev/null; then
         log "  [hold] $name: held tree kept at $state/held/$name-$sha"
+    else
+        log "  [warn] $name: could not keep the held tree at $state/held/$name-$sha"
     fi
     exit 1
 }
