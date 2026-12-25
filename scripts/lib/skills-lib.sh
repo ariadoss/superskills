@@ -16,7 +16,8 @@
 # Packs: coding (default, the always-on base — the general workflow spine plus
 # the security/database/web skills every web-app build needs), the opt-in
 # add-ons content / startup, core (legacy alias that still selects the whole
-# skills/ tree), design, marketing, media, gstack, all.
+# skills/ tree), design, marketing, media, gstack, all, and mengto (a
+# third-party clone that `all` leaves out).
 # skill_selected answers for one skill: setup's per-tool linkers and the
 # output adapters consult it; gstack links by name with a category hint.
 
@@ -74,7 +75,10 @@ packs_load() {
 
 packs_save() {
   local packs="$1" conf
-  case ",$packs," in *,all,*) packs="all" ;; esac
+  # mengto is not part of all, so collapsing to all must not drop it.
+  case ",$packs," in
+    *,all,*) case ",$packs," in *,mengto,*) packs="all,mengto" ;; *) packs="all" ;; esac ;;
+  esac
   conf="$(packs_conf_path)"
   mkdir -p "$(dirname "$conf")"
   printf '# superskills pack selection — parsed by setup, never sourced\npacks=%s\n' "$packs" > "$conf"
@@ -89,7 +93,7 @@ packs_validate() {
   IFS=',' read -r -a list <<<"$input" || return 1
   for pack in "${list[@]}"; do
     case "$pack" in
-      coding|core|content|startup|design|marketing|media|gstack|all) : ;;
+      coding|core|content|startup|design|marketing|media|gstack|mengto|all) : ;;
       security|data|web) echo "invalid pack: $pack (absorbed into coding in 2.45.0 — just remove it)" >&2; return 1 ;;
       *) echo "invalid pack: $pack" >&2; return 1 ;;
     esac
@@ -167,6 +171,12 @@ skill_selected() {
 gstack_pack_action() {
   pack_category_included gstack && { printf 'ensure'; return 0; }
   printf 'skip'
+}
+
+# mengto_pack_action — "ensure" only when `mengto` is named; `all` does not
+# pull it in. The single decision point for setup's mengto install gate.
+mengto_pack_action() {
+  case ",${SS_PACKS:-coding}," in *,mengto,*) printf 'ensure' ;; *) printf 'skip' ;; esac
 }
 
 # packs_category_of <name> — echo the pack category owning <name>; exit 1 when

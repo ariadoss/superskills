@@ -187,6 +187,24 @@ setup() {
   [ "$(gstack_pack_action)" = "ensure" ] || false
 }
 
+@test "mengto_pack_action ensures only when mengto is named, never for all" {
+  SS_PACKS=coding,mengto
+  [ "$(mengto_pack_action)" = "ensure" ] || false
+  SS_PACKS=all,mengto
+  [ "$(mengto_pack_action)" = "ensure" ] || false
+  SS_PACKS=coding
+  [ "$(mengto_pack_action)" = "skip" ] || false
+  SS_PACKS=all
+  [ "$(mengto_pack_action)" = "skip" ] || false
+}
+
+@test "packs_validate accepts mengto, and collapsing to all keeps it" {
+  run packs_validate "coding,mengto"
+  [ "$status" -eq 0 ] || false
+  packs_save "coding,mengto,all"
+  grep -q '^packs=all,mengto$' "$SS_PACKS_CONF" || false
+}
+
 @test "pack selection includes coding plus only requested categories" {
   SS_PACKS=coding,design,media
   skill_selected tdd core

@@ -12,6 +12,8 @@ PACKS_ARG=""
 PACKS_GIVEN=0
 LIST_SKILLS=0
 PERSIST_ONLY=0
+UPGRADE_THIRD_PARTY=0
+ACCEPT=""
 
 usage() {
   cat <<'USAGE'
@@ -22,8 +24,12 @@ Usage: ./setup [options]
                          by default — the workflow spine plus the security,
                          database and web skills), opt-in add-ons content,
                          startup; core (legacy: the whole skills/ tree),
-                         design, marketing, media, gstack, all. Persisted for
-                         upgrades.
+                         design, marketing, media, gstack, all, and mengto
+                         (MengTo's skills, vetted and kept outside every tool;
+                         `all` leaves it out). Persisted for upgrades.
+  --upgrade-third-party  re-vet and update the selected third-party clones
+                         (mengto)
+  --accept <sha>         accept a reviewed [hold] of exactly that commit
   --list-skills          print the resolved source paths of the selected skills
                          and exit (read-only: installs nothing, saves nothing)
   --persist-only         save the --packs selection and exit (installs nothing)
@@ -48,6 +54,10 @@ while [ $# -gt 0 ]; do
     --packs=*)         PACKS_ARG="${1#--packs=}"; PACKS_GIVEN=1; shift ;;
     --list-skills)     LIST_SKILLS=1; shift ;;
     --persist-only)    PERSIST_ONLY=1; shift ;;
+    --upgrade-third-party) UPGRADE_THIRD_PARTY=1; shift ;;
+    --accept)          [[ $# -ge 2 && "$2" =~ ^[0-9a-f]{40}$ ]] \
+                         || { echo "--accept needs the 40-hex commit that was reviewed" >&2; exit 2; }
+                       ACCEPT="$2"; shift 2 ;;
     --cursor)          INSTALL_CURSOR=1; shift ;;
     --cline)           INSTALL_CLINE=1; shift ;;
     --statusline)      INSTALL_STATUSLINE=1; shift ;;
@@ -56,7 +66,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-log() { [ "$QUIET" -eq 0 ] && echo "$@" || true; }
+# Only the flag accepts a hold, never a value left in the environment.
+export SS_VET_ACCEPT="$ACCEPT"
+
+# A [hold] is printed even under -q: something was not installed or updated.
+log() {
+  case "$*" in *'[hold]'*) echo "$@" >&2; return 0 ;; esac
+  [ "$QUIET" -eq 0 ] && echo "$@" || true
+}
 
 # ── Directories ────────────────────────────────────────────────────────────────
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd -P)"
@@ -68,6 +85,10 @@ SKILLS_SRC_DIR="$SOURCE_DIR/skills"
 . "$SOURCE_DIR/scripts/lib/skills-lib.sh"
 # shellcheck source=scripts/lib/gstack-install-lib.sh
 . "$SOURCE_DIR/scripts/lib/gstack-install-lib.sh"
+# shellcheck source=scripts/lib/vet-gate-lib.sh
+. "$SOURCE_DIR/scripts/lib/vet-gate-lib.sh"
+# shellcheck source=scripts/lib/mengto-install-lib.sh
+. "$SOURCE_DIR/scripts/lib/mengto-install-lib.sh"
 
 # ── Pack selection ─────────────────────────────────────────────────────────────
 # Validate before anything else: an invalid list must never mutate or install.
@@ -248,6 +269,17 @@ else
   log "         (add gstack to --packs to install or update it)"
 fi
 log ""
+
+# ── MengTo skills (opt-in) ────────────────────────────────────────────────────
+# Outside every tool's skills dir and never linked. Without `mengto` in --packs
+# an existing clone is left exactly as it is.
+if [ "$(mengto_pack_action)" = "ensure" ]; then
+  MENGTO_ARGS=()
+  [ "$UPGRADE_THIRD_PARTY" -eq 0 ] || MENGTO_ARGS=(--upgrade)
+  mengto_ensure "${MENGTO_DIR:-$HOME/.superskills/third-party/mengto-skills}" \
+    "$SOURCE_DIR/vendor/mengto-skills" ${MENGTO_ARGS[@]+"${MENGTO_ARGS[@]}"} || true
+  log ""
+fi
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 if command -v clearwing >/dev/null 2>&1; then
