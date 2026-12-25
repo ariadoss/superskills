@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Nothing third-party (gstack, Strix knowledge, MengTo skills) reaches an agent or runs its own code until a trusted `/vet-skill` scan of what changed since the last vetted commit passes, and any pack (MengTo's included) can be loaded into one session on demand.
+**Goal:** Nothing third-party (gstack, Strix knowledge, MengTo skills) reaches an agent or runs its own code until a trusted `/vet-skill` scan of what changed since the last vetted commit passes (for gstack, this holds only while gstack's auto_upgrade is off), and any pack (MengTo's included) can be loaded into one session on demand.
 
 **Architecture:** One Python gate (`scripts/vet_gate.py`) lists the files that changed between a recorded vetted commit and the new HEAD from git's own trees, exports only the text files in capped batches, runs the trusted scanner from the superskills tree on each batch, and returns `pass` or `hold`. One shell library (`scripts/lib/vet-gate-lib.sh`) wraps it with a hardened clone, the per-user vetted-commit records, and `vet_gate_promote` (clone into staging, gate, promote or hold), which gstack, MengTo and the two maintainer sync scripts all call. The `/superskills` loader reads every pack from one table, including gstack and six MengTo category packs, from the gated clone or its vendor snapshot; MengTo is never symlinked into any tool.
 
@@ -13,7 +13,7 @@
 - First install diffs against a commit pin committed in the repo (`vendor/<name>/VETTED`), written by the maintainer sync script after its own gate. A whole-tree first scan of gstack blocks on its own injection test fixtures (701 findings, truncated, 3m24s), so it could never pass. Reversible.
 - An existing real gstack install with no vetted record is adopted as the baseline (trust on first use) and logged as such. It is already running, so adopting it adds no new exposure. Reversible.
 - MengTo's clone lives at `~/.superskills/third-party/mengto-skills`, outside every tool's skills directory, so no tool auto-loads its 310 descriptions. Basis: the user's goal of loading on demand to save context. Reversible.
-- The `all` pack includes `mengto`, which keeps `all` meaning everything, as it already does for gstack. The clone is 352 MB at depth 1. Reversible.
+- The `all` pack excludes `mengto` (R7); a user names it explicitly. The clone is 352 MB at depth 1. Reversible.
 - MengTo category packs: `mengto-web` (web-design, ui), `mengto-3d` (3d), `mengto-games` (game-development, game-combat), `mengto-film` (video-editing, procedural-film, media), `mengto-illustration` (illustration), `mengto-dev` (codex, mac-development, workflow). Meng-personal skills stay listed. Reversible.
 - "Unload" can't remove text from a running session. `/superskills unload` says so plainly, the session stops following the named instructions, and the real context saver it points to is running a skill inside a subagent or starting a fresh session. Basis: how context windows work. Not a code limitation we can fix.
 - Out of scope, reported only: bun's unpinned `curl | bash` installer (a binary, not skill text), the Shannon and Clearwing sync scripts (code tools, maintainer-only, not prose an agent follows), and knowledge-base clones (user-chosen repos). Reversible: the gate library makes adding any of them one call.
@@ -755,6 +755,13 @@ These override the task text and code above where they conflict, alongside R1–
 - **Task 4:**
   - Delete `.prev-<timestamp>` only when `gstack_run_own_setup` exits 0. Otherwise restore it and log the hold.
   - With no vetted record, the base is `vendor/gstack/VETTED`. The installed HEAD is adopted only when it equals that pin or descends from it, never on its own.
+- **R5–R7 (approved 2026-12-24):**
+  - Task 1: a block-floor finding counts toward a hold only when its fingerprint (rule, path, snippet with whitespace collapsed) is not also produced by scanning the base version of that file. Base versions are read by blob id the same way. New findings still go to the report. `--accept <head-sha>` (40 hex) turns a hold into a pass only when it equals the scanned HEAD, and the report records `accepted: <sha>`. Tests: a pre-existing finding in a changed file passes; a new one holds; `--accept` with the right sha passes, with a wrong sha holds.
+  - Task 2: `vet_gate_check` and `vet_gate_promote` take an optional accepted sha (env `SS_VET_ACCEPT`, read only by the setup flag handler) and pass it as `--accept`.
+  - Task 4: `./setup --upgrade-third-party --accept <sha>`. On drift (installed HEAD differs from the vetted record), skip `gstack_keep_skills`, still link skills, print one `[warn]`. Test: a drifted install never runs `bin/gstack-config`.
+  - Tasks 5, 7: sync scripts take `--accept-findings <sha>` with the same meaning.
+  - Task 8: `all` excludes `mengto`.
+  - Task 10: `/superskills-upgrade` reviews new findings plus every changed exec-path file (`setup`, `bin/**`, `package.json`, hook configs), then asks; it asks once to turn gstack's auto_upgrade off.
 - **Task 9:**
   - Use the MengTo clone only when its HEAD equals the vetted record and `git status --porcelain` is empty. Otherwise read the vendor snapshot and print `source: vendor (clone not vetted)`.
   - Never follow a symlinked SKILL.md.
