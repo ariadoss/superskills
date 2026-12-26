@@ -465,19 +465,22 @@ vet_gate_rollback() {
         # mv would nest the old tree inside what is left of <dir>, and succeed.
         if [ -e "$dir" ] || [ -L "$dir" ]; then
             log "  [warn] $name: could not clear $dir; the previous install is at $VET_GATE_PREV"
-            _vet_mark_stranded
+            _vet_mark_stranded "$name"
             return 1
         fi
     fi
     if ! mv "$VET_GATE_PREV" "$dir"; then
         log "  [warn] $name: the previous install is at $VET_GATE_PREV"
-        _vet_mark_stranded
+        _vet_mark_stranded "$name"
         return 1
     fi
 }
 
 # The parked tree could not go back, so it may be the only copy of the install.
-_vet_mark_stranded() { : > "$VET_GATE_PREV.stranded" || true; }
+_vet_mark_stranded() {
+    { : > "$VET_GATE_PREV.stranded"; } 2>/dev/null \
+        || log "  [warn] $1: could not mark $VET_GATE_PREV to be kept; move it somewhere safe before the next upgrade"
+}
 
 # Drop <name>'s parked trees that nothing would miss: all but the newest, unless
 # one holds local work or was stranded by a failed rollback. Which source parked

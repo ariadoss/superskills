@@ -763,6 +763,17 @@ dropped() { ! vet_gate_has_local_work "$TREE" "" "$@" || { echo "not dropped $*"
   [ -f "$PREV_DIR/demo-20200102000000-2/notes/n" ]
 }
 
+@test "rollback: a stranded marker that cannot be written is warned about" {
+  swap_ready
+  vet_gate_swap_in demo "$D"
+  mkdir "$VET_GATE_PREV.stranded"
+  mv() { return 1; }
+  run vet_gate_rollback demo "$D"
+  unset -f mv
+  [ "$status" -eq 1 ] || false
+  [[ "$output" == *"[warn] demo: could not mark $VET_GATE_PREV to be kept"* ]] || { echo "$output"; return 1; }
+}
+
 # --- leftovers ---
 
 @test "a swap from another device leaves no staging dir beside the install" {
