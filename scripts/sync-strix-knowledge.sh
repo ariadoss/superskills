@@ -176,7 +176,7 @@ source "$REPO_ROOT/scripts/lib/vendor-sync-lib.sh"
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
-vendor_sync_begin "$NAME" || die "another sync is running; nothing changed"
+vendor_sync_begin "$NAME" || die "${VET_GATE_LOCK_ERROR:-another sync is running}; nothing changed"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/strix-sync.XXXXXX")"
 vendor_sync_cleanup_add "$TMP"
 CLONE="$TMP/strix"

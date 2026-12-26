@@ -211,14 +211,19 @@ _vet_lock_stale() {
     if [ -z "$holder" ]; then _vet_older "$1" 1; else ! kill -0 "$holder" 2>/dev/null; fi
 }
 
-# vet_gate_lock <name> → 0 when this shell holds it, 1 when another process does.
+# vet_gate_lock <name> → 0 when this shell holds it, 1 when it cannot be had.
+# VET_GATE_LOCK_ERROR says why when that is not another process holding it.
 # A stale lock is replaced; the mkdir guard lets only one caller do that at a
 # time.
 vet_gate_lock() {
     local lock rc=1
     lock="$(_vet_lock_path "$1")"
+    VET_GATE_LOCK_ERROR=""
     _vet_lock_mine "$1" && return 0
-    mkdir -p "$(dirname "$lock")" || return 1
+    if ! { mkdir -p "$(dirname "$lock")" 2>/dev/null && [ -w "$(dirname "$lock")" ]; }; then
+        VET_GATE_LOCK_ERROR="cannot write $(dirname "$lock")"
+        return 1
+    fi
     (set -C; echo "$$" > "$lock") 2>/dev/null && return 0
     if _vet_older "$lock.break" 60; then rmdir "$lock.break" 2>/dev/null; fi
     mkdir "$lock.break" 2>/dev/null || return 1
@@ -288,7 +293,7 @@ _vet_promote() {
 
     if ! _vet_lock_mine "$name"; then
         if ! vet_gate_lock "$name"; then
-            log "  [warn] $name: another vet is running (lock $(_vet_lock_path "$name")); nothing changed"
+            log "  [warn] $name: ${VET_GATE_LOCK_ERROR:-another vet is running (lock $(_vet_lock_path "$name"))}; nothing changed"
             exit 3
         fi
         owned="$name"

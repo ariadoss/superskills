@@ -343,6 +343,14 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
   [ ! -e "$LOCK.break" ]
 }
 
+@test "an unwritable lock dir is not reported as a busy lock" {
+  publish_clean; mkdir -p "$(dirname "$LOCK")"; chmod a-w "$(dirname "$LOCK")"
+  run vet_gate_promote demo "$URL" "$D" "$BASE"
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"cannot write $(dirname "$LOCK")"* ]] || false
+  [[ "$output" == *"nothing changed"* ]]
+}
+
 @test "a caller's lock survives promote until the caller unlocks" {
   publish_clean
   vet_gate_lock demo

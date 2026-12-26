@@ -182,7 +182,7 @@ _gstack_has_local_work() {
 gstack_upgrade() {
     local dir="$1" vendor="$2" url="${3:-$GSTACK_UPSTREAM_URL_DEFAULT}" rc=0
     if ! vet_gate_lock "$GSTACK_RECORD"; then
-        log "  [warn] gstack: another run holds the lock; skipped"
+        log "  [warn] gstack: ${VET_GATE_LOCK_ERROR:-another run holds the lock}; skipped"
         return 0
     fi
     # Held through gstack's setup: the old tree may still have to come back.
@@ -323,7 +323,7 @@ gstack_ensure() {
     done
 
     if ! vet_gate_lock "$GSTACK_RECORD"; then
-        log "  [warn] gstack: another run holds the lock; skipped"
+        log "  [warn] gstack: ${VET_GATE_LOCK_ERROR:-another run holds the lock}; skipped"
         return 0
     fi
     _gstack_with_retries _gstack_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?

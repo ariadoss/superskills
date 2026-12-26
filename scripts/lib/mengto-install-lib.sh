@@ -113,7 +113,7 @@ mengto_ensure() {
         return 1
     fi
     if ! vet_gate_lock "$MENGTO_RECORD"; then
-        log "  [warn] mengto: another run holds the lock; skipped"
+        log "  [warn] mengto: ${VET_GATE_LOCK_ERROR:-another run holds the lock}; skipped"
         return 0
     fi
     _mengto_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?

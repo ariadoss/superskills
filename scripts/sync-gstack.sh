@@ -71,7 +71,7 @@ fi
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
-vendor_sync_begin "$NAME" || die "another sync is running; nothing changed"
+vendor_sync_begin "$NAME" || die "${VET_GATE_LOCK_ERROR:-another sync is running}; nothing changed"
 
 # vet_gate_record_* keep a commit in $SS_VETTED_DIR/<name>; VETTED is one.
 BASE="$(SS_VETTED_DIR="$VENDOR" vet_gate_record_get VETTED)" || BASE="-"
