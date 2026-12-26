@@ -91,6 +91,32 @@ Because of that force-sync, **never rewrite published `main`** (no force-push /
 history squash of released commits) unless unavoidable. Keep releases
 forward-only so existing installs always fast-forward cleanly.
 
+## Third-party trees go through the vet gate
+
+gstack, MengTo/Skills and Strix are third-party trees. Every clone, upgrade and
+vendor sync of them goes through `scripts/lib/vet-gate-lib.sh`. Never clone,
+scan or copy one any other way, and never add a second gate path.
+
+- The gate scans what changed since the last vetted commit, or the whole tree
+  when there is none. Anything short of a pass is a hold, and a hold leaves the
+  install or snapshot as it was. A first install falls back to the vendored
+  snapshot.
+- Review a hold with `/vet-skill`. Installers and the MengTo sync keep the held
+  tree under `~/.superskills/held/`. Every run writes a report under
+  `~/.superskills/vetted/reports/`.
+- Accepting a hold means recording that exact commit. Only the user decides it.
+  Pass the 40-hex commit that was scanned: `--accept <sha>` for `./setup`,
+  `--accept-findings <sha>` for the sync scripts. An inherited `SS_VET_ACCEPT`
+  is ignored by both.
+- A real gstack or MengTo clone that is already installed is updated only by
+  `./setup --upgrade-third-party` (which `/superskills-upgrade` runs). Plain
+  `./setup` can install a missing clone, or replace a vendor copy, through the
+  same gate.
+- **gstack's own `auto_upgrade` bypasses the gate**, and so does
+  `/gstack-upgrade`. `./setup` warns when `auto_upgrade` is on, and when an
+  install has moved off its vetted commit. It prints the `gstack-config` command
+  and never edits gstack's config.
+
 ## Always keep a local copy of imported skills
 
 Whenever you add a skill that originates from an external GitHub repo (or any other remote source), commit a local copy of its full contents into this repository. The remote could be deleted, renamed, or made private at any time, and the skill must keep working without it.
@@ -122,9 +148,18 @@ The export is a pure copy: each `skills/<name>/SKILL.md` lands as `<name>.md`, b
 ./scripts/sync-gstack.sh
 ```
 
-`./setup` treats that snapshot as a stopgap only: `scripts/lib/gstack-install-lib.sh`
-retries the real clone on every run and promotes a vendor-copy install when it
-succeeds (tested by `tests/gstack-install-lib.bats`).
+The sync runs the checkout's whole tree at HEAD through the vet gate, diffed
+against the commit in `vendor/gstack/VETTED` (the whole tree when there is no
+pin), and runs nothing from it. A pass copies by blob from the scanned commit
+and pins it in `VETTED`. A hold leaves the snapshot unchanged and keeps no held
+tree: read the report it names with `/vet-skill`, and only after that review
+rerun with `--accept-findings <sha>`.
+
+`./setup` treats that snapshot as a stopgap only
+(`scripts/lib/gstack-install-lib.sh`, tested by
+`tests/gstack-install-lib.bats`). On a vendor-copy install it retries the real
+clone on every run while the clone fails. A clone the gate held is not
+downloaded again until `--upgrade-third-party` or a matching `--accept <sha>`.
 
 It copies every skill's SKILL.md plus the sections/specialists/checklist
 markdown those bodies load, `docs/*.md`, VERSION, CLAUDE.md and gstack's own
@@ -150,7 +185,13 @@ are intentionally dropped. Refresh deliberately (never automatically):
 ./scripts/sync-strix-knowledge.sh --tag <new-tag>
 ```
 
-It re-copies only `strix/skills/**.md`, refuses if any non-markdown slips in,
+The sync puts `strix/skills/` and `LICENSE` through the vet gate, diffed against
+the commit pinned in `UPSTREAM`. A hold changes nothing and keeps no held tree:
+read the report it names with `/vet-skill`, and only after that review rerun
+with `--accept-findings <sha>`. It refuses a `--tag` that is not a tag, and a
+tag that moved off the pin unless `--force` is passed.
+
+It copies only `strix/skills/**.md` and `LICENSE`, leaving everything else out,
 and regenerates `UPSTREAM` and `INDEX.md` (the sync script is the sole owner of
 `INDEX.md` — do not hand-edit it; after changing the text it writes, run it
 with `--regenerate`, which rewrites both files offline from the vendored tree).
@@ -161,6 +202,24 @@ fails on drift. If a refresh adds or renames a vulnerability class the map
 points at, update the tier->playbook table in `skills/pentest/SKILL.md`.
 `/daily-qa` reports (never applies) when upstream has moved, via
 `scripts/check-upstream-drift.sh`.
+
+### Keeping the `vendor/mengto-skills` snapshot current
+
+`vendor/mengto-skills/` is a **text-only** snapshot of
+[`MengTo/Skills`](https://github.com/MengTo/Skills) (MIT): `agent-skills/**`
+markdown and YAML, plus `LICENSE` and `README.md`. Scripts, demos, media, links
+and executables are never copied. Refresh deliberately (never automatically):
+
+```bash
+./scripts/sync-mengto-skills.sh --rev <sha|tag|HEAD>
+```
+
+The sync runs the whole upstream tree through the vet gate, not only the files it
+copies, diffed against the commit in `VETTED`. A hold changes nothing and keeps
+the tree under `~/.superskills/held/`. Review that tree with `/vet-skill`, and
+only after that review rerun with `--accept-findings <sha>`. Then run
+`./tests/run.sh`: `tests/mengto-vendor.bats` pins provenance, the text-only
+rule, the MIT license and the skill categories.
 
 ### `/humanize` is canonical here; its public repo is an export
 
