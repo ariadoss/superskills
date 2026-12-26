@@ -15,7 +15,7 @@ cd ~/.claude/skills/superskills && ./setup
 ```
 
 Setup will:
-- Install gstack (Garry Tan's virtual engineering team skills) when the `gstack` pack is selected (off by default; an existing gstack install is left as-is either way). A real clone is the goal: the clone is retried with backoff, a broken partial install is moved aside, and if the network is down the vendored snapshot goes in as a stopgap that every later `./setup` run (including `/superskills-upgrade` and the post-merge hook) tries to promote to a real clone
+- Install gstack (Garry Tan's virtual engineering team skills) when the `gstack` pack is selected (off by default; an existing gstack install is left as-is either way). A real clone is the goal, and it is scanned by the vet gate before anything in it runs. A broken partial install is moved aside. If the clone fails or the gate holds it, the vendored snapshot goes in as a stopgap. A failed clone is retried on every later `./setup` run; a held one waits for `--upgrade-third-party` or `--accept <sha>`. A real install is updated only by `./setup --upgrade-third-party`, which `/superskills-upgrade` runs. gstack's own `auto_upgrade` skips the gate, and setup warns when it is on
 - Install `bun` if needed (only when gstack is being installed; required by gstack's browser tool)
 - Prompt you to connect knowledge base repos (optional)
 - Check for optional dependencies (clearwing, ffuf; Shannon, the autonomous web-app pentester, is vendored in-repo at `vendor/shannon` — nothing to install)
@@ -44,7 +44,9 @@ pack is always on: no pack list excludes it.
 | `marketing` | the 174 marketing skills (SEO, content, pages, ads) |
 | `media` | the video-editing subtree |
 | `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the six coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/qa`, `/design-review`, `/gstack-ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
-| `all` | everything (pre-packs behavior) |
+| `mengto` | [MengTo's skills](https://github.com/MengTo/Skills) (MIT), opt-in and not part of `all`. Setup puts the clone through the vet gate and keeps it in `~/.superskills/third-party/mengto-skills`, outside every tool, so nothing is linked. If the clone fails or is held, the vendored text-only snapshot goes there instead |
+| `mengto-web`, `mengto-3d`, `mengto-games`, `mengto-film`, `mengto-illustration`, `mengto-dev` | `/superskills` packs, not `--packs` names: MengTo's skills by theme. They work without the `mengto` pack, from the vendored snapshot |
+| `all` | everything except `mengto` (pre-packs behavior) |
 
 The optional packs are the slot where finer-grained packs land as the tree
 grows — a future `desktop` or `mobile` pack for platform-specific coding
@@ -65,7 +67,7 @@ actually shrinks your context; switching back re-links on the next run.
 ./setup --packs coding,design      # coding + design; persisted for upgrades
 ./setup                            # re-uses the persisted selection
 ./setup --list-skills              # print what a selection installs (no changes)
-./setup --packs all                # everything
+./setup --packs all                # everything except mengto
 ```
 
 #### Install any pack
@@ -80,10 +82,11 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | Startup | `./setup --packs startup` | included in `superskills` |
 | Video editing | `./setup --packs media` | checkout only |
 | All of gstack | `./setup --packs gstack` | checkout only |
+| MengTo's skills | `./setup --packs mengto` | checkout only |
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
-| Everything | `./setup --packs all` | install all three plugins |
+| Everything | `./setup --packs all,mengto` (`all` alone leaves out MengTo) | install all three plugins |
 
-To use the design or marketing skills without installing them, type `/superskills design` or `/superskills marketing` in a session. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill.
+To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that calls third-party services that bill you.
 
 The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
 
