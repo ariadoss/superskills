@@ -15,8 +15,8 @@ setup() {
   # The checkout being refreshed: the script and the gate it loads.
   FAKE="$BATS_TEST_TMPDIR/repo"
   local f
-  for f in scripts/sync-strix-knowledge.sh scripts/lib/vet-gate-lib.sh scripts/vet_gate.py \
-      skills/vet-skill/tools; do
+  for f in scripts/sync-strix-knowledge.sh scripts/lib/vendor-sync-lib.sh scripts/lib/vet-gate-lib.sh \
+      scripts/vet_gate.py skills/vet-skill/tools; do
     mkdir -p "$FAKE/$(dirname "$f")"; cp -R "$REPO_ROOT/$f" "$FAKE/$f"
   done
   git -C "$FAKE" init -q -b main
@@ -153,7 +153,7 @@ steer() {
   says "tag v1 moved"
   sync --tag v1 --force
   [ "$status" -eq 1 ] || { echo "$output"; false; }
-  says "[hold] strix-knowledge"
+  says "[hold] strix-knowledge: new block-floor finding"
   unchanged
 }
 
@@ -211,11 +211,38 @@ steer() {
 
 @test "a second sync is refused while another holds the lock" {
   pinned
-  mkdir -p "$SS_VET_STATE_DIR/locks"; sleep 60 3>&- & other=$!
-  echo "$other" > "$SS_VET_STATE_DIR/locks/strix-knowledge.lock"
+  # This test shell: alive, and not the script's process.
+  mkdir -p "$SS_VET_STATE_DIR/locks"; echo "$$" > "$SS_VET_STATE_DIR/locks/strix-knowledge.lock"
   sync --tag v1
-  kill "$other"; wait "$other" 2>/dev/null || true
   [ "$status" -eq 1 ] || { echo "$output"; false; }
   says "another sync is running"
   unchanged
+}
+
+@test "an upstream with no playbooks is never vendored" {
+  pinned
+  rm "$W/strix/skills/vulnerabilities/xss.md"; release v2 >/dev/null
+  sync --tag v2
+  [ "$status" -eq 1 ] || { echo "$output"; false; }
+  says "upstream layout changed: no .md playbooks under strix/skills/"
+  unchanged
+}
+
+@test "an upstream without a LICENSE is refused" {
+  pinned
+  rm "$W/LICENSE"; release v2 >/dev/null
+  sync --tag v2
+  [ "$status" -eq 1 ] || { echo "$output"; false; }
+  says "upstream LICENSE missing"
+  unchanged
+}
+
+@test "an executable playbook is skipped" {
+  pinned
+  echo "# Run me" > "$W/strix/skills/vulnerabilities/run.md"
+  chmod +x "$W/strix/skills/vulnerabilities/run.md"
+  release v2 >/dev/null
+  sync --tag v2; ok
+  says "[skip] executable: strix/skills/vulnerabilities/run.md"
+  [ ! -e "$VENDOR/skills/vulnerabilities/run.md" ]
 }

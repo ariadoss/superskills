@@ -171,22 +171,14 @@ fi
 { [ "$TAG" != HEAD ] && [[ ! "$TAG" =~ ^[0-9a-f]{40}$ ]]; } || die "--tag $TAG is not a tag"
 
 # Sourced only past --regenerate, which clones and copies nothing.
-# shellcheck source=lib/vet-gate-lib.sh
-source "$REPO_ROOT/scripts/lib/vet-gate-lib.sh"
+# shellcheck source=lib/vendor-sync-lib.sh
+source "$REPO_ROOT/scripts/lib/vendor-sync-lib.sh"
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
-TMP=""
-BUILD=""
-cleanup() {
-  rm -rf ${TMP:+"$TMP"} ${BUILD:+"$BUILD"}
-  vet_gate_unlock "$NAME"
-}
-vet_gate_lock "$NAME" || die "another sync is running; nothing changed"
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
+vendor_sync_begin "$NAME" || die "another sync is running; nothing changed"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/strix-sync.XXXXXX")"
+vendor_sync_cleanup_add "$TMP"
 CLONE="$TMP/strix"
 tree_git() { vet_gate_git -C "$CLONE" "$@"; }
 
@@ -194,7 +186,6 @@ echo "==> cloning $REPO_URL at $TAG"
 vet_gate_clone "$REPO_URL" "$CLONE" && vet_gate_checkout "$CLONE" "$TAG" \
   || die "clone failed (does tag $TAG exist upstream?)"
 REV="$(tree_git rev-parse HEAD)"
-DATE="$(tree_git log -1 --format=%ad --date=short)"
 
 # A tree, so a strix/skills that became a symlink is refused too.
 [ "$(tree_git cat-file -t "$REV:strix/skills" 2>/dev/null)" = tree ] \
@@ -220,42 +211,30 @@ REPORT="$(vet_gate_report_path "$NAME")"
 rc=0
 vet_gate_check "$NAME" "$CLONE" "$BASE" "$REPORT" strix/skills/ LICENSE || rc=$?
 HEAD_SHA="$(vet_gate_report_head "$REPORT")" || die "the gate reported no commit; see $REPORT"
-[ -z "$ACCEPT" ] || [ "$ACCEPT" = "$HEAD_SHA" ] \
+vendor_sync_accept_ok "$ACCEPT" "$HEAD_SHA" \
   || die "--accept-findings $ACCEPT is not the scanned commit $HEAD_SHA"
 [ "$rc" -eq 0 ] || die "held at $HEAD_SHA; vendor/strix-knowledge is unchanged"
 
-# Copy from the scanned commit's blobs, never from the checkout: a link in the
-# work tree cannot pull in a file the gate did not see. Built beside the vendor
-# dir so a failed copy changes nothing and the swap is a rename. One level down,
-# because mktemp makes owner-only directories.
-mkdir -p "$(dirname "$VENDOR")"
-BUILD="$(mktemp -d "$(dirname "$VENDOR")/.strix-sync.XXXXXX")"
-OUT="$BUILD/tree"
-mkdir -p "$OUT/skills"
-tree_git ls-tree -r -z --full-tree "$HEAD_SHA" > "$TMP/list"
-while IFS= read -r -d '' entry; do
-  meta="${entry%%$'\t'*}"
-  path="${entry#*$'\t'}"
-  case "$path" in
-    LICENSE) dest="LICENSE" ;;
-    strix/skills/*.md) dest="skills/${path#strix/skills/}" ;;
-    *) continue ;;
+is_selected() {
+  case "$1" in
+    LICENSE|strix/skills/*.md) return 0 ;;
+    *) return 1 ;;
   esac
-  case "/$path/" in
-    *//*|*/./*|*/../*|*/.[gG][iI][tT]/*) die "unsafe path upstream: $path" ;;
-  esac
-  case "$meta" in
-    "100644 blob "*) ;;
-    "100755 blob "*) echo "  [skip] executable: $path"; continue ;;
-    *) echo "  [skip] not a regular file: $path"; continue ;;
-  esac
-  [ ! -e "$OUT/$dest" ] || die "two upstream paths land on one file: $path"
-  mkdir -p "$OUT/$(dirname "$dest")"
-  tree_git cat-file blob "${meta##* }" > "$OUT/$dest"
-done < "$TMP/list"
+}
+
+vendor_sync_stage "$VENDOR" strix
+OUT="$VENDOR_SYNC_OUT"
+mkdir -p "$OUT/strix/skills"
+vendor_sync_copy "$CLONE" "$HEAD_SHA" "$OUT" is_selected skip
+mv "$OUT/strix/skills" "$OUT/skills"
+rmdir "$OUT/strix"
 [ -f "$OUT/LICENSE" ] || die "upstream LICENSE missing"
 
+# What UPSTREAM records is the commit the gate scanned.
+REV="$HEAD_SHA"
+DATE="$(tree_git log -1 --format=%ad --date=short "$HEAD_SHA")"
 VENDOR="$OUT" write_metadata
+[ "$PLAYBOOKS" -gt 0 ] || die "upstream layout changed: no .md playbooks under strix/skills/"
 
 echo "==> swapping knowledge tree (markdown only)"
 rm -rf "$VENDOR"

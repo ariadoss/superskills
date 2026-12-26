@@ -4,6 +4,7 @@
 #
 #   vendor_sync_begin <name>                lock, and clean up on exit
 #   vendor_sync_cleanup_add <path>...       paths that cleanup removes
+#   vendor_sync_stage <vendor> <label>      an empty $VENDOR_SYNC_OUT to build in
 #   vendor_sync_accept_ok <accept> <head>   0 for no --accept-findings, or the scanned head
 #   vendor_sync_copy <repo> <sha> <out> <select_fn> <keep|skip>
 #   vendor_sync_pin <out> <sha>             write <out>/VETTED
@@ -14,6 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/vet-gate-lib.sh"
 VENDOR_SYNC_NAME=""
 VENDOR_SYNC_PATHS=()
 VENDOR_SYNC_COUNT=0
+VENDOR_SYNC_OUT=""
 
 vendor_sync_cleanup_add() { VENDOR_SYNC_PATHS+=("$@"); }
 
@@ -32,6 +34,19 @@ vendor_sync_begin() {
     trap _vendor_sync_cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
+}
+
+# vendor_sync_stage <vendor> <label> → sets $VENDOR_SYNC_OUT to a new empty dir
+# to build the snapshot in, removed on exit. It is beside <vendor> so the swap is
+# a rename, and one level down because mktemp makes owner-only directories.
+# Call it directly: in $(...) the cleanup registration is lost.
+vendor_sync_stage() {
+    local parent build
+    parent="$(dirname "$1")"
+    mkdir -p "$parent" && build="$(mktemp -d "$parent/.$2-sync.XXXXXX")" || return 1
+    vendor_sync_cleanup_add "$build"
+    VENDOR_SYNC_OUT="$build/tree"
+    mkdir "$VENDOR_SYNC_OUT"
 }
 
 vendor_sync_accept_ok() { [ -z "$1" ] || [ "$1" = "$2" ]; }

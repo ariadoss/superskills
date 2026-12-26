@@ -79,13 +79,8 @@ is_selected() {
   esac
 }
 
-# Built beside the vendor dir so the swap is a rename. One level down, because
-# mktemp makes owner-only directories.
-mkdir -p "$(dirname "$VENDOR")"
-BUILD="$(mktemp -d "$(dirname "$VENDOR")/.mengto-sync.XXXXXX")"
-vendor_sync_cleanup_add "$BUILD"
-OUT="$BUILD/tree"
-mkdir "$OUT"
+vendor_sync_stage "$VENDOR" mengto
+OUT="$VENDOR_SYNC_OUT"
 vendor_sync_copy "$VET_GATE_STAGED" "$HEAD_SHA" "$OUT" is_selected skip
 
 [ -d "$OUT/agent-skills" ] || die "upstream layout changed: no text files under agent-skills/"

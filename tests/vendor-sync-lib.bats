@@ -92,6 +92,20 @@ mixed() {
   [[ "$output" == *"cannot list 1111111111111111111111111111111111111111"* ]] || false
 }
 
+# --- staging ---
+
+@test "stage gives an empty tree beside the vendor dir, removed on exit" {
+  run /bin/bash -c 'set -euo pipefail; source "$1"
+    vendor_sync_begin demo
+    vendor_sync_stage "$2/a b/vendor" demo
+    [ -d "$VENDOR_SYNC_OUT" ]
+    [ -z "$(ls -A "$VENDOR_SYNC_OUT")" ]
+    echo "$VENDOR_SYNC_OUT"' _ "$LIB" "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == "$BATS_TEST_TMPDIR/a b/.demo-sync."*/tree ]] || { echo "$output"; return 1; }
+  [ -z "$(ls -A "$BATS_TEST_TMPDIR/a b")" ]
+}
+
 # --- pin ---
 
 @test "pin records the commit in VETTED" {
