@@ -943,3 +943,32 @@ SH
     echo more >> "$WORK/SKILL.md"; ci again >/dev/null; publish
   done
 }
+
+# --- bun ---
+
+# A PATH with git and python3 and no bun, which may share a directory with them.
+path_without_bun() {
+  local tool
+  mkdir -p "$BATS_TEST_TMPDIR/nobun"
+  for tool in git python3; do ln -s "$(command -v "$tool")" "$BATS_TEST_TMPDIR/nobun/$tool"; done
+  PATH="$BATS_TEST_TMPDIR/nobun:/usr/bin:/bin:/usr/sbin:/sbin"; hash -r
+  if command -v bun >/dev/null; then skip "bun is in a system directory"; fi
+}
+
+@test "upgrade: a failed setup with no bun to be found names bun" {
+  installed; BEFORE="$(snapshot)"
+  printf '#!/bin/sh\ncommand -v bun\n' > "$WORK/setup"; ci needs-bun >/dev/null; publish
+  before="$PATH"; path_without_bun
+  upgrade; PATH="$before"; ok
+  [[ "$output" == *"[hold] gstack: the new version's setup failed (bun was not found"*"kept the previous install"*"gstack-setup.log"* ]] || { echo "$output"; return 1; }
+  untouched
+}
+
+@test "upgrade: gstack's setup finds bun in ~/.local/bin when PATH lacks it" {
+  installed
+  mkdir -p "$HOME/.local/bin"; printf '#!/bin/sh\n' > "$HOME/.local/bin/bun"; chmod +x "$HOME/.local/bin/bun"
+  printf '#!/bin/sh\ncommand -v bun > "$(dirname "$0")/.setup-ran"\n' > "$WORK/setup"; ci needs-bun >/dev/null; publish
+  before="$PATH"; path_without_bun
+  upgrade; PATH="$before"; ok
+  [ "$(cat "$DEST/.setup-ran")" = "$HOME/.local/bin/bun" ] || { echo "$output"; return 1; }
+}

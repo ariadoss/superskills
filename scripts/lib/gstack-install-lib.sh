@@ -194,7 +194,7 @@ _gstack_upgrade() {
 }
 
 _gstack_upgrade_locked() {
-    local mode="$1" dir="$2" vendor="$3" url="$4" rc=0 base rev=HEAD accept keep=""
+    local mode="$1" dir="$2" vendor="$3" url="$4" rc=0 base rev=HEAD accept keep="" why=""
     [ "$(gstack_install_state "$dir")" = real ] || return 0
     if accept="$(vet_gate_accept_for "$GSTACK_RECORD")"; then rev="$accept"; fi
     _gstack_adopt "$dir" "$vendor"
@@ -224,7 +224,10 @@ _gstack_upgrade_locked() {
     case "$rc" in
         0) ;;
         1) log "  [hold] gstack: the upgrade's move-in failed; kept the previous install"; return 0 ;;
-        2) log "  [hold] gstack: the new version's setup failed; kept the previous install; see $(_gstack_setup_log)"; return 0 ;;
+        2|4)
+            if [ "$rc" -eq 4 ]; then why=" (bun was not found; install it from https://bun.sh)"; fi
+            log "  [hold] gstack: the new version's setup failed$why; kept the previous install; see $(_gstack_setup_log)"
+            return 0 ;;
         3) log "  [hold] gstack: the upgrade failed and the previous install is not back in place"; return 0 ;;
         # Passed up, so Ctrl-C stops ./setup too.
         *) log "  [hold] gstack: the upgrade was interrupted; kept the previous install"; return "$rc" ;;
@@ -245,7 +248,7 @@ _gstack_warn_hooks() {
 # replace the caller's. The traps' names are not local anywhere: bash 3.2 drops
 # the callers' locals before an EXIT trap runs.
 # → 0, 1 the move-in failed, 2 gstack's setup failed, 3 the old tree could not
-# be put back, 130/143 interrupted.
+# be put back, 4 as 2 with no bun to be found, 130/143 interrupted.
 _gstack_swap() (
     _swap_dir="$2" _swap_keep="$3"
     # Without the pack gstack is the user's own: no flag, so gstack's setup uses
@@ -258,9 +261,14 @@ _gstack_swap() (
     vet_gate_swap_in "$GSTACK_RECORD" "$_swap_dir" || exit 1
     # A shell without bun on PATH (an agent's, a non-login one) would fail
     # gstack's setup. ./setup installs bun only for a non-real install.
+    # gstack's own bun installer puts it in ~/.local/bin.
     if [ -d "$HOME/.bun/bin" ]; then PATH="$HOME/.bun/bin:$PATH"; fi
+    if [ -d "$HOME/.local/bin" ]; then PATH="$PATH:$HOME/.local/bin"; fi
     _gstack_warn_hooks "$_swap_dir"
-    _gstack_own_setup "$_swap_dir" "$@" || exit 2
+    if ! _gstack_own_setup "$_swap_dir" "$@"; then
+        command -v bun >/dev/null 2>&1 || exit 4
+        exit 2
+    fi
     trap - EXIT
     vet_gate_commit "$GSTACK_RECORD" "$_swap_keep"
     if [ -n "$_swap_keep" ]; then
