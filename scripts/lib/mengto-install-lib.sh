@@ -172,12 +172,17 @@ _mengto_ensure_locked() {
             rc=0
             if [ "$state" != absent ]; then
                 log "  [warn] mengto: not vetted; keeping the $state install at $dir"
-            elif _mengto_from_vendor "$dir" "$vendor"; then
-                log "  [warn] mengto: not vetted; installed the vendor snapshot (text only) at $dir"
-            else
-                log "  [error] mengto not installed: no vetted clone and no vendor snapshot at $vendor"
-                rc=1
-            fi ;;
+                return 0
+            fi
+            _mengto_from_vendor "$dir" "$vendor" || rc=$?
+            case "$rc" in
+                0) log "  [warn] mengto: not vetted; installed the vendor snapshot (text only) at $dir" ;;
+                # Passed up, so Ctrl-C stops ./setup too.
+                130|143) ;;
+                *)
+                    log "  [error] mengto not installed: no vetted clone and no vendor snapshot at $vendor"
+                    rc=1 ;;
+            esac ;;
     esac
     return "$rc"
 }

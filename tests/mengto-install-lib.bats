@@ -50,6 +50,10 @@ no_leftovers() {
   [ -z "$(names_in "$HOME/.superskills/locks")" ] || return 1
   [ "$(names_in "$(dirname "$D")")" = "mengto-skills " ]
 }
+# An interrupted first install: no lock or staging left behind.
+no_leftovers_but_install() {
+  [ -z "$(names_in "$HOME/.superskills/staging")" ] && [ -z "$(names_in "$HOME/.superskills/locks")" ]
+}
 snapshot() { ( cd "$D" && find . -type f -print0 | sort -z | xargs -0 shasum ); }
 ensure() { run mengto_ensure "$D" "$VENDOR" "$@"; }
 TOOL_DIRS=".claude/skills .codex/skills .config/opencode/skills .zcode/skills
@@ -495,6 +499,13 @@ run_setup() {
   [[ "$output" == *"[hold]"*"held at $NEW"* ]] || false
   run downloaded
   [ "$status" -ne 0 ]
+}
+
+@test "an interrupted vendor copy is passed up, so Ctrl-C stops setup" {
+  _mengto_from_vendor() { return 130; }
+  ensure "$GONE"
+  [ "$status" -eq 130 ] || { echo "$status $output"; false; }
+  no_leftovers_but_install
 }
 
 @test "an interrupted vendor copy leaves nothing beside the install" {

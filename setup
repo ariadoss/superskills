@@ -293,8 +293,11 @@ log ""
 # Outside every tool's skills dir and never linked. Without `mengto` in --packs
 # an existing clone is left exactly as it is.
 if [ "$(mengto_pack_action)" = "ensure" ]; then
+  mengto_rc=0
   mengto_ensure "$(mengto_clone_dir)" \
-    "$SOURCE_DIR/vendor/mengto-skills" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || true
+    "$SOURCE_DIR/vendor/mengto-skills" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || mengto_rc=$?
+  # As for gstack: only an interrupt stops setup.
+  case "$mengto_rc" in 130|143) exit "$mengto_rc" ;; esac
   log ""
 fi
 
