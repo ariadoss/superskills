@@ -113,7 +113,7 @@ no_tool_entry() {
   forget_report
   ensure "$URL"; ok
   [ "${#lines[@]}" -eq 1 ] || { echo "$output"; return 1; }
-  [[ "$output" == *"[info]"*"held at $NEW"*"--upgrade-third-party --accept $NEW"* ]] || false
+  [[ "$output" == *"[hold]"*"held at $NEW"*"--upgrade-third-party --accept $NEW"* ]] || false
   run downloaded
   [ "$status" -ne 0 ] || false
   is_vendor
@@ -241,7 +241,7 @@ no_tool_entry() {
   mkdir -p "$HOME/.superskills/locks"; sleep 60 3>&- & other=$!
   echo "$other" > "$HOME/.superskills/locks/mengto-skills.lock"
   ensure "$URL"
-  kill "$other"
+  kill "$other"; wait "$other" 2>/dev/null || true
   ok
   [ "${#lines[@]}" -eq 1 ] || false
   [[ "$output" == *"[warn]"* ]] || false
@@ -253,6 +253,17 @@ no_tool_entry() {
   SS_VET_ACCEPT="$NEW" ensure "$URL"; ok
   is_clone || false
   [ "$(record)" = "$NEW" ]
+}
+
+# GitHub serves fork commits by sha from the upstream URL.
+@test "first install: an accept of a commit never pinned or scanned here fetches nothing else" {
+  publish_steering; other="$NEW"
+  publish_clean
+  SS_VET_ACCEPT="$other" ensure "$URL"; ok
+  is_vendor || false
+  [ "$(holdmark)" = "$NEW" ] || false
+  run record
+  [ "$status" -eq 1 ]
 }
 
 @test "a directory that is neither a clone nor a vendor copy is left alone" {
@@ -311,6 +322,7 @@ foreign_clone() { git clone -q --bare "$W" "$BATS_TEST_TMPDIR/foreign.git"; git 
 
 @test "accept: installs exactly the reviewed commit though upstream moved on" {
   publish_steering; reviewed="$NEW"
+  ensure "$URL"; ok  # held here, so there is something to review
   publish_clean
   SS_VET_ACCEPT="$reviewed" ensure "$URL"; ok
   is_clone || false
@@ -480,7 +492,7 @@ run_setup() {
   ensure "$URL"; ok
   forget_report
   SS_VET_ACCEPT="$(printf '%040d' 2)" ensure "$URL"; ok
-  [[ "$output" == *"[info]"*"held at $NEW"* ]] || false
+  [[ "$output" == *"[hold]"*"held at $NEW"* ]] || false
   run downloaded
   [ "$status" -ne 0 ]
 }

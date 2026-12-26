@@ -70,16 +70,13 @@ _mengto_dir_allowed() {
     esac
 }
 
-# → the commit --accept asks this clone to install, or 1. With nothing held or
-# reported here yet, a commit reviewed elsewhere is taken, unless gstack's.
+# _mengto_accept <vendor> → the commit --accept asks this clone to install, or
+# 1: one held or reported here, or the pin a human reviewed. No other sha: GitHub
+# serves fork commits by sha from the upstream URL.
 _mengto_accept() {
     vet_gate_accept_for "$MENGTO_RECORD" && return 0
     _vet_is_sha "${SS_VET_ACCEPT:-}" || return 1
-    if vet_gate_hold_get "$MENGTO_RECORD" >/dev/null \
-        || [ -f "$(vet_gate_report_path "$MENGTO_RECORD")" ] \
-        || vet_gate_accept_for gstack >/dev/null; then
-        return 1
-    fi
+    [ "$SS_VET_ACCEPT" = "$(SS_VETTED_DIR="$1" vet_gate_record_get VETTED)" ] || return 1
     printf '%s\n' "$SS_VET_ACCEPT"
 }
 
@@ -129,7 +126,7 @@ _mengto_ensure_locked() {
     local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
     local state base held accept="" rev=HEAD
     # Read before the absent branch clears the marker it is matched against.
-    if accept="$(_mengto_accept)"; then rev="$accept"; fi
+    if accept="$(_mengto_accept "$vendor")"; then rev="$accept"; fi
     state="$(mengto_install_state "$dir" "$url")"
     case "$state" in
         absent)
@@ -146,7 +143,7 @@ _mengto_ensure_locked() {
         vendor)
             if [ "$upgrade" -eq 0 ] && [ -z "$accept" ] \
                 && held="$(vet_gate_hold_get "$MENGTO_RECORD")"; then
-                log "  [info] mengto: the clone is held at $held; $(_mengto_review_hint "$held")"
+                log "  [hold] mengto: the clone is held at $held; $(_mengto_review_hint "$held")"
                 return 0
             fi ;;
     esac
