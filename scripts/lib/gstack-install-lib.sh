@@ -232,6 +232,13 @@ _gstack_upgrade_locked() {
     log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
 }
 
+# gstack's setup registers its Claude Code hooks unless its config says no.
+# Said, not switched off: "off" would also remove a hook the user wants.
+_gstack_warn_hooks() {
+    [ -x "$1/setup" ] || return 0
+    log "  [warn] gstack's own setup may change ~/.claude/settings.json (hooks); to turn them off: $1/bin/gstack-config set timeline_stop_hook no, and set destructive_guard off"
+}
+
 # _gstack_swap <linked|unlinked> <dir> <keep|""> — move the staged tree in and run
 # gstack's setup.
 # Its own subshell, so the traps that restore the old tree on an interrupt never
@@ -252,6 +259,7 @@ _gstack_swap() (
     # A shell without bun on PATH (an agent's, a non-login one) would fail
     # gstack's setup. ./setup installs bun only for a non-real install.
     if [ -d "$HOME/.bun/bin" ]; then PATH="$HOME/.bun/bin:$PATH"; fi
+    _gstack_warn_hooks "$_swap_dir"
     _gstack_own_setup "$_swap_dir" "$@" || exit 2
     trap - EXIT
     vet_gate_commit "$GSTACK_RECORD" "$_swap_keep"

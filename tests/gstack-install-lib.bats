@@ -929,3 +929,17 @@ SH
   [ -e "$S/gstack-retro/SKILL.md" ] || false
   [ ! -e "$S/retro" ]
 }
+
+# --- what gstack's own setup may change ---
+
+@test "setup: an upgrade names the hooks file and both switches before gstack's setup runs" {
+  setup_install
+  # The notice has to be out by the time this runs.
+  printf '#!/bin/sh\ncp "%s" "$(dirname "$0")/.setup-ran"\n' "$ERR" > "$WORK/setup"; ci hooks >/dev/null; publish
+  for packs in coding coding,gstack; do
+    run_setup --packs "$packs" --upgrade-third-party
+    line="$(grep -F '~/.claude/settings.json' "$G/.setup-ran")" || { echo "$packs"; cat "$ERR"; return 1; }
+    [[ "$line" == *"gstack-config set timeline_stop_hook no"*"set destructive_guard off"* ]] || { echo "$line"; return 1; }
+    echo more >> "$WORK/SKILL.md"; ci again >/dev/null; publish
+  done
+}
