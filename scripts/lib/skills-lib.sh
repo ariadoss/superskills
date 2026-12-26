@@ -406,12 +406,12 @@ skill_frontmatter_from() {
   awk 'NR==1 && $0 != "---" {exit} /^---/{n++} n>=1{print} n>=2 && /^---/{exit}' "$1"
 }
 
-# paid_providers_in <skill_md> <table>
-# The labels of the paid services the skill's body names, as "A, B" in table
-# order. Prints nothing when there is none. <table> is paid-providers.tsv.
-# One alternation and one grep per file; builtins read the table so a pack
-# index of a few hundred skills stays quick.
-paid_providers_in() {
+# _paid_rows <skill_md> <table>
+# The table rows whose pattern the skill's body matches, in table order. The one
+# place that decides which paid services a skill names. <table> is
+# paid-providers.tsv. One alternation and one grep per file; builtins read the
+# table so a pack index of a few hundred skills stays quick.
+_paid_rows() {
   local skill_md="$1" table="$2" label pattern rest alt="" hits
   while IFS=$'\t' read -r label pattern rest; do
     case "$label" in ''|'#'*) continue ;; esac
@@ -426,8 +426,60 @@ paid_providers_in() {
     /^#/ || NF < 2 { next }
     {
       pattern = $2; gsub(/\\b/, "", pattern); pattern = "^(" tolower(pattern) ")$"
-      for (hit in found) if (hit ~ pattern) { printf "%s%s", sep, $1; sep = ", "; break }
+      for (hit in found) if (hit ~ pattern) { print; break }
     }' - "$table"
+}
+
+# paid_providers_in <skill_md> <table>
+# The labels of the paid services the skill's body names, as "A, B" in table
+# order. Prints nothing when there is none.
+paid_providers_in() {
+  local rows label rest out=""
+  rows="$(_paid_rows "$1" "$2")"
+  [ -n "$rows" ] || return 0
+  while IFS=$'\t' read -r label rest; do
+    out="${out:+$out, }$label"
+  done <<<"$rows"
+  printf '%s' "$out"
+}
+
+# _paid_key_state <keys>
+# "<VAR> is set" or "<VAR> is not set in this environment" for each name in the
+# comma-separated cell, joined with "; ". Set but empty counts as not set, and a
+# value is never printed. Anything that is not a variable name is skipped before
+# ${!key}, which would run a command substitution in an array subscript.
+_paid_key_state() {
+  local key out="" keys=()
+  IFS=', ' read -r -a keys <<<"$1"
+  for key in ${keys[@]+"${keys[@]}"}; do
+    case "$key" in ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;; esac
+    if [ -n "${!key:-}" ]; then
+      out="${out:+$out; }$key is set"
+    else
+      out="${out:+$out; }$key is not set in this environment"
+    fi
+  done
+  printf '%s' "$out"
+}
+
+# paid_local_block <skill_md> <table>
+# One "LOCAL OPTION" line for each paid service the skill's body names, in table
+# order: the free local skill that stands in for it, or that there is none.
+# Prints nothing when the skill names no paid service.
+paid_local_block() {
+  local rows label pattern keys localskill note line state
+  rows="$(_paid_rows "$1" "$2")"
+  [ -n "$rows" ] || return 0
+  while IFS=$'\t' read -r label pattern keys localskill note; do
+    if [ "$localskill" = "-" ]; then
+      line="no free local option in superskills yet"
+    else
+      line="/superskills $localskill, free on this machine"
+      [ "$note" = "-" ] || line="$line, $note"
+    fi
+    state="$(_paid_key_state "$keys")"
+    printf 'LOCAL OPTION %s: %s%s\n' "$label" "$line" "${state:+ ($state)}"
+  done <<<"$rows"
 }
 
 # link_skill_into <base_dir> <skill_md> [fallback] [link_extras] [name_prefix]

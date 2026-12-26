@@ -1,4 +1,4 @@
-# Paid third-party services a skill can name. Read by paid_providers_in (scripts/lib/skills-lib.sh).
+# Paid third-party services a skill can name. Read by _paid_rows (scripts/lib/skills-lib.sh).
 # Tab-separated; row order is tag order. pattern is an ERE, matched case-insensitively.
 # label	pattern	keys	localskill	note
 ElevenLabs	elevenlabs	ELEVENLABS_API_KEY	-	-

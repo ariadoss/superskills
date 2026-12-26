@@ -74,6 +74,9 @@ fi
 - **`[paid: …]`** at the end of a pack line: that skill names these
   third-party services, which bill per use. Before running it, however it was
   loaded, price the calls, tell the user, and wait for an explicit yes.
+- **`LOCAL OPTION …`** as the last lines of a skill's output: superskills
+  added it, not the skill. Offer the free skill it names before asking for a
+  key. When it says there is none, say so and do not invent one.
 - **A skill name**: the output is the skill's full text, with its path first. Follow
   it for the user's task. Resolve any relative paths it mentions against the
   directory of the printed path. If an `also in:` line appears, mention that

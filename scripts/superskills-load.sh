@@ -7,7 +7,8 @@
 #                  no bodies, so a pack stays small
 #   <skill-name>   that skill's path and full text; a name in more than one tree
 #                  resolves skills/ > design-skills > marketing-skills > gstack >
-#                  MengTo and the shadowed copies are named
+#                  MengTo and the shadowed copies are named. If it names a paid
+#                  service, LOCAL OPTION lines follow the text
 # gstack comes from SS_GSTACK_DIR (the install) or vendor/gstack; the MengTo
 # packs from the clone (SS_MENGTO_DIR) only while it matches its vetted record,
 # else from vendor/mengto-skills. Third-party text is only read and printed.
@@ -23,7 +24,7 @@ while [ $# -gt 0 ]; do
     --root)   [ $# -ge 2 ] || { echo "--root needs a path" >&2; exit 2; }; ROOT="$2"; shift 2 ;;
     --root=*) ROOT="${1#--root=}"; shift ;;
     --list)   LIST=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *)  TARGET="$1"; shift ;;
   esac
@@ -207,3 +208,10 @@ if [ "${hit_sources[0]}" = mengto ]; then echo "source: $MENGTO_FROM"; fi
 for ((i = 1; i < ${#hits[@]}; i++)); do echo "also in: ${hits[$i]} (not loaded)"; done
 echo
 cat "${hits[0]}"
+# Last, and from this checkout's table, so nothing a skill's text says can
+# replace it. The blank line needs one more newline after an unterminated file.
+block="$(paid_local_block "${hits[0]}" "$PAID_TABLE")"
+if [ -n "$block" ]; then
+  [ -z "$(tail -c 1 "${hits[0]}")" ] || echo
+  printf '\n%s\n' "$block"
+fi
