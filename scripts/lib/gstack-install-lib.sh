@@ -242,14 +242,21 @@ _gstack_warn_hooks() {
     log "  [warn] gstack's own setup may change ~/.claude/settings.json (hooks); to turn them off: $1/bin/gstack-config set timeline_stop_hook no, and set destructive_guard off"
 }
 
+# → the directory gstack reads its config from: the first set, as in gstack's
+# bin/gstack-state-root.sh (docs/state-root.md). Copied, not sourced.
+_gstack_state_root() {
+    local root="${GSTACK_STATE_ROOT:-${GSTACK_HOME:-${GSTACK_STATE_DIR:-}}}"
+    if [ -z "$root" ]; then
+        case "${CLAUDE_PLUGIN_ROOT:-}" in *[Gg][Ss][Tt][Aa][Cc][Kk]*) root="${CLAUDE_PLUGIN_DATA:-}" ;; esac
+    fi
+    printf '%s\n' "${root:-$HOME/.gstack}"
+}
+
 # → 0 when gstack's config holds a prefix choice. Read as text: gstack-config
-# answers false for a key nobody set.
+# answers false for a key nobody set. Only that root: gstack merges ~/.gstack
+# for its privacy keys alone.
 _gstack_prefix_saved() {
-    local root
-    for root in "${GSTACK_STATE_ROOT:-${GSTACK_HOME:-${GSTACK_STATE_DIR:-$HOME/.gstack}}}" "$HOME/.gstack"; do
-        grep -Eq '^skill_prefix:[[:space:]]*(true|false)([[:space:]]|$)' "$root/config.yaml" 2>/dev/null && return 0
-    done
-    return 1
+    grep -Eq '^skill_prefix:[[:space:]]*(true|false)([[:space:]]|$)' "$(_gstack_state_root)/config.yaml" 2>/dev/null
 }
 
 # _gstack_prefixed_install <skills> <dir> → 0 when gstack's links there use the

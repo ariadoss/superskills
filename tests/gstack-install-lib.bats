@@ -9,6 +9,7 @@ setup() {
   export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
   export SS_VETTED_DIR="$HOME/.superskills/vetted" SS_VET_STATE_DIR="$HOME/.superskills"
   unset SS_VET_ACCEPT VET_GATE_TEST_ROOT SS_PACKS_CONF GSTACK_STATE_DIR
+  unset GSTACK_HOME GSTACK_STATE_ROOT CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA
   export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig"
   source "$REPO_ROOT/scripts/lib/gstack-install-lib.sh"
 
@@ -1035,6 +1036,41 @@ entry() { mkdir -p "$HOME/.claude/skills/$1"; : > "$HOME/.claude/skills/$1/.gsta
   publish_clean
   run gstack_upgrade_unlinked "$DEST" "$VENDOR" "$URL"; ok
   [ "$(cat "$DEST/.setup-ran")" = "-q" ]
+}
+
+# retro_install: an installed gstack with a prefixed link, and the choice
+# "prefixed" left in ~/.gstack.
+retro_install() {
+  export HOME="$BATS_TEST_TMPDIR/home"; DEST="$HOME/.claude/skills/gstack"
+  publish_prefix_setup; installed
+  mkdir -p "$HOME/.gstack" "$BATS_TEST_TMPDIR/state"
+  echo "skill_prefix: true" > "$HOME/.gstack/config.yaml"
+  entry gstack-retro
+  publish_clean
+}
+upgrade_args() {
+  run gstack_upgrade_unlinked "$DEST" "$VENDOR" "$URL"; ok
+  [ "$(cat "$DEST/.setup-ran")" = "$1" ] || { cat "$DEST/.setup-ran"; echo "$output"; return 1; }
+}
+
+@test "upgrade: a choice in ~/.gstack does not count when gstack reads another root" {
+  retro_install
+  export GSTACK_HOME="$BATS_TEST_TMPDIR/state"
+  upgrade_args "-q --prefix"
+}
+
+@test "upgrade: the choice is read from the root gstack selects, in its order" {
+  retro_install
+  echo "skill_prefix: false" > "$BATS_TEST_TMPDIR/state/config.yaml"
+  export CLAUDE_PLUGIN_ROOT=/plugins/GStack CLAUDE_PLUGIN_DATA="$BATS_TEST_TMPDIR/state"
+  rm "$HOME/.gstack/config.yaml"
+  upgrade_args "-q"
+}
+
+@test "upgrade: another plugin's data directory is not gstack's root" {
+  retro_install
+  export CLAUDE_PLUGIN_ROOT=/plugins/other CLAUDE_PLUGIN_DATA="$BATS_TEST_TMPDIR/state"
+  upgrade_args "-q"
 }
 
 # --- what gstack's own setup may change ---
