@@ -6,7 +6,7 @@
 #   vet_gate_promote <name> <url> <dir> <base|-> [rev]   clone, gate, then $VET_GATE_STAGED
 #   vet_gate_lock <name> / vet_gate_unlock <name>  hold across the caller's swap
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
-#   vet_gate_install <name> <dir> [keep]   move $VET_GATE_STAGED in and record it
+#   vet_gate_install <name> <dir> [keep|vendor]   move $VET_GATE_STAGED in and record it
 #   vet_gate_swap_in|commit|rollback   the same, with a check in between
 #   vet_gate_hold_get|set|clear <name>, vet_gate_accept_for <name>
 #
@@ -391,8 +391,8 @@ _vet_promote() {
 # Swapping the tree vet_gate_promote staged into <dir>. The old tree waits in
 # the state directory (never beside <dir>) until the caller commits:
 #   vet_gate_swap_in <name> <dir>  park <dir>, move the staged tree there
-#   vet_gate_commit <name> [keep]  record its commit; drop the parked tree, or
-#                                  keep it and say where it is
+#   vet_gate_commit <name> [keep|vendor]  record its commit; drop the parked
+#                                  tree, or keep it and say where it is
 #   vet_gate_rollback <name> <dir> put the parked tree back
 # VET_GATE_PREV is where the old tree was parked ("" when there was none).
 
@@ -516,21 +516,23 @@ vet_gate_record_passed() {
         || log "  [warn] $1: could not record the vetted commit"
 }
 
-# vet_gate_commit <name> [keep] — never fatal.
+# vet_gate_commit <name> [keep|vendor] — never fatal. keep: the old tree has local
+# work. vendor: it was a vendor copy, kept without looking; with no .git it counts
+# as local work to _vet_prune_prev, so no later run drops it.
 vet_gate_commit() {
     local name="$1"
     vet_gate_record_passed "$name"
     if [ -n "${VET_GATE_PREV:-}" ]; then
-        if [ "${2:-}" = keep ]; then
-            log "  [warn] $name: the replaced install had local changes; kept at $VET_GATE_PREV"
-        else
-            rm -rf "$VET_GATE_PREV"
-        fi
+        case "${2:-}" in
+            keep) log "  [warn] $name: the replaced install had local changes; kept at $VET_GATE_PREV" ;;
+            vendor) log "  [warn] $name: the replaced vendor copy may hold your edits; kept at $VET_GATE_PREV" ;;
+            *) rm -rf "$VET_GATE_PREV" ;;
+        esac
     fi
     _vet_prune_prev "$name"
 }
 
-# vet_gate_install <name> <dir> [keep] → 0, 1 with <dir> as it was, or 130/143
+# vet_gate_install <name> <dir> [keep|vendor] → 0, 1 with <dir> as it was, or 130/143
 # when interrupted: swap and commit. An interrupt before the commit puts the old
 # tree back. A subshell with global names, for the reasons at _gstack_swap.
 vet_gate_install() (

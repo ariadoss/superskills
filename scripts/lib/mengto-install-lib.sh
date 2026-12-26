@@ -6,7 +6,9 @@
 #   -------   -----------------------------------   ------------------------------
 #   absent    nothing there                         vetted clone; else vendor copy
 #   vendor    copy of vendor/mengto-skills (marker) retry the vetted clone, unless
-#                                                   held: then only on --upgrade
+#                                                   held: then only on --upgrade;
+#                                                   a replaced copy is kept under
+#                                                   the state dir's prev/
 #   real      .git whose origin is the upstream     leave it; --upgrade re-vets, and
 #                                                   keeps a replaced one with local
 #                                                   work under the state dir's prev/
@@ -155,8 +157,10 @@ _mengto_ensure_locked() {
     case "$rc" in
         0)
             vet_gate_hold_clear "$MENGTO_RECORD"
-            # A vendor copy is always dropped. A clone may hold the user's work,
-            # and nothing is built in it, so ignored files are the user's too.
+            # A vendor copy is small and replaced once: always kept. A clone may
+            # hold the user's work, and nothing is built in it, so ignored files
+            # are the user's too.
+            if [ "$state" = vendor ]; then keep=vendor; fi
             if [ "$state" = real ] && vet_gate_has_local_work "$dir" "$base" all-ignored; then keep=keep; fi
             vet_gate_install "$MENGTO_RECORD" "$dir" "$keep" || rc=$?
             case "$rc" in

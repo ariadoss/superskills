@@ -10,7 +10,8 @@
 #   real      .git present, VERSION present             leave it alone
 #   vendor    installed from vendor/gstack (marker)     retry the real clone; promote,
 #                                                       unless held: then only on
-#                                                       --upgrade or a matching accept
+#                                                       --upgrade or a matching accept;
+#                                                       a replaced copy is kept
 #   partial   directory exists but no VERSION           move it aside, clone fresh
 #   absent    nothing there                             clone; else vendor copy
 #
@@ -415,7 +416,7 @@ gstack_ensure() {
 # put a new tree at <dir>.
 _gstack_ensure_locked() {
     local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
-    local state held accept="" rev=HEAD aside why
+    local state held accept="" rev=HEAD aside why keep=""
     # Read before the marker it is matched against is cleared.
     if accept="$(vet_gate_accept_for "$GSTACK_RECORD")"; then rev="$accept"; fi
     state="$(gstack_install_state "$dir")"
@@ -451,7 +452,9 @@ _gstack_ensure_locked() {
     case "$rc" in
         0)
             vet_gate_hold_clear "$GSTACK_RECORD"
-            vet_gate_install "$GSTACK_RECORD" "$dir" || rc=$?
+            # A vendor copy is the user's to edit: always kept, never compared.
+            if [ "$state" = vendor ]; then keep=vendor; fi
+            vet_gate_install "$GSTACK_RECORD" "$dir" "$keep" || rc=$?
             case "$rc" in
                 0) ;;
                 130|143) return "$rc" ;;  # interrupted: passed up, so ./setup stops

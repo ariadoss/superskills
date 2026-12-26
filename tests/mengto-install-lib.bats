@@ -50,6 +50,12 @@ no_leftovers() {
   [ -z "$(names_in "$HOME/.superskills/locks")" ] || return 1
   [ "$(names_in "$(dirname "$D")")" = "mengto-skills " ]
 }
+# The one parked tree is the vendor copy a promotion kept; nothing else is left.
+no_leftovers_but_vendor_copy() {
+  local kept=("$HOME/.superskills/prev"/*)
+  [ "${#kept[@]}" -eq 1 ] && [ -f "${kept[0]}/.superskills-vendor-copy" ] || return 1
+  rm -rf "${kept[0]}"; no_leftovers
+}
 # An interrupted first install: no lock or staging left behind.
 no_leftovers_but_install() {
   [ -z "$(names_in "$HOME/.superskills/staging")" ] && [ -z "$(names_in "$HOME/.superskills/locks")" ]
@@ -173,7 +179,7 @@ no_tool_entry() {
   ensure "$URL"; ok
   is_clone || false
   [ "$(record)" = "$BASE" ] || false
-  no_leftovers
+  no_leftovers_but_vendor_copy
 }
 
 @test "vendor: a still-failing clone keeps the vendor copy" {
@@ -199,6 +205,38 @@ no_tool_entry() {
   [ "$(head_of)" = "$NEW" ] || false
   [ "$(record)" = "$NEW" ] || false
   no_leftovers
+}
+
+# --- the vendor snapshot a vetted clone replaces ---
+
+vendor_with_notes() {
+  ensure "$GONE"; ok
+  [ -f "$D/.superskills-vendor-copy" ] || false
+  echo mine > "$D/notes.md"
+}
+
+@test "promotion: the replaced vendor copy is kept, named, and never pruned" {
+  vendor_with_notes
+  ensure "$URL"; ok
+  [ -d "$D/.git" ] || false
+  KEPT="$(kept_tree)"
+  [ "$(cat "$KEPT/notes.md")" = mine ] || false
+  [[ "$output" == *"[warn] mengto-skills: the replaced vendor copy may hold your edits; kept at $KEPT"* ]] || false
+  for n in one two; do
+    echo "$n" > "$D/mine.txt"
+    echo "$n" >> "$W/agent-skills/ui/demo/SKILL.md"; ci "$n" >/dev/null; publish
+    ensure "$URL" --upgrade; ok
+  done
+  [ "$(cat "$KEPT/notes.md")" = mine ]
+}
+
+@test "promotion: a vendor copy that cannot be kept is not replaced" {
+  vendor_with_notes
+  rm -rf "$SS_VET_STATE_DIR/prev"; : > "$SS_VET_STATE_DIR/prev"
+  ensure "$URL"
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [ "$(cat "$D/notes.md")" = mine ] || false
+  [ ! -e "$D/.git" ]
 }
 
 # --- local work in the replaced clone ---
@@ -259,15 +297,7 @@ kept_and_named() {
   [ "$(head_of)" = "$reviewed" ] || false
   ensure "$URL" --upgrade; ok
   [ "$(head_of)" = "$NEW" ] || false
-  no_leftovers
-}
-
-@test "vendor: an edited vendor copy is still dropped" {
-  ensure "$GONE"; ok
-  echo mine > "$D/notes"
-  ensure "$URL"; ok
-  is_clone || false
-  no_leftovers
+  no_leftovers_but_vendor_copy
 }
 
 @test "an interrupted move-in is passed up, with the old clone in place" {

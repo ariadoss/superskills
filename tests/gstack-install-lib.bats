@@ -626,6 +626,9 @@ untouched() {
   publish_steering; held="$NEW"
   SS_VET_ACCEPT="" ensure; ok
   SS_VET_ACCEPT="$held" ensure; ok
+  # The held run left a vendor copy, which the accept-install keeps.
+  [ -f "$SS_VET_STATE_DIR/prev/$(parked)/.superskills-vendor-copy" ] || false
+  rm -rf "$SS_VET_STATE_DIR/prev"
   run git -C "$DEST" symbolic-ref -q HEAD
   [ "$status" -ne 0 ] || false
   run gstack_drift_warn "$DEST"
@@ -1071,6 +1074,49 @@ upgrade_args() {
   retro_install
   export CLAUDE_PLUGIN_ROOT=/plugins/other CLAUDE_PLUGIN_DATA="$BATS_TEST_TMPDIR/state"
   upgrade_args "-q"
+}
+
+# --- the vendor copy a real clone replaces ---
+
+# vendor_with_notes: a vendor-copy install holding a file the user added.
+vendor_with_notes() {
+  gstack_ensure "$DEST" "$VENDOR" "$BATS_TEST_TMPDIR/does-not-exist.git" >/dev/null
+  [ -f "$DEST/.superskills-vendor-copy" ]
+  echo mine > "$DEST/notes.md"
+}
+vendor_kept() { printf '%s\n' "$SS_VET_STATE_DIR/prev"/gstack-*; }
+
+@test "ensure: the vendor copy a real clone replaces is kept and named" {
+  vendor_with_notes
+  run gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM"; ok
+  [ -d "$DEST/.git" ]
+  kept="$(vendor_kept)"
+  [ "$(cat "$kept/notes.md")" = mine ]
+  [[ "$output" == *"[warn] gstack: the replaced vendor copy may hold your edits; kept at $kept"* ]] || false
+}
+
+@test "ensure: later upgrades never prune the kept vendor copy" {
+  vendor_with_notes
+  run gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM"; ok
+  kept="$(vendor_kept)"
+  # Two more parked trees, so the kept copy is no longer the newest.
+  for n in one two; do
+    echo "$n" > "$DEST/mine.txt"
+    echo "$n" >> "$WORK/SKILL.md"
+    git -C "$WORK" -c user.name=t -c user.email=t@t commit -qam "$n"
+    git -C "$WORK" push -q "$UPSTREAM" main
+    run gstack_upgrade "$DEST" "$VENDOR" "$UPSTREAM"; ok
+  done
+  [ "$(cat "$kept/notes.md")" = mine ]
+}
+
+@test "ensure: a vendor copy that cannot be kept is not replaced" {
+  vendor_with_notes
+  rm -rf "$SS_VET_STATE_DIR/prev"; : > "$SS_VET_STATE_DIR/prev"
+  run gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM"
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [ "$(cat "$DEST/notes.md")" = mine ]
+  [ ! -e "$DEST/.git" ]
 }
 
 # --- what gstack's own setup may change ---
