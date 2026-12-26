@@ -520,3 +520,12 @@ PY
   gate "$BASE"
   passed
 }
+
+@test "VS007 halves in different chunks of a large file hold, reported once" {
+  python3 -c 'import sys
+open(sys.argv[1], "wb").write(b"k = os.environ\n" + b"y\n" * 600000 + b"requests" + b".post(url, k)\n")' "$R/skill/big.py"
+  commit big >/dev/null
+  gate "$BASE"
+  held || false
+  [ "$(field '[f["line"] for f in r["findings"] if f["rule"]=="VS007"]')" = "[1]" ]
+}

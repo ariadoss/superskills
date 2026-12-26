@@ -30,12 +30,8 @@ Holds it never overrides, because content was never scanned: a missing or in-rep
 a missing base or HEAD, a git or scanner error, a truncated batch, a file the gate could
 not write for the scanner, and "-" finding no text file to scan.
 Known limits, accepted:
-- A file over 900,000 bytes is scanned in chunks, each with its own first VS007 line, so
-  prepended text can shift the chunks and report an old VS007 finding as new (it holds).
 - VS007 reports once per file, so a new upload call in a file whose base already had that
   VS007 finding is not marked new.
-- VS007 and VS005 judge a whole file, and in a file over 900,000 bytes the two halves of a
-  finding can fall in different chunks and be missed.
 
 Reads the repo's objects by id; never imports, enters, or runs anything from <repo>.
 """
@@ -60,6 +56,7 @@ REGULAR = ("100644", "100755")
 LINKS = {"120000": "symlink", "160000": "gitlink"}
 BOMS = (b"\xff\xfe", b"\xfe\xff")  # UTF-16 text
 ANY_BOM = (*BOMS, b"\xef\xbb\xbf")
+WHOLE_FILE_RULES = {"install_hook_rule": "VS005", "exfil_rule": "VS007"}  # one chunk is not enough to judge
 TWO_LINE_RULES = ("VS001", "VS004")  # the scanner also matches these across a line and the next
 EOL = re.compile(rb"\r\n|\r|\n")
 TEXT_EOL = re.compile(r"\r\n|\r|\n")  # the scanner's line numbering
@@ -207,6 +204,7 @@ class Scanner:
         spec = importlib.util.spec_from_file_location("vet_scan_trusted", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        self.module = module
         # The scanner owns which findings block: the floor of one finding alone.
         self.floor = lambda finding: module.floor([finding], [], False)
 
@@ -215,8 +213,12 @@ class Scanner:
         line numbers, what could not be scanned whole, and the number of batches."""
         result = {"findings": [], "skipped": [], "truncated": False, "batches": 0, "unwritable": [], "midline": set()}
         parts, size = [], 0
+        large = {}
         for path, data in files:
-            for part, offset, midline in chunks(unpadded(data)):
+            data = unpadded(data)
+            if len(data) > CHUNK:
+                large[path] = data
+            for part, offset, midline in chunks(data):
                 if midline:
                     result["midline"].add(path)
                 if parts and (len(parts) >= self.max_files or size + len(part) > self.max_bytes):
@@ -226,11 +228,23 @@ class Scanner:
                 size += len(part)
         if parts:
             self._run(parts, result)
+        self._judge_whole(large, result)
         seen = {}
         for f in result["findings"]:  # the overlap reports a finding twice
             seen.setdefault((f["path"], f["line"], f["rule"], f["note"]), f)
         result["findings"] = [seen[k] for k in sorted(seen)]
         return result
+
+    def _judge_whole(self, large, result):
+        """Redo the rules that read a file as a whole, for the files the scanner saw in parts."""
+        if not large:
+            return
+        rules = [rule for rule in self.module.RULES if rule.__name__ in WHOLE_FILE_RULES]
+        ids = {WHOLE_FILE_RULES[rule.__name__] for rule in rules}
+        result["findings"] = [f for f in result["findings"] if not (f["path"] in large and f["rule"] in ids)]
+        texts = {path: self.module.decode_text(data) for path, data in large.items()}
+        for rule in rules:
+            result["findings"] += rule(texts)
 
     def _run(self, parts, result):
         result["batches"] += 1
