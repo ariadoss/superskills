@@ -263,7 +263,8 @@ class Scanner:
 
 def fingerprints(findings, texts):
     """(rule, path, the finding's source lines with whitespace collapsed) for each finding: the
-    whole line, because the scanner's snippet is cut short, and for TWO_LINE_RULES the next one."""
+    whole line, because the scanner's snippet is cut short, and for TWO_LINE_RULES the next one.
+    VS005 takes the whole file: its line only names the hook, not what the hook runs."""
     lines = {}
     for f in findings:
         path = f["path"]
@@ -271,6 +272,8 @@ def fingerprints(findings, texts):
             lines[path] = TEXT_EOL.split(texts[path].decode("utf-8", "replace"))
         first = f["line"] - 1
         source = lines[path][first:first + (2 if f["rule"] in TWO_LINE_RULES else 1)]
+        if f["rule"] == "VS005":
+            source = lines[path]
         yield f["rule"], path, tuple(" ".join(line.split()) for line in source)
 
 

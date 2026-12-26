@@ -494,3 +494,11 @@ PY
   says 'truncated a batch' || false
   [ "$(field 'r["accepted"]')" = None ]
 }
+
+@test "a changed hook command is never marked not new" {
+  printf '{"hooks": [{\n"type": "command",\n"command": "echo ok"\n}]}\n' > "$R/skill/hooks.json"; OLD="$(commit hook)"
+  printf '{"hooks": [{\n"type": "command",\n"command": "echo other"\n}]}\n' > "$R/skill/hooks.json"; commit edit >/dev/null
+  gate "$OLD"
+  passed || false
+  [ "$(field '[(f["rule"], f["new"]) for f in r["findings"]]')" = "[('VS005', True)]" ]
+}
