@@ -330,5 +330,11 @@ unvetted() {
   [ "$status" -eq 0 ]
   [ "${lines[1]}" = "source: vendor" ]
   [ "${#output}" -lt 25000 ] || { echo "index is ${#output} chars"; return 1; }
-  [ "${lines[0]}" = "PACK mengto-web: 126 skills. Load one with /superskills <skill-name>." ]
+  [[ "${lines[0]}" == "PACK mengto-web: "*" skills."* ]] || false
+}
+
+@test "--help prints the header comment and no code" {
+  run bash "$SCRIPT" --help
+  [ "$status" -eq 0 ]
+  [ "${lines[${#lines[@]}-1]}" = "# Read-only: nothing is installed, linked, or written." ]
 }

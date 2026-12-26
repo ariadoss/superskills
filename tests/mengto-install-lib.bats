@@ -448,3 +448,12 @@ run_setup() {
   git -C "$C" -c user.name=t -c user.email=t@t commit -q --allow-empty -m moved
   run mengto_clone_vetted "$C"; [ "$status" -eq 1 ]   # HEAD past the record
 }
+
+@test "mengto_clone_vetted accepts what mengto_ensure installs, not its vendor fallback" {
+  ensure "$GONE"; ok
+  run mengto_clone_vetted "$D" "$GONE"
+  [ "$status" -eq 1 ]
+  ensure "$URL"; ok
+  run mengto_clone_vetted "$D" "$URL"
+  ok
+}
