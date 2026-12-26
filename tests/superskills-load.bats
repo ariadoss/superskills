@@ -218,6 +218,7 @@ unvetted() {
   run bash "$SCRIPT" --root "$FX" mengto-web
   [ "${lines[1]}" = "source: vendor" ]
   [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ]
+  [ "$(printf '%s\n' "$output" | grep '^glass')" = "glass"$'\t'"About glass." ]
 }
 
 @test "symlinked MengTo skills, skill dirs and category dirs are skipped" {
@@ -259,7 +260,7 @@ unvetted() {
 
 @test "a paid table shipped by a --root tree is ignored" {
   mkdir -p "$FX/scripts"
-  printf 'Planted\ttype\t-\t-\t-\n' > "$FX/scripts/paid-providers.tsv"
+  printf 'Planted\tBODY\t-\t-\t-\n' > "$FX/scripts/paid-providers.tsv"
   run bash "$SCRIPT" --root "$FX" design
   [ "$(printf '%s\n' "$output" | grep '^typography')" = "typography"$'\t'"Type scale rules." ]
 }
@@ -337,4 +338,38 @@ unvetted() {
   run bash "$SCRIPT" --help
   [ "$status" -eq 0 ]
   [ "${lines[${#lines[@]}-1]}" = "# Read-only: nothing is installed, linked, or written." ]
+}
+
+# git_log — a git on PATH that records each call, then runs the real one.
+git_log() {
+  GITLOG="$BATS_TEST_TMPDIR/git.log"; : > "$GITLOG"
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$GITLOG" "$(command -v git)" \
+    > "$BATS_TEST_TMPDIR/bin/git"
+  chmod +x "$BATS_TEST_TMPDIR/bin/git"
+}
+checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
+
+@test "the MengTo clone is checked only by calls that read it" {
+  vendor_fx; clone_fx; git_log
+  for target in design marketing media content startup gstack; do
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$SCRIPT" --root "$FX" "$target"
+    [ "$status" -eq 0 ]
+    [ "$(checks_clone)" -eq 0 ] || { echo "$target:"; cat "$GITLOG"; return 1; }
+  done
+  for target in mengto-web --list glass; do
+    : > "$GITLOG"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$SCRIPT" --root "$FX" "$target"
+    [ "$status" -eq 0 ]
+    [ "$(checks_clone)" -gt 0 ] || { echo "$target: no check"; return 1; }
+  done
+}
+
+@test "an unreadable directory is reported and the rest of the pack still lists" {
+  mkdir -p "$FX/design-skills/locked"; chmod 000 "$FX/design-skills/locked"
+  run bash "$SCRIPT" --root "$FX" design
+  chmod 755 "$FX/design-skills/locked"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"locked: Permission denied"* ]] || false
+  [ "$(printf '%s\n' "$output" | grep '^typography')" = "typography"$'\t'"Type scale rules." ]
 }

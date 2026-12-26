@@ -56,35 +56,55 @@ mengto-dev|mengto|codex mac-development workflow"
 SOURCES="skills design marketing gstack mengto"
 PAID_TABLE="$LIB_ROOT/scripts/paid-providers.tsv"
 
-# Where the two third-party sources are read from. Decided once per run.
-GSTACK_DIR="${SS_GSTACK_DIR:-$(gstack_default_dir)}"
-case "$(gstack_install_state "$GSTACK_DIR")" in
-  real)   GSTACK_FROM=clone ;;
-  vendor) GSTACK_FROM=vendor ;;
-  *)      GSTACK_DIR="$ROOT/vendor/gstack" GSTACK_FROM=vendor ;;
-esac
-[ -d "$GSTACK_DIR" ] || GSTACK_FROM=missing
-
-MENGTO_DIR_USED="$(mengto_clone_dir)"
-if mengto_clone_vetted "$MENGTO_DIR_USED"; then
-  MENGTO_FROM=clone
-else
-  case "$(mengto_install_state "$MENGTO_DIR_USED")" in
-    absent|vendor) MENGTO_FROM=vendor ;;
-    *)             MENGTO_FROM="vendor (clone not vetted)" ;;
+# Where the two third-party sources are read from. Each is checked once, and
+# only by a call that reads it: the MengTo check runs git over the whole clone.
+GSTACK_DIR="" GSTACK_FROM=""
+resolve_gstack() {
+  [ -z "$GSTACK_FROM" ] || return 0
+  GSTACK_DIR="${SS_GSTACK_DIR:-$(gstack_default_dir)}"
+  case "$(gstack_install_state "$GSTACK_DIR")" in
+    real)   GSTACK_FROM=clone ;;
+    vendor) GSTACK_FROM=vendor ;;
+    *)      GSTACK_DIR="$ROOT/vendor/gstack" GSTACK_FROM=vendor ;;
   esac
-  MENGTO_DIR_USED="$ROOT/vendor/mengto-skills"
-fi
-MENGTO_TREE="$MENGTO_DIR_USED/agent-skills"
-# -L: a symlinked tree could point anywhere.
-if [ -L "$MENGTO_TREE" ] || [ ! -d "$MENGTO_TREE" ]; then MENGTO_TREE="" MENGTO_FROM=missing; fi
+  [ -d "$GSTACK_DIR" ] || GSTACK_FROM=missing
+}
+
+MENGTO_TREE="" MENGTO_FROM=""
+resolve_mengto() {
+  local dir
+  [ -z "$MENGTO_FROM" ] || return 0
+  dir="$(mengto_clone_dir)"
+  if mengto_clone_vetted "$dir"; then
+    MENGTO_FROM=clone
+  else
+    case "$(mengto_install_state "$dir")" in
+      absent|vendor) MENGTO_FROM=vendor ;;
+      *)             MENGTO_FROM="vendor (clone not vetted)" ;;
+    esac
+    dir="$ROOT/vendor/mengto-skills"
+  fi
+  MENGTO_TREE="$dir/agent-skills"
+  # -L: a symlinked tree could point anywhere.
+  if [ -L "$MENGTO_TREE" ] || [ ! -d "$MENGTO_TREE" ]; then MENGTO_TREE="" MENGTO_FROM=missing; fi
+}
+
+# resolve <source> — call it in this shell, before any $(...) or pipe that reads
+# the source: a subshell would forget the answer.
+resolve() {
+  case "$1" in
+    gstack) resolve_gstack ;;
+    mengto) resolve_mengto ;;
+  esac
+}
 
 # one_level <dir> <depth> — the SKILL.md files exactly <depth> levels down.
 # -type f and no -L: symlinked files and directories are never followed (-H
-# follows <dir> itself, so a symlinked gstack install still reads).
+# follows <dir> itself, so a symlinked gstack install still reads). find names
+# what it cannot read on stderr; the rest still lists.
 one_level() {
   [ -n "$1" ] && [ -d "$1" ] || return 0
-  find -H "$1" -mindepth "$2" -maxdepth "$2" -name SKILL.md -type f 2>/dev/null | LC_ALL=C sort
+  find -H "$1" -mindepth "$2" -maxdepth "$2" -name SKILL.md -type f | LC_ALL=C sort || true
 }
 
 # source_files <source> — every SKILL.md in one source, sorted.
@@ -134,6 +154,7 @@ count_lines() { awk 'NF { n++ } END { print n + 0 }'; }
 
 if [ "$LIST" -eq 1 ]; then
   while IFS='|' read -r pack source selector; do
+    resolve "$source"
     printf '%-20s %3s skills  source: %s\n' "$pack" \
       "$(pack_files "$source" "$selector" | count_lines)" "$(source_label "$source")"
   done <<<"$PACKS"
@@ -145,6 +166,7 @@ fi
 # full marketing index was 66KB, which the harness truncates.
 while IFS='|' read -r pack source selector; do
   [ "$pack" = "$TARGET" ] || continue
+  resolve "$source"
   files="$(pack_files "$source" "$selector")"
   printf 'PACK %s: %s skills. Load one with /superskills <skill-name>.\n' \
     "$TARGET" "$(printf '%s\n' "$files" | count_lines)"
@@ -165,6 +187,7 @@ esac
 hits=()
 hit_sources=()
 for source in $SOURCES; do
+  resolve "$source"
   while IFS=$'\t' read -r f name; do
     [ -n "$f" ] || continue
     dir="${f%/SKILL.md}"

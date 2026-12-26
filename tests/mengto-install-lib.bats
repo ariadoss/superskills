@@ -457,3 +457,13 @@ run_setup() {
   run mengto_clone_vetted "$D" "$URL"
   ok
 }
+
+@test "mengto_clone_vetted rejects a clean, recorded clone of another origin" {
+  mkdir -p "$D"; git clone -q "$W" "$D/c"; C="$D/c"
+  vet_gate_record_set mengto-skills "$BASE"
+  git -C "$C" remote set-url origin https://example.invalid/other/Skills
+  [ "$(git -C "$C" rev-parse HEAD)" = "$BASE" ] || false
+  [ -z "$(git -C "$C" status --porcelain)" ] || false
+  run mengto_clone_vetted "$C"
+  [ "$status" -eq 1 ]
+}
