@@ -65,9 +65,9 @@ fi
 
 ### Step 2: Act on the output
 
-- **A pack** (`design`, `marketing`, or another that `--list` shows): the first line is the pack's skill count,
-  then one line per skill (name, short description). Quote that count, never
-  count the lines yourself. Tell the user the pack is loaded. Do not read any
+- **A pack** (`design`, `marketing`, or another that `--list` shows): the first
+  line is the pack's skill count, then one line per skill (name, short
+  description). Quote that count, never count the lines yourself. Tell the user the pack is loaded. Do not read any
   skill body yet. When a task matches a line, load it with `/superskills <name>`.
   A `source:` line under the count says where the pack was read from; mention it
   if it says `missing` or `not vetted`.
