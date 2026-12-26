@@ -109,9 +109,10 @@ scan or copy one any other way, and never add a second gate path.
   `--accept-findings <sha>` for the sync scripts. An inherited `SS_VET_ACCEPT`
   is ignored by both.
 - A real gstack or MengTo clone that is already installed is updated only by
-  `./setup --upgrade-third-party` (which `/superskills-upgrade` runs). Plain
-  `./setup` can install a missing clone, or replace a vendor copy, through the
-  same gate.
+  `./setup --upgrade-third-party` (which `/superskills-upgrade` runs): gstack
+  whatever packs are selected, linking no new gstack skill without the `gstack`
+  pack, and MengTo only when `mengto` is selected. Plain `./setup` can install a
+  missing clone, or replace a vendor copy, through the same gate.
 - **gstack's own `auto_upgrade` bypasses the gate**, and so does
   `/gstack-upgrade`. `./setup` warns when `auto_upgrade` is on, and when an
   install has moved off its vetted commit. It prints the `gstack-config` command
@@ -157,12 +158,6 @@ and pins it in `VETTED`. A hold leaves the snapshot unchanged and keeps no held
 tree: read the report it names with `/vet-skill`, and only after that review
 rerun with `--accept-findings <sha>`.
 
-`./setup` treats that snapshot as a stopgap only
-(`scripts/lib/gstack-install-lib.sh`, tested by
-`tests/gstack-install-lib.bats`). On a vendor-copy install it retries the real
-clone on every run while the clone fails. A clone the gate held is not
-downloaded again until `--upgrade-third-party` or a matching `--accept <sha>`.
-
 It copies every skill's SKILL.md plus the sections/specialists/checklist
 markdown those bodies load, `docs/*.md`, VERSION, CLAUDE.md and gstack's own
 `setup` (so `./setup`'s clone-failed fallback can still link the skills), never
@@ -170,6 +165,12 @@ other code or build output, and removes anything no longer upstream. Tested by
 `tests/sync-gstack.bats`. It also regenerates `skills/basic-review/checklist.md`, the
 copy of gstack's review checklist that `/basic-review` ships so it works without
 gstack; `tests/basic-review.bats` fails if that copy drifts.
+
+`./setup` treats that snapshot as a stopgap only
+(`scripts/lib/gstack-install-lib.sh`, tested by
+`tests/gstack-install-lib.bats`). On a vendor-copy install it retries the real
+clone on every run while the clone fails. A clone the gate held is not
+downloaded again until `--upgrade-third-party` or a matching `--accept <sha>`.
 
 ### Keeping the `vendor/strix-knowledge` snapshot current
 

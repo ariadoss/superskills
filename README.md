@@ -15,7 +15,7 @@ cd ~/.claude/skills/superskills && ./setup
 ```
 
 Setup will:
-- Install gstack (Garry Tan's virtual engineering team skills) when the `gstack` pack is selected (off by default; an existing gstack install is left as-is either way). A real clone is the goal, and it is scanned by the vet gate before anything in it runs. A broken partial install is moved aside. If the clone fails or the gate holds it, the vendored snapshot goes in as a stopgap. A failed clone is retried on every later `./setup` run; a held one waits for `--upgrade-third-party` or `--accept <sha>`. A real install is updated only by `./setup --upgrade-third-party`, which `/superskills-upgrade` runs. gstack's own `auto_upgrade` skips the gate, and setup warns when it is on
+- Install gstack (Garry Tan's virtual engineering team skills) when the `gstack` pack is selected (off by default; without the pack an existing gstack install is left as-is unless you pass `--upgrade-third-party`). A real clone is the goal, and it is scanned by the vet gate before anything in it runs. A broken partial install is moved aside. If the clone fails or the gate holds it, the vendored snapshot goes in as a stopgap. A failed clone is retried on every later `./setup` run; a held one waits for `--upgrade-third-party` or `--accept <sha>`. A real install is updated only by `./setup --upgrade-third-party`, which `/superskills-upgrade` runs. gstack's own `auto_upgrade` skips the gate, and setup warns when it is on
 - Install `bun` if needed (only when gstack is being installed; required by gstack's browser tool)
 - Prompt you to connect knowledge base repos (optional)
 - Check for optional dependencies (clearwing, ffuf; Shannon, the autonomous web-app pentester, is vendored in-repo at `vendor/shannon` — nothing to install)
@@ -86,7 +86,7 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
 | Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all three plugins |
 
-To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that calls third-party services that bill you.
+To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you.
 
 The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
 

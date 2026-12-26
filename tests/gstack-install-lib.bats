@@ -273,7 +273,7 @@ ran_upstream() { find "$BATS_TEST_TMPDIR" \( -name .setup-ran -o -name .config-r
   rm "$(report)"
   ensure; ok
   [ "${#lines[@]}" -eq 1 ] || { echo "$output"; return 1; }
-  [[ "$output" == *"[info] gstack: the clone is held at $NEW"*"--upgrade-third-party --accept $NEW"* ]] || false
+  [[ "$output" == *"[hold] gstack: the clone is held at $NEW"*"--upgrade-third-party --accept $NEW"* ]] || false
   [ ! -e "$(report)" ] || false
   is_vendor
 }
@@ -596,7 +596,10 @@ untouched() {
   [[ "$output" == *"changed outside superskills"* ]] || false
   git -C "$DEST" reset -q --hard "$held"
   publish_clean
+  # The fake setup's marker, untracked here: it would park the old tree.
+  rm -f "$DEST/.setup-ran"
   upgrade; ok
+  [ -z "$(parked)" ] || false
   [ "$(head_of)" = "$NEW" ] || false
   [ "$(record)" = "$NEW" ]
 }
@@ -704,8 +707,75 @@ run_setup() { /bin/bash "$REPO_ROOT/setup" -q --no-knowledge "$@" </dev/null 2>"
   [ "$(record)" = "$NEW" ]
 }
 
-@test "setup: without the gstack pack the flag leaves gstack alone" {
-  setup_install; publish_clean
+# An upstream whose setup links skills the way gstack's does: a marked
+# directory per skill with SKILL.md linked into the clone, and a copied alias.
+publish_linking_setup() {
+  mkdir -p "$WORK/retro"
+  printf -- '---\nname: retro\ndescription: d\n---\nbody\n' > "$WORK/retro/SKILL.md"
+  cat > "$WORK/setup" <<'SH'
+#!/bin/sh
+d=$(cd "$(dirname "$0")" && pwd); s=$(dirname "$d")
+for n in browse retro; do
+  mkdir -p "$s/$n"; ln -snf "$d/$n/SKILL.md" "$s/$n/SKILL.md"; : > "$s/$n/.gstack-owned"
+done
+mkdir -p "$s/_gstack-command"; cp "$d/SKILL.md" "$s/_gstack-command/SKILL.md"
+: > "$s/_gstack-command/.gstack-owned"
+ln -snf "$d/retro" "$s/retro-alias"
+touch "$d/.setup-ran"
+SH
+  NEW="$(ci linking)"; publish
+}
+
+@test "setup: without the gstack pack the flag still upgrades a real clone, linking no new gstack skill" {
+  setup_install; publish_linking_setup
+  S="$HOME/.claude/skills"
+  # Already there before the upgrade: one of gstack's own, and a user's.
+  mkdir -p "$S/office-hours" "$S/mine"; : > "$S/office-hours/.gstack-owned"; echo x > "$S/mine/SKILL.md"
   run_setup --packs coding --upgrade-third-party
-  [ "$(git -C "$G" rev-parse HEAD)" = "$OLD" ]
+  [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ] || { cat "$ERR"; return 1; }
+  [ "$(record)" = "$NEW" ] || false
+  [ -f "$G/.setup-ran" ] || false
+  [ "$(readlink "$S/browse/SKILL.md")" = "$G/browse/SKILL.md" ] || false
+  [ ! -e "$S/retro" ] || false
+  [ ! -e "$S/_gstack-command" ] || false
+  [ ! -L "$S/retro-alias" ] || false
+  [ -f "$S/office-hours/.gstack-owned" ] || false
+  [ -f "$S/mine/SKILL.md" ]
+}
+
+@test "setup: with the gstack pack the upgrade keeps what gstack's setup linked" {
+  setup_install; publish_linking_setup
+  run_setup --packs coding,gstack --upgrade-third-party
+  [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ] || { cat "$ERR"; return 1; }
+  [ -f "$HOME/.claude/skills/_gstack-command/SKILL.md" ] || false
+  [ -e "$HOME/.claude/skills/retro/SKILL.md" ]
+}
+
+@test "setup: without the gstack pack the flag leaves a vendor copy alone" {
+  setup_install; publish_clean
+  rm -rf "$G"; cp -R "$VENDOR" "$G"; touch "$G/.superskills-vendor-copy"
+  run_setup --packs coding --upgrade-third-party
+  is_vendor_at "$G"
+}
+is_vendor_at() { [ -f "$1/.superskills-vendor-copy" ] && [ ! -d "$1/.git" ]; }
+
+# The fake gstack setup TERMs the swap subshell: the lock holder's direct child.
+@test "setup: an interrupted gstack upgrade stops setup with the signal's status" {
+  setup_install
+  cat > "$WORK/setup" <<'SH'
+#!/bin/sh
+main=$(cat "$SS_VET_STATE_DIR/locks/gstack.lock"); p=$$
+while :; do
+  up=$(ps -o ppid= -p "$p" | tr -d ' ')
+  [ "$up" = "$main" ] && break
+  p=$up
+done
+kill -TERM "$p"
+SH
+  NEW="$(ci interrupt)"; publish
+  run run_setup --packs coding,gstack --upgrade-third-party
+  [ "$status" -eq 143 ] || { echo "status $status"; cat "$ERR"; return 1; }
+  grep -qF "[hold] gstack: the upgrade was interrupted" "$ERR" || { cat "$ERR"; return 1; }
+  [ "$(git -C "$G" rev-parse HEAD)" = "$OLD" ] || false
+  [ ! -e "$HOME/.claude/skills/browse" ]
 }

@@ -116,7 +116,8 @@ gstack_install_from_vendor() {
 }
 
 # The delta base: our record, else the commit the vendor snapshot was vetted at,
-# else - (the whole tree).
+# else - (the whole tree). SS_VETTED_DIR points the record reader at the vendor
+# dir, so it reads the VETTED file there.
 _gstack_base() {
     vet_gate_record_get "$GSTACK_RECORD" \
         || SS_VETTED_DIR="$1" vet_gate_record_get VETTED \
@@ -214,7 +215,8 @@ _gstack_upgrade_locked() {
         1) log "  [hold] gstack: the upgrade's move-in failed; kept the previous install"; return 0 ;;
         2) log "  [hold] gstack: the new version's setup failed; kept the previous install; see $(_gstack_setup_log)"; return 0 ;;
         3) log "  [hold] gstack: the upgrade failed and the previous install is not back in place"; return 0 ;;
-        *) log "  [hold] gstack: the upgrade was interrupted; kept the previous install"; return 0 ;;
+        # Passed up, so Ctrl-C stops ./setup too.
+        *) log "  [hold] gstack: the upgrade was interrupted; kept the previous install"; return "$rc" ;;
     esac
     log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
 }
@@ -241,6 +243,49 @@ _gstack_swap() (
         log "  [warn] gstack: the replaced install had local changes; kept at $VET_GATE_PREV"
     fi
 )
+
+# The names in a skills directory, one per line.
+_gstack_entries() {
+    local entry
+    for entry in "$1"/* "$1"/.[!.]*; do
+        { [ -e "$entry" ] || [ -L "$entry" ]; } && printf '%s\n' "${entry##*/}"
+    done
+    return 0
+}
+
+# Remove every skill entry gstack's setup made that is not in <before>. Only
+# what is provably gstack's: its own marker, or a link into the clone.
+_gstack_unlink_added() {
+    local skills="$1" dir="$2" before="$3" name entry
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        case $'\n'"$before"$'\n' in *$'\n'"$name"$'\n'*) continue ;; esac
+        entry="$skills/$name"
+        if [ -L "$entry" ]; then
+            case "$(readlink "$entry")" in "$dir"|"$dir"/*) rm -f "$entry" ;; esac
+        elif [ -f "$entry/.gstack-owned" ]; then
+            rm -rf "$entry"
+        elif [ -L "$entry/SKILL.md" ]; then
+            case "$(readlink "$entry/SKILL.md")" in
+                "$dir"/*) rm -f "$entry/SKILL.md"; rmdir "$entry" 2>/dev/null || true ;;
+            esac
+        fi
+    done <<<"$(_gstack_entries "$skills")"
+    return 0
+}
+
+# gstack_upgrade_unlinked <dir> <vendor_dir> [url]: gstack_upgrade for a user
+# without the gstack pack. gstack's own setup has to run (it builds what the
+# coding pack's skills use) and links its skills as it goes; those it added are
+# removed again. ./setup then links what the selected packs name.
+gstack_upgrade_unlinked() {
+    local skills before rc=0
+    skills="$(dirname "$1")"
+    before="$(_gstack_entries "$skills")"
+    gstack_upgrade "$@" || rc=$?
+    _gstack_unlink_added "$skills" "$1" "$before"
+    return "$rc"
+}
 
 # → 0 when a real install's HEAD is not the vetted record. Offline. With no
 # record there is nothing to compare.
@@ -315,7 +360,7 @@ _gstack_ensure_locked() {
         vendor)
             if [ "$upgrade" -eq 0 ] && [ -z "$accept" ] \
                 && held="$(vet_gate_hold_get "$GSTACK_RECORD")"; then
-                log "  [info] gstack: the clone is held at $held; $(vet_gate_review_hint "$GSTACK_RECORD" "$held")"
+                log "  [hold] gstack: the clone is held at $held; $(vet_gate_review_hint "$GSTACK_RECORD" "$held")"
                 return 0
             fi
             log "  [install] gstack is on the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) — trying the real clone again" ;;
