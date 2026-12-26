@@ -84,20 +84,22 @@ gstack_keep_skills() {
 # gstack prints why its setup failed, and the fix, so its output is kept.
 _gstack_setup_log() { printf '%s/logs/%s-setup.log' "$(_vet_state)" "$GSTACK_RECORD"; }
 
-# Run gstack's bundled setup, if present, and return its status.
+# _gstack_own_setup <dir> [flag...] — run gstack's bundled setup quietly, if
+# present, and return its status.
 _gstack_own_setup() {
     local dir="$1"
+    shift
     [ -x "$dir/setup" ] || return 0
     gstack_keep_skills "$dir"
     local out
     out="$(_gstack_setup_log)"
     mkdir -p "$(dirname "$out")" || return 1
-    (cd "$dir" && ./setup -q --no-prefix >"$out" 2>&1)
+    (cd "$dir" && ./setup -q "$@" >"$out" 2>&1)
 }
 
 # gstack_run_own_setup <dir> — the same, never fatal.
 gstack_run_own_setup() {
-    _gstack_own_setup "$1" || {
+    _gstack_own_setup "$1" --no-prefix || {
         log "  [warn] gstack's own setup failed — skills may need manual activation; see $(_gstack_setup_log)"
     }
     return 0
@@ -167,20 +169,32 @@ _gstack_adopt() {
 # gstack_upgrade <dir> <vendor_dir> [url] — vet upstream against what is
 # installed and swap it in. Only for a real install; never fatal to it: a hold,
 # a failed clone, move or gstack setup leaves <dir> and the record as they were.
-gstack_upgrade() {
-    local dir="$1" vendor="$2" url="${3:-$GSTACK_UPSTREAM_URL_DEFAULT}" rc=0
+gstack_upgrade() { _gstack_upgrade linked "$@"; }
+
+# gstack_upgrade_unlinked <dir> <vendor_dir> [url]: gstack_upgrade for a user
+# without the gstack pack. gstack's own setup has to run (it builds what the
+# coding pack's skills use) and links its skills as it goes; those it added are
+# removed again. ./setup then links what the selected packs name.
+gstack_upgrade_unlinked() { _gstack_upgrade unlinked "$@"; }
+
+# _gstack_upgrade <linked|unlinked> <dir> <vendor_dir> [url]
+_gstack_upgrade() {
+    local mode="$1" dir="$2" vendor="$3" url="${4:-$GSTACK_UPSTREAM_URL_DEFAULT}" rc=0 skills before=""
+    skills="$(dirname "$dir")"
     if ! vet_gate_lock "$GSTACK_RECORD"; then
         log "  [warn] gstack: ${VET_GATE_LOCK_ERROR:-another run holds the lock}; skipped"
         return 0
     fi
     # Held through gstack's setup: the old tree may still have to come back.
-    _gstack_with_retries _gstack_upgrade_locked "$dir" "$vendor" "$url" || rc=$?
+    if [ "$mode" = unlinked ]; then before="$(_gstack_entries "$skills")"; fi
+    _gstack_with_retries _gstack_upgrade_locked "$mode" "$dir" "$vendor" "$url" || rc=$?
+    if [ "$mode" = unlinked ]; then _gstack_unlink_added "$skills" "$dir" "$before"; fi
     vet_gate_unlock "$GSTACK_RECORD"
     return "$rc"
 }
 
 _gstack_upgrade_locked() {
-    local dir="$1" vendor="$2" url="$3" rc=0 base rev=HEAD accept keep=""
+    local mode="$1" dir="$2" vendor="$3" url="$4" rc=0 base rev=HEAD accept keep=""
     [ "$(gstack_install_state "$dir")" = real ] || return 0
     if accept="$(vet_gate_accept_for "$GSTACK_RECORD")"; then rev="$accept"; fi
     _gstack_adopt "$dir" "$vendor"
@@ -206,7 +220,7 @@ _gstack_upgrade_locked() {
         return 0
     fi
     rc=0
-    _gstack_swap "$dir" "$keep" || rc=$?
+    _gstack_swap "$mode" "$dir" "$keep" || rc=$?
     case "$rc" in
         0) ;;
         1) log "  [hold] gstack: the upgrade's move-in failed; kept the previous install"; return 0 ;;
@@ -218,13 +232,18 @@ _gstack_upgrade_locked() {
     log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
 }
 
+# _gstack_swap <linked|unlinked> <dir> <keep|""> — move the staged tree in and run
+# gstack's setup.
 # Its own subshell, so the traps that restore the old tree on an interrupt never
 # replace the caller's. The traps' names are not local anywhere: bash 3.2 drops
 # the callers' locals before an EXIT trap runs.
 # → 0, 1 the move-in failed, 2 gstack's setup failed, 3 the old tree could not
 # be put back, 130/143 interrupted.
 _gstack_swap() (
-    _swap_dir="$1" _swap_keep="$2"
+    _swap_dir="$2" _swap_keep="$3"
+    # Without the pack gstack is the user's own: no flag, so gstack's setup uses
+    # the prefix choice they saved and their /gstack-* links stay.
+    if [ "$1" = linked ]; then set -- --no-prefix; else set --; fi
     VET_GATE_PREV="" VET_GATE_PARKED=0
     trap 'vet_gate_rollback "$GSTACK_RECORD" "$_swap_dir" || exit 3' EXIT
     trap 'exit 130' INT
@@ -233,7 +252,7 @@ _gstack_swap() (
     # A shell without bun on PATH (an agent's, a non-login one) would fail
     # gstack's setup. ./setup installs bun only for a non-real install.
     if [ -d "$HOME/.bun/bin" ]; then PATH="$HOME/.bun/bin:$PATH"; fi
-    _gstack_own_setup "$_swap_dir" || exit 2
+    _gstack_own_setup "$_swap_dir" "$@" || exit 2
     trap - EXIT
     vet_gate_commit "$GSTACK_RECORD" "$_swap_keep"
     if [ -n "$_swap_keep" ]; then
@@ -269,19 +288,6 @@ _gstack_unlink_added() {
         fi
     done <<<"$(_gstack_entries "$skills")"
     return 0
-}
-
-# gstack_upgrade_unlinked <dir> <vendor_dir> [url]: gstack_upgrade for a user
-# without the gstack pack. gstack's own setup has to run (it builds what the
-# coding pack's skills use) and links its skills as it goes; those it added are
-# removed again. ./setup then links what the selected packs name.
-gstack_upgrade_unlinked() {
-    local skills before rc=0
-    skills="$(dirname "$1")"
-    before="$(_gstack_entries "$skills")"
-    gstack_upgrade "$@" || rc=$?
-    _gstack_unlink_added "$skills" "$1" "$before"
-    return "$rc"
 }
 
 # → 0 when a real install's HEAD is not the vetted record. Offline. With no

@@ -885,3 +885,47 @@ SH
   [ ! -e "$G" ] || false
   [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ]
 }
+
+# --- the prefix choice ---
+
+# A gstack setup that notes its arguments and names its links as gstack's does:
+# --no-prefix saves unprefixed, no flag uses the saved choice, and the link of
+# the other naming is removed.
+publish_prefix_setup() {
+  mkdir -p "$WORK/retro"
+  printf -- '---\nname: retro\ndescription: d\n---\nbody\n' > "$WORK/retro/SKILL.md"
+  cat > "$WORK/setup" <<'SH'
+#!/bin/sh
+d=$(cd "$(dirname "$0")" && pwd); s=$(dirname "$d"); saved="$HOME/.gstack/prefix"
+echo "$*" > "$d/.setup-ran"; mkdir -p "$HOME/.gstack"
+for a; do if [ "$a" = --no-prefix ]; then echo false > "$saved"; fi; done
+if [ "$(cat "$saved" 2>/dev/null)" = true ]; then new=gstack-retro old=retro; else new=retro old=gstack-retro; fi
+rm -f "${s:?}/${old:?}/SKILL.md" "${s:?}/${old:?}/.gstack-owned"
+if [ -d "$s/$old" ]; then rmdir "${s:?}/${old:?}"; fi
+mkdir -p "$s/$new"; ln -snf "$d/retro/SKILL.md" "$s/$new/SKILL.md"; : > "$s/$new/.gstack-owned"
+SH
+  NEW="$(ci prefix)"; publish
+}
+
+@test "upgrade: gstack's setup gets --no-prefix with the pack, the saved choice without it" {
+  installed; publish_prefix_setup
+  upgrade; ok
+  [ "$(cat "$DEST/.setup-ran")" = "-q --no-prefix" ] || false
+  publish_clean
+  run gstack_upgrade_unlinked "$DEST" "$VENDOR" "$URL"; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  [ "$(cat "$DEST/.setup-ran")" = "-q" ]
+}
+
+@test "setup: without the gstack pack an upgrade keeps the user's /gstack-* skills" {
+  setup_install; publish_prefix_setup
+  S="$HOME/.claude/skills"
+  mkdir -p "$HOME/.gstack" "$S/gstack-retro"; echo true > "$HOME/.gstack/prefix"
+  ln -s "$G/retro/SKILL.md" "$S/gstack-retro/SKILL.md"; : > "$S/gstack-retro/.gstack-owned"
+  run_setup --packs coding --upgrade-third-party
+  [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ] || { cat "$ERR"; return 1; }
+  [ "$(cat "$HOME/.gstack/prefix")" = true ] || false
+  [ "$(readlink "$S/gstack-retro/SKILL.md")" = "$G/retro/SKILL.md" ] || false
+  [ -e "$S/gstack-retro/SKILL.md" ] || false
+  [ ! -e "$S/retro" ]
+}
