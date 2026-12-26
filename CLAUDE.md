@@ -207,8 +207,8 @@ points at, update the tier->playbook table in `skills/pentest/SKILL.md`.
 
 `vendor/mengto-skills/` is a **text-only** snapshot of
 [`MengTo/Skills`](https://github.com/MengTo/Skills) (MIT): `agent-skills/**`
-markdown and YAML, plus `LICENSE` and `README.md`. Scripts, demos, media, links
-and executables are never copied. Refresh deliberately (never automatically):
+markdown and YAML, plus `LICENSE` and `README.md`. Scripts, media, links and
+executables are never copied. Refresh deliberately (never automatically):
 
 ```bash
 ./scripts/sync-mengto-skills.sh --rev <sha|tag|HEAD>
