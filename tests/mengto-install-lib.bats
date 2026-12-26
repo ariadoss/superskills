@@ -467,3 +467,20 @@ run_setup() {
   run mengto_clone_vetted "$C"
   [ "$status" -eq 1 ]
 }
+
+@test "an accept sha that gstack holds never becomes mengto's rev" {
+  other="$(printf '%040d' 2)"; vet_gate_hold_set gstack "$other"
+  SS_VET_ACCEPT="$other" ensure "$URL"; ok
+  is_clone || false
+  [ "$(record)" = "$BASE" ]
+}
+
+@test "a held vendor copy is not re-downloaded for another source's accept sha" {
+  publish_steering
+  ensure "$URL"; ok
+  forget_report
+  SS_VET_ACCEPT="$(printf '%040d' 2)" ensure "$URL"; ok
+  [[ "$output" == *"[info]"*"held at $NEW"* ]] || false
+  run downloaded
+  [ "$status" -ne 0 ]
+}

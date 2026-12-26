@@ -48,6 +48,8 @@ fake_root() {
 
 # --- records ---
 
+NEW_SHA=1111111111111111111111111111111111111111
+env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
 @test "records round-trip and reject a non-sha" {
   run vet_gate_record_get gstack
   [ "$status" -eq 1 ] || false
@@ -439,4 +441,35 @@ fake_root() {
   [ "$status" -eq 0 ] || false
   [[ "$output" == *"rc=1"*"[ok] demo vetted"*"$NEW"* ]] || false
   [ ! -e "$LOCK" ]
+}
+
+# ── hold markers, accept scoping, move-in (shared by the installers) ──
+
+@test "hold marker: set, get and clear; a non-commit is never returned" {
+  run vet_gate_hold_get demo
+  [ "$status" -eq 1 ] || false
+  vet_gate_hold_set demo "$NEW_SHA"
+  [ "$(vet_gate_hold_get demo)" = "$NEW_SHA" ] || false
+  [ "$(cat "$SS_VET_STATE_DIR/holds/demo")" = "$NEW_SHA" ] || false
+  vet_gate_hold_clear demo
+  [ ! -e "$SS_VET_STATE_DIR/holds/demo" ] || false
+  echo junk > "$SS_VET_STATE_DIR/holds/demo"
+  run vet_gate_hold_get demo
+  [ "$status" -eq 1 ]
+}
+
+@test "accept_for: only this name's held commit, from its marker or its report" {
+  other="$(printf '%040d' 2)"
+  run env_accept "$NEW_SHA"
+  [ "$status" -eq 1 ] || false
+  vet_gate_hold_set demo "$NEW_SHA"
+  [ "$(env_accept "$NEW_SHA")" = "$NEW_SHA" ] || false
+  run env_accept "$other"
+  [ "$status" -eq 1 ] || false
+  run env_accept ""
+  [ "$status" -eq 1 ] || false
+  vet_gate_hold_clear demo
+  mkdir -p "$(dirname "$(report)")"
+  printf '{"verdict":"hold","head":"%s","changed":1,"findings":[],"reasons":["x"]}' "$other" > "$(report)"
+  [ "$(env_accept "$other")" = "$other" ]
 }

@@ -6,6 +6,8 @@
 #   vet_gate_promote <name> <url> <dir> <base|-> [rev]   clone, gate, then $VET_GATE_STAGED
 #   vet_gate_lock <name> / vet_gate_unlock <name>  hold across the caller's swap
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
+#   vet_gate_install <name> <dir>   move $VET_GATE_STAGED in and record it
+#   vet_gate_hold_get|set|clear <name>, vet_gate_accept_for <name>
 #
 # Nothing unvetted is ever put inside a tool's skills directory, where it would
 # load as a skill: staging and held trees live in the state directory.
@@ -326,4 +328,65 @@ _vet_promote() {
         log "  [warn] $name: could not keep the held tree at $state/held/$name-$sha"
     fi
     exit 1
+}
+
+# vet_gate_install <name> <dir> → 0, or 1 with <dir> as it was. Moves the tree
+# vet_gate_promote staged to <dir> and records its commit. An existing tree waits
+# in the state directory (never beside <dir>) and comes back if the move fails.
+vet_gate_install() {
+    local name="$1" dir="$2" prev="" head
+    if [ -e "$dir" ]; then
+        prev="$(_vet_state)/prev/$name-$(date +%Y%m%d%H%M%S)-$$"
+        mkdir -p "$(dirname "$prev")" && mv "$dir" "$prev" || return 1
+    fi
+    if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
+        if [ -n "$prev" ]; then
+            mv "$prev" "$dir" || log "  [warn] $name: the previous install is at $prev"
+        fi
+        return 1
+    fi
+    head="$(vet_gate_report_head "$(vet_gate_report_path "$name")")" \
+        && vet_gate_record_set "$name" "$head" \
+        || log "  [warn] $name: could not record the vetted commit"
+    if [ -n "$prev" ]; then rm -rf "$prev"; fi
+}
+
+# A hold marker is the commit the last gate run held. It stops plain runs
+# downloading a clone that would be held again.
+_vet_hold_file() { printf '%s/holds/%s' "$(_vet_state)" "$1"; }
+
+# vet_gate_hold_get <name> → prints the held commit, or 1 when there is none.
+vet_gate_hold_get() {
+    local sha
+    sha="$(head -n 1 "$(_vet_hold_file "$1")" 2>/dev/null)" && _vet_is_sha "$sha" || return 1
+    printf '%s\n' "$sha"
+}
+
+# vet_gate_hold_set <name> <sha> — never fatal.
+vet_gate_hold_set() {
+    local file
+    file="$(_vet_hold_file "$1")"
+    mkdir -p "$(dirname "$file")" && printf '%s\n' "$2" > "$file" \
+        || log "  [warn] $1: could not note the hold; the next run downloads again"
+}
+
+# vet_gate_hold_clear <name>
+vet_gate_hold_clear() { rm -f "$(_vet_hold_file "$1")"; }
+
+# vet_gate_accept_for <name> → prints SS_VET_ACCEPT when it is <name>'s held
+# commit (marker or last report), else 1. One flag serves every source, so
+# another source's commit must never become this one's rev.
+vet_gate_accept_for() {
+    local sha="${SS_VET_ACCEPT:-}"
+    _vet_is_sha "$sha" || return 1
+    [ "$sha" = "$(vet_gate_hold_get "$1")" ] \
+        || [ "$sha" = "$(vet_gate_report_head "$(vet_gate_report_path "$1")")" ] || return 1
+    printf '%s\n' "$sha"
+}
+
+# vet_gate_review_hint <name> <sha> [setup flags] — how to review the held commit
+# and install it.
+vet_gate_review_hint() {
+    printf 'review with /vet-skill %s/held/%s-%s, then ./setup %s--upgrade-third-party --accept %s' \
+        "$(_vet_state)" "$1" "$2" "${3:+$3 }" "$2"
 }

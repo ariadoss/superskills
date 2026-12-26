@@ -10,8 +10,8 @@
 #   real      .git whose origin is the upstream     leave it; --upgrade re-vets
 #   other     anything else, other git repos too    leave it alone
 #
-# SS_VET_ACCEPT (setup --accept) ignores the hold and vets exactly that commit,
-# even after upstream has moved on.
+# SS_VET_ACCEPT (setup --accept) naming this clone's held commit ignores the hold
+# and vets exactly that commit, even after upstream has moved on.
 #
 # The clone is third-party data: nothing in it is run, sourced or installed, and
 # nothing is linked into any tool. It lives outside every tool's directory so
@@ -70,22 +70,22 @@ _mengto_dir_allowed() {
     esac
 }
 
-# The commit the last gate run held. It stops plain runs downloading a clone that
-# would be held again.
-_mengto_hold_file() { printf '%s/holds/%s' "$(_vet_state)" "$MENGTO_RECORD"; }
-
-_mengto_hold_set() {
-    local file
-    file="$(_mengto_hold_file)"
-    mkdir -p "$(dirname "$file")" && printf '%s\n' "$1" > "$file" \
-        || log "  [warn] mengto: could not note the hold; the next run downloads again"
+# → the commit --accept asks this clone to install, or 1. With nothing held or
+# reported here yet, a commit reviewed elsewhere is taken, unless gstack's.
+_mengto_accept() {
+    vet_gate_accept_for "$MENGTO_RECORD" && return 0
+    _vet_is_sha "${SS_VET_ACCEPT:-}" || return 1
+    if vet_gate_hold_get "$MENGTO_RECORD" >/dev/null \
+        || [ -f "$(vet_gate_report_path "$MENGTO_RECORD")" ] \
+        || vet_gate_accept_for gstack >/dev/null; then
+        return 1
+    fi
+    printf '%s\n' "$SS_VET_ACCEPT"
 }
 
-# How to review the held commit <sha> and install it. The packs are spelled out
-# because --packs replaces the saved selection.
+# The packs are spelled out because --packs replaces the saved selection.
 _mengto_review_hint() {
-    printf 'review with /vet-skill %s/held/%s-%s, then ./setup --packs %s --upgrade-third-party --accept %s' \
-        "$(_vet_state)" "$MENGTO_RECORD" "$1" "${SS_PACKS:-coding,mengto}" "$1"
+    vet_gate_review_hint "$MENGTO_RECORD" "$1" "--packs ${SS_PACKS:-coding,mengto}"
 }
 
 # Copied beside <dir> and renamed, so an interrupted copy is never taken for one.
@@ -99,26 +99,6 @@ _mengto_from_vendor() {
     fi
     rm -rf "$tmp"
     return 1
-}
-
-# Move the vetted tree to <dir> and record its commit. An existing tree waits in
-# the state directory (never beside <dir>) and comes back if the move-in fails.
-_mengto_move_in() {
-    local dir="$1" prev="" head
-    if [ -e "$dir" ]; then
-        prev="$(_vet_state)/prev/mengto-skills-$(date +%Y%m%d%H%M%S)-$$"
-        mkdir -p "$(dirname "$prev")" && mv "$dir" "$prev" || return 1
-    fi
-    if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
-        if [ -n "$prev" ]; then
-            mv "$prev" "$dir" || log "  [warn] mengto: the previous install is at $prev"
-        fi
-        return 1
-    fi
-    head="$(vet_gate_report_head "$(vet_gate_report_path "$MENGTO_RECORD")")" \
-        && vet_gate_record_set "$MENGTO_RECORD" "$head" \
-        || log "  [warn] mengto: could not record the vetted commit"
-    if [ -n "$prev" ]; then rm -rf "$prev"; fi
 }
 
 # mengto_ensure <dir> <vendor_dir> [url] [--upgrade] → 0 when <dir> was left
@@ -148,12 +128,13 @@ mengto_ensure() {
 _mengto_ensure_locked() {
     local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
     local state base held accept="" rev=HEAD
-    if _vet_is_sha "${SS_VET_ACCEPT:-}"; then accept="$SS_VET_ACCEPT" rev="$SS_VET_ACCEPT"; fi
+    # Read before the absent branch clears the marker it is matched against.
+    if accept="$(_mengto_accept)"; then rev="$accept"; fi
     state="$(mengto_install_state "$dir" "$url")"
     case "$state" in
         absent)
             # A hold describes an install that is gone.
-            rm -f "$(_mengto_hold_file)" ;;
+            vet_gate_hold_clear "$MENGTO_RECORD" ;;
         other)
             log "  [warn] mengto: $dir is not a superskills install; left alone"
             return 0 ;;
@@ -164,7 +145,7 @@ _mengto_ensure_locked() {
             fi ;;
         vendor)
             if [ "$upgrade" -eq 0 ] && [ -z "$accept" ] \
-                && held="$(head -n 1 "$(_mengto_hold_file)" 2>/dev/null)"; then
+                && held="$(vet_gate_hold_get "$MENGTO_RECORD")"; then
                 log "  [info] mengto: the clone is held at $held; $(_mengto_review_hint "$held")"
                 return 0
             fi ;;
@@ -175,9 +156,9 @@ _mengto_ensure_locked() {
     vet_gate_promote "$MENGTO_RECORD" "$url" "$dir" "$base" "$rev" || rc=$?
     case "$rc" in
         0)
-            rm -f "$(_mengto_hold_file)"
+            vet_gate_hold_clear "$MENGTO_RECORD"
             # A vendor copy or older clone is replaced; either way it was ours.
-            if _mengto_move_in "$dir"; then
+            if vet_gate_install "$MENGTO_RECORD" "$dir"; then
                 log "  [ok] mengto skills vetted and installed at $dir"
                 rc=0
             else
@@ -189,7 +170,7 @@ _mengto_ensure_locked() {
             # Only a hold (1) is remembered; a failed clone (2) retries each run.
             if [ "$rc" -eq 1 ] \
                 && held="$(vet_gate_report_head "$(vet_gate_report_path "$MENGTO_RECORD")")"; then
-                _mengto_hold_set "$held"
+                vet_gate_hold_set "$MENGTO_RECORD" "$held"
                 log "  [hold] mengto: $(_mengto_review_hint "$held")"
             fi
             rc=0
