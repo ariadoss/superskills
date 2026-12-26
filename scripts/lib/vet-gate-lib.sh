@@ -459,12 +459,20 @@ _vet_prune_prev() {
     done
 }
 
+# vet_gate_record_passed <name> — record the commit in the last report. Only
+# after vet_gate_promote returned 0 in this run, so that commit passed or was
+# accepted. Never fatal.
+vet_gate_record_passed() {
+    local head
+    head="$(vet_gate_report_head "$(vet_gate_report_path "$1")")" \
+        && vet_gate_record_set "$1" "$head" \
+        || log "  [warn] $1: could not record the vetted commit"
+}
+
 # vet_gate_commit <name> [keep] — never fatal.
 vet_gate_commit() {
-    local name="$1" head
-    head="$(vet_gate_report_head "$(vet_gate_report_path "$name")")" \
-        && vet_gate_record_set "$name" "$head" \
-        || log "  [warn] $name: could not record the vetted commit"
+    local name="$1"
+    vet_gate_record_passed "$name"
     if [ -n "${VET_GATE_PREV:-}" ] && [ "${2:-}" != keep ]; then rm -rf "$VET_GATE_PREV"; fi
     _vet_prune_prev "$name"
 }

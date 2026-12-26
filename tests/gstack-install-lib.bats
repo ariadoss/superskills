@@ -807,3 +807,37 @@ SH
   drift; ok
   [[ "$output" == *"set auto_upgrade: false in $HOME/.gstack/config.yaml"* ]] || { echo "$output"; return 1; }
 }
+
+# The installed commit is upstream's tip and carries what the gate holds, with
+# no record of it: an install from before the gate.
+installed_unvetted() {
+  installed; publish_steering
+  rm -rf "$DEST" "$SS_VETTED_DIR/gstack"; git clone -q "$URL" "$DEST"
+}
+
+@test "upgrade: accepting the installed commit records it, so it is not held again" {
+  installed_unvetted
+  SS_VET_ACCEPT="" upgrade; ok
+  [ "$(holdmark)" = "$NEW" ] || false
+  SS_VET_ACCEPT="$NEW" upgrade; ok
+  [[ "$output" == *"already current"* ]] || { echo "$output"; return 1; }
+  [ "$(record)" = "$NEW" ] || false
+  upgrade; ok
+  [[ "$output" == *"already current"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$SS_VET_STATE_DIR/holds/gstack" ]
+}
+
+@test "upgrade: a held commit is never recorded for being installed already" {
+  installed_unvetted
+  upgrade; ok
+  [ "$(holdmark)" = "$NEW" ] || false
+  [ ! -e "$SS_VETTED_DIR/gstack" ]
+}
+
+@test "upgrade: already current warns when the record cannot be written" {
+  installed
+  vet_gate_record_set() { return 1; }
+  upgrade; ok
+  [[ "$output" == *"[warn] gstack: could not record the vetted commit"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"already current"* ]]
+}
