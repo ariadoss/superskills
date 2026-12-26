@@ -5,13 +5,17 @@
 #   state     meaning                               what mengto_ensure does
 #   -------   -----------------------------------   ------------------------------
 #   absent    nothing there                         vetted clone; else vendor copy
-#   vendor    copy of vendor/mengto-skills (marker) retry the vetted clone
+#   vendor    copy of vendor/mengto-skills (marker) retry the vetted clone, unless
+#                                                   held: then only on --upgrade
 #   real      .git present                          leave it; --upgrade re-vets
 #   other     anything else                         leave it alone
 #
 # The clone is third-party data: nothing in it is run, sourced or installed, and
 # nothing is linked into any tool. It lives outside every tool's directory so
 # none of its skills loads until asked for.
+#
+# The delta base is only ever the clone's own record. vendor/mengto-skills/VETTED
+# vouches for the text-only snapshot, so a first install is gated whole.
 
 MENGTO_UPSTREAM_URL_DEFAULT="https://github.com/MengTo/Skills"
 MENGTO_VENDOR_MARKER=".superskills-vendor-copy"
@@ -38,6 +42,24 @@ _mengto_dir_allowed() {
         /*) return 0 ;;
         *) return 1 ;;
     esac
+}
+
+# The commit the last gate run held. It stops plain runs downloading a clone that
+# would be held again.
+_mengto_hold_file() { printf '%s/holds/%s' "$(_vet_state)" "$MENGTO_RECORD"; }
+
+_mengto_hold_set() {
+    local file
+    file="$(_mengto_hold_file)"
+    mkdir -p "$(dirname "$file")" && printf '%s\n' "$1" > "$file" \
+        || log "  [warn] mengto: could not note the hold; the next run downloads again"
+}
+
+# How to review the held commit <sha> and install it. The packs are spelled out
+# because --packs replaces the saved selection.
+_mengto_review_hint() {
+    printf 'review with /vet-skill %s/held/%s-%s, then ./setup --packs %s --upgrade-third-party --accept %s' \
+        "$(_vet_state)" "$MENGTO_RECORD" "$1" "${SS_PACKS:-coding,mengto}" "$1"
 }
 
 # Copied beside <dir> and renamed, so an interrupted copy is never taken for one.
@@ -77,7 +99,7 @@ _mengto_move_in() {
 # usable (or the run was skipped), 1 when nothing could be installed.
 mengto_ensure() {
     local dir="$1" vendor="$2" url="$MENGTO_UPSTREAM_URL_DEFAULT" upgrade=0 rc=0
-    local state base
+    local state base held
     shift 2
     while [ $# -gt 0 ]; do
         case "$1" in --upgrade) upgrade=1 ;; ?*) url="$1" ;; esac
@@ -98,18 +120,23 @@ mengto_ensure() {
                 log "  [ok] mengto skills already installed"
                 return 0
             fi ;;
+        vendor)
+            if [ "$upgrade" -eq 0 ] && held="$(head -n 1 "$(_mengto_hold_file)" 2>/dev/null)"; then
+                log "  [info] mengto: the clone is held at $held; $(_mengto_review_hint "$held")"
+                return 0
+            fi ;;
     esac
 
     if ! vet_gate_lock "$MENGTO_RECORD"; then
         log "  [warn] mengto: another run holds the lock; skipped"
         return 0
     fi
-    base="$(vet_gate_record_get "$MENGTO_RECORD")" \
-        || base="$(head -n 1 "$vendor/VETTED" 2>/dev/null)" || base=""
+    base="$(vet_gate_record_get "$MENGTO_RECORD")" || base="-"
     # Called directly: VET_GATE_STAGED is lost in $(...).
-    vet_gate_promote "$MENGTO_RECORD" "$url" "$dir" "${base:--}" || rc=$?
+    vet_gate_promote "$MENGTO_RECORD" "$url" "$dir" "$base" || rc=$?
     case "$rc" in
         0)
+            rm -f "$(_mengto_hold_file)"
             # A vendor copy or older clone is replaced; either way it was ours.
             if _mengto_move_in "$dir"; then
                 log "  [ok] mengto skills vetted and installed at $dir"
@@ -120,6 +147,12 @@ mengto_ensure() {
             fi ;;
         3) rc=0 ;;  # busy: promote has warned, and nothing may change
         *)
+            # Only a hold (1) is remembered; a failed clone (2) retries each run.
+            if [ "$rc" -eq 1 ] \
+                && held="$(vet_gate_report_head "$(vet_gate_report_path "$MENGTO_RECORD")")"; then
+                _mengto_hold_set "$held"
+                log "  [hold] mengto: $(_mengto_review_hint "$held")"
+            fi
             rc=0
             if [ "$state" != absent ]; then
                 log "  [warn] mengto: not vetted; keeping the $state install at $dir"

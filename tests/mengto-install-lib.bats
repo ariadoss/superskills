@@ -40,6 +40,10 @@ head_of() { git -C "$D" rev-parse HEAD; }
 is_clone() { [ -d "$D/.git" ] && [ ! -e "$MARKER" ]; }
 is_vendor() { [ ! -d "$D/.git" ] && [ -f "$MARKER" ] && [ "$(cat "$D/agent-skills/SKILL.md")" = snapshot ]; }
 names_in() { ( cd "$1" 2>/dev/null && ls -A ) | tr '\n' ' '; }
+holdmark() { cat "$HOME/.superskills/holds/mengto-skills" 2>/dev/null; }
+# A clone would leave a fresh report behind, so its absence means no download.
+forget_report() { rm -rf "$SS_VETTED_DIR/reports"; }
+downloaded() { [ -f "$SS_VETTED_DIR/reports/mengto-skills.json" ]; }
 no_leftovers() {
   [ -z "$(names_in "$HOME/.superskills/staging")" ] || return 1
   [ -z "$(names_in "$HOME/.superskills/prev")" ] || return 1
@@ -70,13 +74,70 @@ no_tool_entry() {
   no_leftovers
 }
 
-@test "absent: the vetted record is the base, ahead of the vendor pin" {
-  vet_gate_record_set mengto-skills "$BASE"
-  echo 0000000000000000000000000000000000000000 > "$VENDOR/VETTED"
-  publish_clean
+@test "absent: the vetted record is the base of the delta" {
+  publish_steering
+  vet_gate_record_set mengto-skills "$NEW"
   ensure "$URL"; ok
   is_clone || false
   [ "$(record)" = "$NEW" ]
+}
+
+@test "first install: the snapshot's VETTED pin never vouches for the full clone" {
+  publish_steering
+  echo "$NEW" > "$VENDOR/VETTED"
+  ensure "$URL"; ok
+  is_vendor || false
+  run record
+  [ "$status" -eq 1 ]
+}
+
+@test "first install: accepting that commit installs and records it" {
+  publish_steering
+  echo "$NEW" > "$VENDOR/VETTED"
+  SS_VET_ACCEPT="$NEW" ensure "$URL"; ok
+  is_clone || false
+  [ "$(record)" = "$NEW" ]
+}
+
+@test "a hold says how to review and accept, keeping the pack selection" {
+  publish_steering
+  SS_PACKS=coding,design,mengto ensure "$URL"; ok
+  [[ "$output" == *"[hold] mengto: review with /vet-skill $HOME/.superskills/held/mengto-skills-$NEW"* ]] || false
+  [[ "$output" == *"./setup --packs coding,design,mengto --upgrade-third-party --accept $NEW"* ]] || false
+}
+
+@test "held vendor copy: a plain run does not download again" {
+  publish_steering
+  ensure "$URL"; ok
+  [ "$(holdmark)" = "$NEW" ] || false
+  forget_report
+  ensure "$URL"; ok
+  [ "${#lines[@]}" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"[info]"*"held at $NEW"*"--upgrade-third-party --accept $NEW"* ]] || false
+  run downloaded
+  [ "$status" -ne 0 ] || false
+  is_vendor
+}
+
+@test "held vendor copy: --upgrade retries, and a pass clears the hold" {
+  publish_steering
+  ensure "$URL"; ok
+  forget_report
+  ensure "$URL" --upgrade; ok
+  downloaded || false
+  is_vendor || false
+  SS_VET_ACCEPT="$NEW" ensure "$URL" --upgrade; ok
+  is_clone || false
+  run holdmark
+  [ "$status" -ne 0 ]
+}
+
+@test "a clone failure leaves no hold, so every run retries" {
+  ensure "$GONE"; ok
+  run holdmark
+  [ "$status" -ne 0 ] || false
+  ensure "$URL"; ok
+  is_clone
 }
 
 @test "absent: a hold installs the vendor copy and records nothing" {
@@ -234,9 +295,10 @@ run_setup() {
 }
 
 @test "setup -q still prints a [hold] line, on stderr, and installs the vendor copy" {
-  offline   # the real vendor pin is not in the fixture, so the gate holds
+  offline; publish_steering
   run_setup --packs coding,mengto; ok
   grep -q '\[hold\] mengto-skills' "$ERR" || { cat "$ERR"; return 1; }
+  grep -qF -- "--packs coding,mengto --upgrade-third-party --accept $NEW" "$ERR" || { cat "$ERR"; return 1; }
   [[ "$output" != *"[hold]"* ]] || false
   [ -f "$MARKER" ] || false
   [ -f "$D/VETTED" ] || false
@@ -281,7 +343,7 @@ run_setup() {
   publish_steering
   SS_VET_ACCEPT="$NEW" run_setup --packs coding,mengto; ok
   [ -f "$MARKER" ] || false
-  run_setup --accept "$NEW"; ok
+  run_setup --upgrade-third-party --accept "$NEW"; ok
   is_clone || false
   [ "$(head_of)" = "$NEW" ]
 }
