@@ -28,7 +28,7 @@ Usage: ./setup [options]
                          (MengTo's skills, vetted and kept outside every tool;
                          `all` leaves it out). Persisted for upgrades.
   --upgrade-third-party  re-vet and update the selected third-party clones
-                         (mengto)
+                         (mengto, and gstack while its clone is held)
   --accept <sha>         accept a reviewed [hold] of exactly that commit
   --list-skills          print the resolved source paths of the selected skills
                          and exit (read-only: installs nothing, saves nothing)
@@ -245,6 +245,10 @@ GSTACK_VENDOR_DIR="$SOURCE_DIR/vendor/gstack"
 # the supply-chain pin in tests/setup-cli.bats greps this line.
 BUN_INSTALL_URL="https://bun.sh/install"
 
+# Both third-party installers take the same upgrade flag.
+UPGRADE_ARGS=()
+[ "$UPGRADE_THIRD_PARTY" -eq 0 ] || UPGRADE_ARGS=(--upgrade)
+
 # The gstack pack's install gate: without gstack selected, nothing is installed
 # or updated here — an existing gstack install is left exactly as it is.
 if [ "$(gstack_pack_action)" = "ensure" ]; then
@@ -263,7 +267,7 @@ if [ "$(gstack_pack_action)" = "ensure" ]; then
   # State machine (scripts/lib/gstack-install-lib.sh): a real clone is the goal;
   # the vendor snapshot is a stopgap that every later run tries to promote.
   # `|| true`: a failed install is logged, never aborts setup under `set -e`.
-  gstack_ensure "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" || true
+  gstack_ensure "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || true
 else
   log "  [skip] gstack pack not selected — gstack left as-is"
   log "         (add gstack to --packs to install or update it)"
@@ -274,10 +278,8 @@ log ""
 # Outside every tool's skills dir and never linked. Without `mengto` in --packs
 # an existing clone is left exactly as it is.
 if [ "$(mengto_pack_action)" = "ensure" ]; then
-  MENGTO_ARGS=()
-  [ "$UPGRADE_THIRD_PARTY" -eq 0 ] || MENGTO_ARGS=(--upgrade)
   mengto_ensure "$(mengto_clone_dir)" \
-    "$SOURCE_DIR/vendor/mengto-skills" ${MENGTO_ARGS[@]+"${MENGTO_ARGS[@]}"} || true
+    "$SOURCE_DIR/vendor/mengto-skills" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || true
   log ""
 fi
 

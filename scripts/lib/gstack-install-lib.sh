@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# gstack install state machine, used by ./setup.
+# gstack install state machine, used by ./setup. Every clone goes through
+# vet-gate-lib.sh, and nothing from it runs before the gate has passed.
 #
 # Goal: a REAL clone of github.com/garrytan/gstack ends up at $GSTACK_DIR, and
 # the markdown-only vendor snapshot (vendor/gstack) is only ever a stopgap.
@@ -7,24 +8,30 @@
 #   state     meaning                                   what ensure() does
 #   -------   ---------------------------------------   ------------------------------
 #   real      .git present, VERSION present             leave it alone
-#   vendor    installed from vendor/gstack (marker)     retry the real clone; promote
+#   vendor    installed from vendor/gstack (marker)     retry the real clone; promote,
+#                                                       unless held: then only on
+#                                                       --upgrade or a matching accept
 #   partial   directory exists but no VERSION           move it aside, clone fresh
 #   absent    nothing there                             clone; else vendor copy
 #
-# Clones go into a sibling temp dir and are moved into place only on success,
-# so a failed or interrupted clone never leaves a half-populated $GSTACK_DIR
-# that would make every later run think gstack is installed.
+# Clones are staged in the vet state directory and moved into place only once
+# vetted, so a failed, held or interrupted clone never leaves anything in
+# $GSTACK_DIR. A hold falls back like a failed clone.
 #
 # Pure-ish: everything is parameterised (dirs, URL, attempts, backoff, the
 # `log` sink) so bats can drive it against a local bare repo with no network.
 
 GSTACK_UPSTREAM_URL_DEFAULT="https://github.com/garrytan/gstack.git"
 GSTACK_VENDOR_MARKER=".superskills-vendor-copy"
+GSTACK_RECORD="gstack"  # record, lock, marker and report name
 
 # Callers may define log(); default to stdout so the library works standalone.
 if ! declare -F log >/dev/null 2>&1; then
     log() { echo "$@"; }
 fi
+
+# shellcheck source=scripts/lib/vet-gate-lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/vet-gate-lib.sh"
 
 # gstack_default_dir → where ./setup installs gstack.
 gstack_default_dir() { printf '%s\n' "$HOME/.claude/skills/gstack"; }
@@ -81,28 +88,6 @@ gstack_run_own_setup() {
     return 0
 }
 
-# gstack_clone <dir> <url> — shallow clone into a sibling temp dir, then move
-# into place. Retries GSTACK_CLONE_ATTEMPTS times (default 3) with
-# GSTACK_CLONE_BACKOFF seconds between tries (default 2). Returns 1 on failure
-# with nothing left behind.
-gstack_clone() {
-    local dir="$1" url="$2"
-    local attempts="${GSTACK_CLONE_ATTEMPTS:-3}" backoff="${GSTACK_CLONE_BACKOFF:-2}"
-    local tmp="${dir}.clone-$$" i
-    mkdir -p "$(dirname "$dir")"
-    for ((i = 1; i <= attempts; i++)); do
-        rm -rf "$tmp"
-        if git clone --single-branch --depth 1 --quiet "$url" "$tmp" 2>/dev/null; then
-            mv "$tmp" "$dir"
-            return 0
-        fi
-        log "  [warn] gstack clone failed (attempt $i/$attempts)"
-        [ "$i" -lt "$attempts" ] && sleep "$backoff"
-    done
-    rm -rf "$tmp"
-    return 1
-}
-
 # gstack_install_from_vendor <vendor_dir> <dir> — copy the snapshot into place
 # and mark it so the next run knows to try the real clone again.
 gstack_install_from_vendor() {
@@ -115,11 +100,51 @@ gstack_install_from_vendor() {
     return 0
 }
 
-# gstack_ensure <dir> <vendor_dir> [url] — drive the state machine. Exit 0 when
-# gstack is usable (real or vendor), 1 when nothing could be installed.
+# The delta base: our record, else the commit the vendor snapshot was vetted at,
+# else - (the whole tree).
+_gstack_base() {
+    vet_gate_record_get "$GSTACK_RECORD" \
+        || SS_VETTED_DIR="$1" vet_gate_record_get VETTED \
+        || echo -
+}
+
+# gstack_ensure <dir> <vendor_dir> [url] [--upgrade] — drive the state machine.
+# Exit 0 when gstack is usable (real or vendor) or the run was skipped, 1 when
+# nothing could be installed.
 gstack_ensure() {
-    local dir="$1" vendor="$2" url="${3:-$GSTACK_UPSTREAM_URL_DEFAULT}"
-    local state
+    local dir="$1" vendor="$2" url="$GSTACK_UPSTREAM_URL_DEFAULT" upgrade=0 rc=0 run_setup=0
+    shift 2
+    while [ $# -gt 0 ]; do
+        case "$1" in --upgrade) upgrade=1 ;; ?*) url="$1" ;; esac
+        shift
+    done
+
+    if ! vet_gate_lock "$GSTACK_RECORD"; then
+        log "  [warn] gstack: another run holds the lock; skipped"
+        return 0
+    fi
+    _gstack_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?
+    vet_gate_unlock "$GSTACK_RECORD"
+
+    # Outside the lock: gstack's own setup can take minutes.
+    if [ "$run_setup" -ne 0 ]; then
+        gstack_run_own_setup "$dir"
+        if [ "$(gstack_install_state "$dir")" = real ]; then
+            log "  [ok] gstack installed ($(cat "$dir/VERSION" 2>/dev/null))"
+        fi
+    fi
+    return "$rc"
+}
+
+# The state is read here, under the lock. Sets gstack_ensure's run_setup when it
+# put a new tree at <dir>.
+_gstack_ensure_locked() {
+    local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
+    local state held accept="" rev=HEAD aside why
+    local VET_GATE_CLONE_ATTEMPTS="${GSTACK_CLONE_ATTEMPTS:-${VET_GATE_CLONE_ATTEMPTS:-3}}"
+    local VET_GATE_CLONE_BACKOFF="${GSTACK_CLONE_BACKOFF:-${VET_GATE_CLONE_BACKOFF:-2}}"
+    # Read before the marker it is matched against is cleared.
+    if accept="$(vet_gate_accept_for "$GSTACK_RECORD")"; then rev="$accept"; fi
     state="$(gstack_install_state "$dir")"
 
     case "$state" in
@@ -127,43 +152,65 @@ gstack_ensure() {
             log "  [ok] gstack already installed ($(cat "$dir/VERSION" 2>/dev/null))"
             return 0 ;;
         partial)
-            local aside
             aside="${dir}.broken-$(date +%Y%m%d%H%M%S)"
             mv "$dir" "$aside"
-            log "  [warn] gstack dir had no VERSION — moved aside to $aside" ;;
+            log "  [warn] gstack dir had no VERSION — moved aside to $aside"
+            vet_gate_hold_clear "$GSTACK_RECORD" ;;
         vendor)
+            if [ "$upgrade" -eq 0 ] && [ -z "$accept" ] \
+                && held="$(vet_gate_hold_get "$GSTACK_RECORD")"; then
+                log "  [info] gstack: the clone is held at $held; $(vet_gate_review_hint "$GSTACK_RECORD" "$held")"
+                return 0
+            fi
             log "  [install] gstack is on the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) — trying the real clone again" ;;
         absent)
+            # A hold describes an install that is gone.
+            vet_gate_hold_clear "$GSTACK_RECORD"
             log "  [install] gstack (Garry Tan) — virtual engineering team skills" ;;
     esac
 
-    local staging="${dir}.clone-target"
-    rm -rf "$staging"
-    if gstack_clone "$staging" "$url"; then
-        if [ "$state" = "vendor" ]; then
-            rm -rf "$dir"
-            log "  [ok] gstack cloned — promoted from vendor copy to a real install"
-        else
-            log "  [ok] gstack cloned"
-        fi
-        mv "$staging" "$dir"
-        gstack_run_own_setup "$dir"
-        log "  [ok] gstack installed ($(cat "$dir/VERSION" 2>/dev/null))"
-        return 0
-    fi
+    # Called directly: VET_GATE_STAGED is lost in $(...).
+    vet_gate_promote "$GSTACK_RECORD" "$url" "$dir" "$(_gstack_base "$vendor")" "$rev" || rc=$?
+    case "$rc" in
+        0)
+            vet_gate_hold_clear "$GSTACK_RECORD"
+            if ! vet_gate_install "$GSTACK_RECORD" "$dir"; then
+                log "  [warn] gstack: could not move the vetted clone to $dir"
+                return 1
+            fi
+            run_setup=1
+            if [ "$state" = "vendor" ]; then
+                log "  [ok] gstack cloned — promoted from vendor copy to a real install"
+            else
+                log "  [ok] gstack cloned"
+            fi
+            return 0 ;;
+        3) return 0 ;;  # busy: promote has warned, and nothing may change
+    esac
 
-    rm -rf "$staging"
+    # Only a hold (1) is remembered; a failed clone (2) retries each run.
+    why="clone failed"
+    if [ "$rc" -eq 1 ]; then
+        why="clone held by the vet gate"
+        if held="$(vet_gate_report_head "$(vet_gate_report_path "$GSTACK_RECORD")")"; then
+            vet_gate_hold_set "$GSTACK_RECORD" "$held"
+            log "  [hold] gstack: report at $(vet_gate_report_path "$GSTACK_RECORD"); $(vet_gate_review_hint "$GSTACK_RECORD" "$held")"
+        fi
+    fi
     if [ "$state" = "vendor" ]; then
-        log "  [warn] gstack clone still failing — still on the vendor copy; browser skills (/qa, /browse) need the real clone. Re-run ./setup when online."
+        log "  [warn] gstack $why — still on the vendor copy; browser skills (/qa, /browse) need the real clone."
         return 0
     fi
     if gstack_install_from_vendor "$vendor" "$dir"; then
-        gstack_run_own_setup "$dir"
-        log "  [warn] gstack clone failed — installed the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) as a stopgap."
-        log "         Browser skills (/qa, /browse) need the real clone; ./setup retries it on every run."
+        run_setup=1
+        log "  [warn] gstack $why — installed the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) as a stopgap."
+        log "         Browser skills (/qa, /browse) need the real clone."
         return 0
     fi
-    log "  [error] gstack not installed — clone failed and no vendor copy at $vendor"
-    log "          Manual install: git clone $url $dir && cd $dir && ./setup"
+    log "  [error] gstack not installed — $why and no vendor copy at $vendor"
+    # A held clone is never something to install by hand.
+    if [ "$rc" -ne 1 ]; then
+        log "          Manual install: git clone $url $dir && cd $dir && ./setup"
+    fi
     return 1
 }
