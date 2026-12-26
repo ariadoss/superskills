@@ -106,7 +106,8 @@ resolve() {
 # what it cannot read on stderr; the rest still lists.
 one_level() {
   [ -n "$1" ] && [ -d "$1" ] || return 0
-  find -H "$1" -mindepth "$2" -maxdepth "$2" -name SKILL.md -type f | LC_ALL=C sort || true
+  find -H "$1" -mindepth "$2" -maxdepth "$2" -name SKILL.md -type f -print0 |
+    line_safe_paths "$1" "$1" | LC_ALL=C sort || true
 }
 
 # source_files <source> — every SKILL.md in one source, sorted.

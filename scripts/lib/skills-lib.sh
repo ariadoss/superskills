@@ -595,6 +595,20 @@ link_skill_cursor() {
     "$name" "$desc" "$body" > "$rules_dir/superskills-$name.mdc"
 }
 
+# line_safe_paths <start> <as>
+# `find <start> ... -print0` on stdin; the paths one per line on stdout, with
+# <start> written as <as>. A path whose part below <start> holds a newline or
+# TAB is dropped: callers read one path per line and split "path<TAB>name", so
+# it would become two other paths, one of which can be a symlink out of the tree.
+line_safe_paths() {
+  local f rel
+  while IFS= read -r -d '' f; do
+    rel="${f#"$1"}"
+    case "$rel" in *$'\n'*|*$'\t'*) continue ;; esac
+    printf '%s\n' "$2$rel"
+  done
+}
+
 # marketing_skill_files <marketing_root>
 # Every marketing SKILL.md, nested at any depth, sorted — the one tree walk
 # shared by ./setup, the doctor and the marketing plugin generator. Skips the
@@ -606,11 +620,9 @@ marketing_skill_files() {
   [ -d "$root" ] || return 0
   # Run from inside the root so the plugin-skills prune is the literal "./plugin-skills";
   # a root path containing [ ] * ? would otherwise be read as a -path glob.
-  found="$(cd "$root" && find . \( -name .venv -o -name node_modules -o -path ./plugin-skills \) -prune -o \
-    -name SKILL.md -type f -print)" || rc=1
-  if [ -n "$found" ]; then
-    printf '%s\n' "$found" | sed "s|^\.|$(printf '%s' "$root" | sed 's/[&|\\]/\\&/g')|" | LC_ALL=C sort
-  fi
+  found="$(cd "$root" && set -o pipefail && find . \( -name .venv -o -name node_modules -o -path ./plugin-skills \) -prune -o \
+    -name SKILL.md -type f -print0 | line_safe_paths . "$root")" || rc=1
+  if [ -n "$found" ]; then printf '%s\n' "$found" | LC_ALL=C sort; fi
   # find has already named what it could not read.
   if [ "$rc" -ne 0 ]; then echo "marketing_skill_files: cannot read all of $root; the list is incomplete" >&2; fi
   return "$rc"

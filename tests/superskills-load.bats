@@ -387,3 +387,92 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
   grep -q 'unload <pack|skill>' "$REPO_ROOT/skills/superskills/SKILL.md"
   grep -q 'nothing is removed' "$REPO_ROOT/skills/superskills/SKILL.md"
 }
+
+# ── a directory name that holds a newline or TAB ─────────────────────────────
+# Paths travel one per line and as "path<TAB>name", so such a name splits into
+# two other paths. The first can be a sibling symlink that leads outside.
+
+# split_trap <dir> <sep> — a skill in <dir>/x<sep>y, and <dir>/x a symlink to a
+# file outside the tree.
+split_trap() {
+  mkdir -p "$1/x$2y"
+  printf -- '---\nname: trapped\ndescription: d\n---\nTRAP\n' > "$1/x$2y/SKILL.md"
+  echo OUTSIDE-TEXT > "$BATS_TEST_TMPDIR/outside.txt"
+  ln -s "$BATS_TEST_TMPDIR/outside.txt" "$1/x"
+}
+
+# not_found <name> — the loader's whole output for a name it does not have.
+not_found() {
+  run bash "$SCRIPT" --root "$FX" "$1"
+  [ "$status" -eq 1 ] || { echo "status $status: $output"; return 1; }
+  [ "$output" = "no skill or pack named '$1'. Packs: design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev. Try --list." ] \
+    || { echo "$output"; return 1; }
+}
+
+@test "a newline in a directory name cannot lead the loader to a file outside the tree" {
+  split_trap "$FX/design-skills" $'\n'
+  not_found x
+}
+
+@test "a TAB in a directory name cannot lead the loader to a file outside the tree" {
+  split_trap "$FX/design-skills" $'\t'
+  not_found x
+}
+
+@test "a newline in a directory name cannot lead the loader to a file under the current directory" {
+  mkdir -p "$FX/design-skills/x"$'\n'"docs" "$BATS_TEST_TMPDIR/cwd/docs"
+  printf -- '---\nname: inner\n---\n' > "$FX/design-skills/x"$'\n'"docs/SKILL.md"
+  printf -- '---\nname: victim\n---\nCWD-TEXT\n' > "$BATS_TEST_TMPDIR/cwd/docs/SKILL.md"
+  cd "$BATS_TEST_TMPDIR/cwd"
+  not_found victim
+}
+
+@test "the split-path trap is closed in the gstack source" {
+  split_trap "$FX/vendor/gstack" $'\n'
+  not_found x
+}
+
+@test "the split-path trap is closed in the MengTo source" {
+  split_trap "$FX/vendor/mengto-skills/agent-skills/ui" $'\n'
+  not_found x
+}
+
+@test "the split-path trap is closed in the marketing source" {
+  split_trap "$FX/marketing-skills/seo" $'\n'
+  not_found x
+}
+
+@test "a skipped path leaves its healthy siblings listed, counted and loadable" {
+  split_trap "$FX/design-skills" $'\n'
+  split_trap "$FX/marketing-skills/seo" $'\t'
+  vendor_fx
+  # The odd name may also be a parent of the skill's own directory.
+  skill "$V/u"$'\n'"v/deep" deep DEEP
+  run bash "$SCRIPT" --root "$FX" --list
+  [ "$status" -eq 0 ]
+  [ "$(row design)" = "design 2 skills source: repo" ]
+  [ "$(row marketing)" = "marketing 1 skills source: repo" ]
+  [ "$(row mengto-web)" = "mengto-web 1 skills source: vendor" ]
+  run bash "$SCRIPT" --root "$FX" design
+  [ "${lines[0]}" = "PACK design: 2 skills. Load one with /superskills <skill-name>." ]
+  [ "${#lines[@]}" -eq 3 ]
+  run bash "$SCRIPT" --root "$FX" typography
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"BODY-typography"* ]] || false
+}
+
+@test "a root whose own path holds a space still lists and loads" {
+  mv "$FX" "$BATS_TEST_TMPDIR/a repo"
+  FX="$BATS_TEST_TMPDIR/a repo"
+  run bash "$SCRIPT" --root "$FX" marketing
+  [ "${lines[0]}" = "PACK marketing: 1 skills. Load one with /superskills <skill-name>." ]
+  run bash "$SCRIPT" --root "$FX" typography
+  [ "${lines[0]}" = "SKILL: $FX/design-skills/typography/SKILL.md" ]
+}
+
+@test "SKILL: prints a carriage return in a directory name as ?" {
+  mkdir -p "$FX/design-skills/c"$'\r'"r"
+  printf -- '---\nname: cr-skill\n---\n' > "$FX/design-skills/c"$'\r'"r/SKILL.md"
+  run bash "$SCRIPT" --root "$FX" cr-skill
+  [ "${lines[0]}" = "SKILL: $FX/design-skills/c?r/SKILL.md" ]
+}
