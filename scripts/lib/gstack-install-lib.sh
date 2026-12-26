@@ -164,18 +164,6 @@ _gstack_adopt() {
     vet_gate_record_set "$GSTACK_RECORD" "$head" || true
 }
 
-# → 0 when replacing <dir> would lose something: changed or unignored files, a
-# commit that is on no remote and is not <base>, or a tree git cannot read.
-_gstack_has_local_work() {
-    local dir="$1" base="$2" out
-    [ -e "$dir/.git" ] || return 0
-    out="$(vet_gate_git -c core.fsmonitor=false -C "$dir" --no-optional-locks status --porcelain 2>/dev/null)" || return 0
-    [ -z "$out" ] || return 0
-    vet_gate_git -C "$dir" cat-file -e "$base^{commit}" 2>/dev/null || base=""
-    out="$(vet_gate_git -C "$dir" rev-list -n 1 --all --not --remotes ${base:+"$base"} 2>/dev/null)" || return 0
-    [ -n "$out" ]
-}
-
 # gstack_upgrade <dir> <vendor_dir> [url] — vet upstream against what is
 # installed and swap it in. Only for a real install; never fatal to it: a hold,
 # a failed clone, move or gstack setup leaves <dir> and the record as they were.
@@ -207,7 +195,7 @@ _gstack_upgrade_locked() {
         *) log "  [warn] gstack: clone failed; kept the installed gstack"; return 0 ;;
     esac
 
-    if _gstack_has_local_work "$dir" "$base"; then keep=keep; fi
+    if vet_gate_has_local_work "$dir" "$base"; then keep=keep; fi
     # Nothing to swap: upstream, the record and a clean install are one commit.
     if [ -z "$keep" ] && ! gstack_drifted "$dir" \
         && [ "$(vet_gate_report_head "$(vet_gate_report_path "$GSTACK_RECORD")")" = "$(_gstack_head "$dir")" ]; then

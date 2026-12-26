@@ -561,14 +561,83 @@ swap_ready() {
   [ -f "$VET_GATE_PREV/old.txt" ]
 }
 
-@test "swap: commit prunes parked trees down to the newest of this name" {
+# --- prune: what a commit may delete from prev/ ---
+
+# park <timestamp-pid>: a clean clone parked by an earlier run, at $TREE.
+park() {
+  TREE="$PREV_DIR/demo-$1"; mkdir -p "$PREV_DIR"
+  git clone -q "$URL" "$TREE"
+}
+# A clean upgrade over $D, which runs the prune.
+upgrade_over() { vet_gate_swap_in demo "$D"; vet_gate_commit demo "$@"; }
+
+@test "prune: an older clean tree goes, the newest and another name's stay" {
   swap_ready
-  mkdir -p "$PREV_DIR/demo-20200101000000-1" "$PREV_DIR/demo-20200102000000-2" "$PREV_DIR/demo-vendor-20200101000000-3"
-  vet_gate_swap_in demo "$D"; vet_gate_commit demo keep
-  [ "$(names_in "$PREV_DIR")" = "${VET_GATE_PREV##*/} demo-vendor-20200101000000-3 " ] || false
-  rm -rf "$D"; mkdir -p "$PREV_DIR/demo-20200103000000-4"; swap_ready
-  vet_gate_swap_in demo "$D"; vet_gate_commit demo
-  [ "$(names_in "$PREV_DIR" | wc -w | tr -d ' ')" = 2 ]
+  park 20200101000000-1; park 20200102000000-2
+  mkdir -p "$PREV_DIR/demo-vendor-20200101000000-3"
+  upgrade_over keep
+  [ "$(names_in "$PREV_DIR")" = "${VET_GATE_PREV##*/} demo-vendor-20200101000000-3 " ]
+}
+
+@test "prune: an older tree with a file the user added or changed is kept" {
+  swap_ready
+  # The user's own config must not hide the new file from the check.
+  git config --global status.showUntrackedFiles no
+  park 20200101000000-1; echo mine > "$TREE/notes.txt"
+  park 20200102000000-2; echo mine >> "$TREE/SKILL.md"
+  park 20200103000000-3
+  upgrade_over
+  [ "$(cat "$PREV_DIR/demo-20200101000000-1/notes.txt")" = mine ] || false
+  [ "$(tail -n 1 "$PREV_DIR/demo-20200102000000-2/SKILL.md")" = mine ]
+}
+
+@test "prune: an older tree with a commit upstream lacks is kept" {
+  swap_ready
+  park 20200101000000-1
+  git -C "$TREE" -c user.name=t -c user.email=t@t commit -q --allow-empty -m mine
+  park 20200102000000-2
+  upgrade_over
+  [ -d "$PREV_DIR/demo-20200101000000-1/.git" ]
+}
+
+@test "prune: an older tree git cannot judge is kept, whatever repository is above it" {
+  swap_ready
+  # A clean repository around the state directory must not answer for the tree.
+  git init -q "$SS_VET_STATE_DIR"; echo '*' > "$SS_VET_STATE_DIR/.gitignore"
+  park 20200101000000-1; rm "$TREE/.git/HEAD"
+  mkdir -p "$PREV_DIR/demo-20200102000000-2"; echo x > "$PREV_DIR/demo-20200102000000-2/only-copy"
+  park 20200103000000-3
+  upgrade_over
+  [ -f "$PREV_DIR/demo-20200101000000-1/SKILL.md" ] || false
+  [ -f "$PREV_DIR/demo-20200102000000-2/only-copy" ]
+}
+
+@test "prune: a .part leftover always goes and never costs the newest real tree" {
+  swap_ready
+  park 20200101000000-1
+  mkdir -p "$PREV_DIR/demo-20200102000000-2.part"
+  upgrade_over
+  [ "$(names_in "$PREV_DIR")" = "demo-20200101000000-1 " ]
+}
+
+@test "prune: a tree a failed rollback left behind is kept" {
+  publish_clean; git clone -q "$URL" "$D"
+  vet_gate_promote demo "$URL" "$D" "$BASE" >/dev/null
+  PREV_DIR="$SS_VET_STATE_DIR/prev"
+  vet_gate_swap_in demo "$D"
+  mv() { return 1; }
+  run vet_gate_rollback demo "$D"
+  unset -f mv
+  [ "$status" -ne 0 ] || false
+  stranded="$VET_GATE_PREV"
+  park 29990101000000-1
+  vet_gate_promote demo "$URL" "$D" "$BASE" >/dev/null
+  VET_GATE_PREV=""; upgrade_over
+  [ -f "$stranded/SKILL.md" ] || false
+  # Put back by hand: its marker has nothing left to protect.
+  rm -rf "$stranded"; vet_gate_promote demo "$URL" "$D" "$BASE" >/dev/null
+  upgrade_over
+  [ "$(names_in "$PREV_DIR")" = "demo-29990101000000-1 " ]
 }
 
 # --- leftovers ---

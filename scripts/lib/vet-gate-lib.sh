@@ -84,6 +84,24 @@ vet_gate_clone() {
 # vet_gate_git <args...> — the hardened git, for reading a cloned tree.
 vet_gate_git() { _vet_git "$@"; }
 
+# vet_gate_has_local_work <tree> [base] → 0 when deleting <tree> would lose
+# something: a changed or untracked file, a commit that is on no remote and is
+# not <base>, or a tree git cannot read. Ignored files do not count: in these
+# trees they are build output (node_modules, binaries).
+# Git is pointed at <tree>'s own repository. Left to search, it would answer for
+# one further up when <tree>'s is damaged.
+vet_gate_has_local_work() {
+    local tree="$1" base="${2:-}" out
+    local own=(--git-dir="$tree/.git" --work-tree="$tree")
+    [ -e "$tree/.git" ] || return 0
+    out="$(vet_gate_git "${own[@]}" -c core.fsmonitor=false --no-optional-locks \
+        status --porcelain --untracked-files=normal --ignore-submodules=none 2>/dev/null)" || return 0
+    [ -z "$out" ] || return 0
+    vet_gate_git "${own[@]}" cat-file -e "$base^{commit}" 2>/dev/null || base=""
+    out="$(vet_gate_git "${own[@]}" rev-list -n 1 --all --not --remotes ${base:+"$base"} 2>/dev/null)" || return 0
+    [ -n "$out" ]
+}
+
 # vet_gate_is_rev <rev> → 0 for HEAD, a commit or a tag name.
 vet_gate_is_rev() {
     [ "$1" = HEAD ] || _vet_is_sha "$1" \
@@ -395,8 +413,9 @@ _vet_park() {
 }
 
 # vet_gate_rollback <name> <dir> → 0, or 1 when the parked tree could not be put
-# back (it stays at $VET_GATE_PREV). Never removes a <dir> that was not parked:
-# a half-copied parked tree must not replace the real one.
+# back (it stays at $VET_GATE_PREV, marked so no prune takes it). Never removes a
+# <dir> that was not parked: a half-copied parked tree must not replace the real
+# one.
 vet_gate_rollback() {
     local name="$1" dir="$2"
     if [ -n "${VET_GATE_PREV:-}" ]; then rm -rf "$VET_GATE_PREV.part"; fi
@@ -407,24 +426,36 @@ vet_gate_rollback() {
         # mv would nest the old tree inside what is left of <dir>, and succeed.
         if [ -e "$dir" ] || [ -L "$dir" ]; then
             log "  [warn] $name: could not clear $dir; the previous install is at $VET_GATE_PREV"
+            _vet_mark_stranded
             return 1
         fi
     fi
     if ! mv "$VET_GATE_PREV" "$dir"; then
         log "  [warn] $name: the previous install is at $VET_GATE_PREV"
+        _vet_mark_stranded
         return 1
     fi
 }
 
-# Keep only the newest parked tree of <name>. The pattern is exact, as in
-# _vet_drop_held: its timestamps sort by age.
+# The parked tree could not go back, so it may be the only copy of the install.
+_vet_mark_stranded() { : > "$VET_GATE_PREV.stranded" || true; }
+
+# Drop <name>'s parked trees that nothing would miss: all but the newest, unless
+# one holds local work or was stranded by a failed rollback. The pattern is
+# exact, as in _vet_drop_held: its timestamps sort by age.
 _vet_prune_prev() {
-    local d9='[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' tree newest=""
+    local d9='[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' tree older=""
     # shellcheck disable=SC2231  # the pattern must glob
     for tree in "$(_vet_state)/prev/$1-"${d9}[0-9][0-9][0-9][0-9][0-9]-*; do
         [ -e "$tree" ] || continue
-        if [ -n "$newest" ]; then rm -rf "$newest"; fi
-        newest="$tree"
+        case "$tree" in
+            *.part) rm -rf "$tree"; continue ;;  # a copy that never finished
+            *.stranded) [ -e "${tree%.stranded}" ] || rm -f "$tree"; continue ;;
+        esac
+        if [ -n "$older" ] && [ ! -e "$older.stranded" ] && ! vet_gate_has_local_work "$older"; then
+            rm -rf "$older"
+        fi
+        older="$tree"
     done
 }
 
