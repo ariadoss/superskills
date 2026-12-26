@@ -255,7 +255,7 @@ sync_up() { run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" "$@"; }
   echo "$other" > "$SS_VET_STATE_DIR/locks/gstack-vendor.lock"
   before="$(snapshot)"
   sync_up
-  kill "$other"
+  kill "$other"; wait "$other" 2>/dev/null || true
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
   [[ "$output" == *"another sync is running"* ]] || false
   [ "$(snapshot)" = "$before" ]

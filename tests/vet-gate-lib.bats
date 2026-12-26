@@ -294,7 +294,7 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
 @test "promote returns 3 and touches nothing while another run holds the lock" {
   publish_clean; mkdir -p "$STAGED"; hold_lock_elsewhere
   run vet_gate_promote demo "$URL" "$D" "$BASE"
-  kill "$OTHER"
+  kill "$OTHER"; wait "$OTHER" 2>/dev/null || true
   [ "$status" -eq 3 ] || false
   [[ "$output" == *"$LOCK"* ]] || false
   [ -d "$STAGED" ] || false
@@ -321,7 +321,7 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
   hold_lock_elsewhere; mkdir "$LOCK.break"
   touch -t 202001010000 "$LOCK" "$LOCK.break"
   vet_gate_lock demo
-  kill "$OTHER"
+  kill "$OTHER"; wait "$OTHER" 2>/dev/null || true
   [ "$(cat "$LOCK")" = "$$" ] || false
   [ ! -e "$LOCK.break" ]
 }
@@ -342,7 +342,7 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
   run vet_gate_lock demo
   [ "$status" -eq 1 ] || false
   vet_gate_unlock demo
-  kill "$OTHER"
+  kill "$OTHER"; wait "$OTHER" 2>/dev/null || true
   [ -e "$LOCK" ]
 }
 

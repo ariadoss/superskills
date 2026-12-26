@@ -479,3 +479,18 @@ open(sys.argv[1], "wb").write(b"y\n" * 448000 + sys.argv[2].encode() + b"\n" + b
     [ "$status" -eq 2 ] || false
   done
 }
+
+@test "--accept does not override a truncated batch" {
+  cat > "$BATS_TEST_TMPDIR/short_scan.py" <<'PY'
+import sys
+def floor(findings, skipped, truncated): return "clean"
+if __name__ == "__main__":
+    print('{"findings": [], "skipped": [], "skipped_overflow": 0, "truncated": true}')
+    sys.exit(3)
+PY
+  echo x >> "$R/skill/SKILL.md"; head="$(commit x)"
+  run python3 -I "$GATE" --repo "$R" --base "$BASE" --scanner "$BATS_TEST_TMPDIR/short_scan.py" --accept "$head"
+  held || false
+  says 'truncated a batch' || false
+  [ "$(field 'r["accepted"]')" = None ]
+}
