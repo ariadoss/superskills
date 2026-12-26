@@ -114,6 +114,33 @@ setup() {
   [ "$found" = "first second " ] || { echo "$found"; return 1; }
 }
 
+# partial_install: a gstack folder with no VERSION holding the user's file.
+partial_install() { mkdir -p "$1"; echo mine > "$1/notes.md"; }
+kept_and_warned() {
+  [ "$status" -eq 1 ] || { echo "status $status: $output"; return 1; }
+  [[ "$output" == *"[warn] gstack dir $DEST has no VERSION and could not be moved to $DEST.broken-"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$DEST/notes.md")" = mine ] || false
+}
+
+@test "ensure: a partial install that cannot be moved aside is left alone" {
+  partial_install "$DEST"
+  mv() { case "${!#}" in *.broken-*) return 1 ;; *) command mv "$@" ;; esac; }
+  run gstack_ensure "$DEST" "$VENDOR" "$URL"
+  kept_and_warned
+  [ ! -e "$DEST/VERSION" ]
+}
+
+@test "ensure: an unwritable skills folder and a failed clone leave a partial install alone" {
+  [ "$(id -u)" -ne 0 ] || skip "root writes anywhere"
+  partial_install "$DEST"
+  chmod a-w "$(dirname "$DEST")"
+  run gstack_ensure "$DEST" "$VENDOR" "file://$BATS_TEST_TMPDIR/missing.git"
+  chmod u+w "$(dirname "$DEST")"
+  kept_and_warned
+  [ ! -e "$DEST/vendor" ] || false
+  [ ! -e "$DEST/$GSTACK_VENDOR_MARKER" ]
+}
+
 @test "ensure: a real install is left alone" {
   gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM" >/dev/null
   rm "$DEST/.setup-ran"
@@ -694,6 +721,17 @@ setup_install() {
   ERR="$BATS_TEST_TMPDIR/err"
 }
 run_setup() { /bin/bash "$REPO_ROOT/setup" -q --no-knowledge "$@" </dev/null 2>"$ERR"; }
+
+@test "setup: a partial gstack that cannot be moved aside is reported and setup goes on" {
+  setup_install
+  rm "$G/VERSION"; echo mine > "$G/notes.md"
+  printf '#!/bin/sh\ncase "$*" in *.broken-*) exit 1 ;; esac\nexec /bin/mv "$@"\n' > "$BATS_TEST_TMPDIR/bin/mv"
+  chmod +x "$BATS_TEST_TMPDIR/bin/mv"
+  run /bin/bash "$REPO_ROOT/setup" -q --no-knowledge --packs coding,gstack </dev/null
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"[warn] gstack dir $G has no VERSION and could not be moved"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$G/notes.md")" = mine ]
+}
 
 @test "setup: a matching install runs gstack-config (control), a drifted one never does" {
   setup_install

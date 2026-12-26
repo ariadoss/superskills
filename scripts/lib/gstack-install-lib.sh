@@ -419,8 +419,12 @@ _gstack_ensure_locked() {
             return 0 ;;
         partial)
             aside="$(_vet_stamped_path "${dir}.broken")"
-            mv "$dir" "$aside"
-            log "  [warn] gstack dir had no VERSION — moved aside to $aside"
+            # Going on would delete it: both the move-in and the vendor copy remove $dir.
+            if ! mv "$dir" "$aside"; then
+                log "  [warn] gstack dir $dir has no VERSION and could not be moved to $aside; left as it is. Move it somewhere safe, then run ./setup again"
+                return 1
+            fi
+            log "  [warn] gstack dir had no VERSION; moved aside to $aside"
             vet_gate_hold_clear "$GSTACK_RECORD" ;;
         vendor)
             if [ "$upgrade" -eq 0 ] && [ -z "$accept" ] \
