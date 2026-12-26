@@ -373,3 +373,14 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
   [[ "$output" == *"locked: Permission denied"* ]] || false
   [ "$(printf '%s\n' "$output" | grep '^typography')" = "typography"$'\t'"Type scale rules." ]
 }
+
+@test "the loader skill handles unload" {
+  grep -q 'unload <pack|skill>' "$REPO_ROOT/skills/superskills/SKILL.md"
+}
+
+@test "the upgrade skill re-vets third-party clones and reviews before accepting" {
+  local f="$REPO_ROOT/skills/superskills-upgrade/SKILL.md"
+  grep -q '\./setup -q --upgrade-third-party' "$f"
+  grep -q -- '--accept <sha>' "$f"
+  grep -q '/vet-skill' "$f"
+}
