@@ -106,17 +106,9 @@ gstack_run_own_setup() {
     return 0
 }
 
-# gstack_install_from_vendor <vendor_dir> <dir> — copy the snapshot into place
-# and mark it so the next run knows to try the real clone again.
-gstack_install_from_vendor() {
-    local vendor="$1" dir="$2"
-    [ -d "$vendor" ] || return 1
-    mkdir -p "$(dirname "$dir")"
-    rm -rf "$dir"
-    cp -R "$vendor" "$dir"
-    touch "$dir/$GSTACK_VENDOR_MARKER"
-    return 0
-}
+# gstack_install_from_vendor <vendor_dir> <dir> — copy the snapshot into place,
+# marked so the next run knows to try the real clone again. <dir> must not exist.
+gstack_install_from_vendor() { vet_gate_copy_vendor "$1" "$2" "$GSTACK_VENDOR_MARKER"; }
 
 # The delta base: our record, else the commit the vendor snapshot was vetted at,
 # else - (the whole tree). SS_VETTED_DIR points the record reader at the vendor
@@ -483,13 +475,17 @@ _gstack_ensure_locked() {
         log "  [warn] gstack $why — still on the vendor copy; browser skills (like /browse) need the real clone."
         return 0
     fi
-    if gstack_install_from_vendor "$vendor" "$dir"; then
-        run_setup=1
-        log "  [warn] gstack $why — installed the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) as a stopgap."
-        log "         Browser skills (like /browse) need the real clone."
-        return 0
-    fi
-    log "  [error] gstack not installed — $why and no vendor copy at $vendor"
+    local copied=0
+    gstack_install_from_vendor "$vendor" "$dir" || copied=$?
+    case "$copied" in
+        0)
+            run_setup=1
+            log "  [warn] gstack $why — installed the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) as a stopgap."
+            log "         Browser skills (like /browse) need the real clone."
+            return 0 ;;
+        130|143) return "$copied" ;;  # interrupted: passed up, so ./setup stops
+    esac
+    log "  [error] gstack not installed — $why and no usable vendor copy at $vendor"
     # A held clone is never something to install by hand.
     if [ "$rc" -ne 1 ]; then
         log "          Retry later, through the vet gate: ./setup --upgrade-third-party"

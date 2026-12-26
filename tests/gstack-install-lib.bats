@@ -1119,6 +1119,37 @@ vendor_kept() { printf '%s\n' "$SS_VET_STATE_DIR/prev"/gstack-*; }
   [ ! -e "$DEST/.git" ]
 }
 
+# --- a vendor copy that fails part way ---
+
+# cp copies one file, then fails, as on a full disk.
+cp_fails() { cp() { mkdir -p "$3"; echo half > "$3/VERSION"; return 1; }; }
+no_copy_left() { [ -z "$(ls -A "$(dirname "$DEST")" 2>/dev/null)" ]; }
+
+@test "ensure: a failed vendor copy is not reported as installed and leaves nothing" {
+  cp_fails
+  run gstack_ensure "$DEST" "$VENDOR" "$BATS_TEST_TMPDIR/does-not-exist.git"
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"[warn] could not copy $VENDOR to $DEST"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"installed the vendor copy"* ]] || false
+  no_copy_left
+}
+
+@test "vendor copy: what is already there is never removed" {
+  mkdir -p "$DEST"; echo mine > "$DEST/notes.md"
+  run gstack_install_from_vendor "$VENDOR" "$DEST"
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"$DEST is in the way"* ]] || false
+  [ "$(cat "$DEST/notes.md")" = mine ] || false
+  [ "$(ls -A "$DEST")" = notes.md ]
+}
+
+@test "ensure: an interrupted vendor copy is passed up and leaves nothing" {
+  cp() { command cp "$@"; exit 130; }
+  run gstack_ensure "$DEST" "$VENDOR" "$BATS_TEST_TMPDIR/does-not-exist.git"
+  [ "$status" -eq 130 ] || { echo "$status $output"; return 1; }
+  no_copy_left
+}
+
 # --- what gstack's own setup may change ---
 
 @test "setup: an upgrade names the hooks file and both switches before gstack's setup runs" {

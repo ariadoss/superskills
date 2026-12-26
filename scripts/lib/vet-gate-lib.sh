@@ -8,6 +8,7 @@
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
 #   vet_gate_install <name> <dir> [keep|vendor]   move $VET_GATE_STAGED in and record it
 #   vet_gate_swap_in|commit|rollback   the same, with a check in between
+#   vet_gate_copy_vendor <vendor> <dir> <marker>   the fallback: a marked copy
 #   vet_gate_hold_get|set|clear <name>, vet_gate_accept_for <name>
 #
 # Nothing unvetted is ever put inside a tool's skills directory, where it would
@@ -544,6 +545,29 @@ vet_gate_install() (
     vet_gate_swap_in "$_install_name" "$_install_dir" || exit 1
     trap - EXIT
     vet_gate_commit "$_install_name" "$_install_keep"
+)
+
+# vet_gate_copy_vendor <vendor> <dir> <marker> → 0, 1 the copy failed or <dir>
+# is taken, or 130/143 when interrupted. Copied beside <dir> and renamed, so a
+# failed or interrupted copy is never taken for an install. Only the copy made
+# here is ever removed. A subshell with global names, as at _gstack_swap.
+vet_gate_copy_vendor() (
+    _copy_from="$1" _copy_to="$2" _copy_marker="$3" _copy_tmp="$2.copy-$$"
+    [ -d "$_copy_from" ] || exit 1
+    for _copy_path in "$_copy_to" "$_copy_tmp"; do
+        if [ -e "$_copy_path" ] || [ -L "$_copy_path" ]; then
+            log "  [warn] could not copy $_copy_from to $_copy_to: $_copy_path is in the way; move it, then run ./setup again"
+            exit 1
+        fi
+    done
+    trap 'rm -rf "$_copy_tmp"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    if ! { mkdir -p "$(dirname "$_copy_to")" && cp -R "$_copy_from" "$_copy_tmp" \
+        && touch "$_copy_tmp/$_copy_marker" && mv "$_copy_tmp" "$_copy_to"; }; then
+        log "  [warn] could not copy $_copy_from to $_copy_to"
+        exit 1
+    fi
 )
 
 # A hold marker is the commit the last gate run held. It stops plain runs

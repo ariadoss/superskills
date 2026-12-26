@@ -628,6 +628,16 @@ run_setup() {
   no_leftovers_but_install
 }
 
+@test "a failed vendor copy is not reported as installed and leaves nothing" {
+  cp() { mkdir -p "$3"; echo half > "$3/half"; return 1; }
+  ensure "$GONE"
+  [ "$status" -eq 1 ] || { echo "$status $output"; false; }
+  [[ "$output" == *"[warn] could not copy $VENDOR to $D"* ]] || { echo "$output"; false; }
+  [[ "$output" != *"installed the vendor snapshot"* ]] || false
+  [ ! -e "$D" ] || false
+  [ -z "$(ls -A "$(dirname "$D")")" ]
+}
+
 @test "an interrupted vendor copy leaves nothing beside the install" {
   dest="$BATS_TEST_TMPDIR/leftover/mengto"
   cp() { command cp "$@"; exit 130; }
