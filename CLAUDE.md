@@ -116,7 +116,8 @@ scan or copy one any other way, and never add a second gate path.
 - **gstack's own `auto_upgrade` bypasses the gate**, and so does
   `/gstack-upgrade`. `./setup` warns when `auto_upgrade` is on, and when an
   install has moved off its vetted commit. It prints the `gstack-config` command
-  and never changes `auto_upgrade` itself. It does add the coding pack's skills
+  (on a drifted install, the `config.yaml` line to edit, so nothing unvetted is
+  run) and never changes `auto_upgrade` itself. It does add the coding pack's skills
   to gstack's `skill_includes`, through the install's `gstack-config`, so
   gstack's own upgrades keep them. That step is skipped on a drifted install.
 

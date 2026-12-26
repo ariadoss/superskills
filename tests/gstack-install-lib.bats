@@ -793,3 +793,10 @@ SH
   upgrade; ok
   [ "$(head_of)" = "$OLD" ]
 }
+
+@test "drift: a drifted install's auto_upgrade fix is a file edit, not its own binary" {
+  installed; drift_commit; mkdir -p "$HOME/.gstack"
+  echo 'auto_upgrade: true' > "$HOME/.gstack/config.yaml"
+  drift; ok
+  [[ "$output" == *"set auto_upgrade: false in $HOME/.gstack/config.yaml"* ]] || { echo "$output"; return 1; }
+}

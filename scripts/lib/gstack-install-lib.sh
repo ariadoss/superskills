@@ -306,14 +306,17 @@ gstack_drifted() {
 # gstack_drift_warn <dir> — for every ./setup run. Reads only; never fatal.
 gstack_drift_warn() {
     local dir="$1" cfg="${GSTACK_STATE_DIR:-$HOME/.gstack}/config.yaml"
+    local fix="~/.claude/skills/gstack/bin/gstack-config set auto_upgrade false"
     [ "$(gstack_install_state "$dir")" = real ] || return 0
     if gstack_drifted "$dir"; then
+        # The install's own gstack-config is as unvetted as the rest of it.
+        fix="set auto_upgrade: false in $cfg"
         log "  [warn] gstack changed outside superskills since the last vet (likely its own auto-upgrade); run /superskills-upgrade to vet it"
     fi
     # The last assignment wins, as in gstack-config. Text only: never sourced.
     if grep -E '^auto_upgrade:' "$cfg" 2>/dev/null | tail -n 1 \
         | grep -Eq '^auto_upgrade:[[:space:]]*true([[:space:]]|$)'; then
-        log "  [warn] gstack's auto_upgrade is on, so it upgrades past the vet gate. To route upgrades through the gate: ~/.claude/skills/gstack/bin/gstack-config set auto_upgrade false"
+        log "  [warn] gstack's auto_upgrade is on, so it upgrades past the vet gate. To route upgrades through the gate: $fix"
     fi
     return 0
 }
