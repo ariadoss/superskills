@@ -175,8 +175,7 @@ before writing NOT-TRIGGERED.
   to a background agent and wait for its notification, and do not reproduce a
   check by hand: neither counts as running it (the ledger hook looks for the
   Skill call). Independent sub-skills that dispatch their own reviewers are
-  fine; the check itself still runs from the Skill call. The browser test and
-  visual check also run here in the foreground, as your own browser calls.
+  fine; the check itself still runs from the Skill call.
 - **Bounded loops.** At most **two** fix rounds per check, then one final
   verification pass (Step 10). If something is still red after that, it's an
   UNFIXED blocker with the attempts documented — not a third round.
@@ -260,7 +259,7 @@ Read `steps/07-browser-qa.md` and follow it in full.
 
 ## Step 8: Design + accessibility pipeline — visual check, `/a11y`
 
-Trigger: the visual check when the diff includes UI changes (unless `CLAUDE.md` opts out); `/a11y` when the UI change is heavy and likely to affect assistive tech. Neither ⇒ NOT-TRIGGERED. Otherwise Read the file.
+Trigger: the visual check (desktop and phone width, before/after screenshots) when the diff includes UI changes (unless `CLAUDE.md` opts out); `/a11y` when the UI change is heavy and likely to affect assistive tech. Neither ⇒ NOT-TRIGGERED. Otherwise Read the file.
 Read `steps/08-design-a11y.md` and follow it in full.
 
 ## Step 9: Coverage pipeline — `/test-coverage` + `/playwright`

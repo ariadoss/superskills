@@ -21,7 +21,8 @@ Recognized settings (all optional; absence = the defaults in the steps below):
   ledger; SKIPPED is a blocker (any step; Step 10 enforces it). MANDATORY
   overrides the check's own diff trigger: run it on the diff even when the
   trigger didn't fire, so NOT-TRIGGERED is not an acceptable state either. Use
-  for compliance-critical surfaces (payments, auth, PII).
+  for compliance-critical surfaces (payments, auth, PII). An older file's `/qa`
+  and `/design-review` mean the Browser test and Visual check rows.
 - **Hard perf gate** — turns a `/web-perf` budget breach that survives the fix
   round from a warning into a blocker (Step 6).
 - **Design: skip the visual check** (older files say "skip `/design-review`") — opt *out* of the visual-fix pass (Step 8)
