@@ -3,6 +3,9 @@ name: swiftui-toolbars
 description: Modern SwiftUI toolbar patterns including customizable toolbars, search integration, transition effects, and platform-specific behavior. Use when implementing or customizing toolbars in SwiftUI.
 metadata:
   author: rshankras
+  upstream: https://github.com/rshankras/claude-code-apple-skills/tree/f9589828e222113d49c7bff417c33038802856ff/skills/swiftui/toolbars
+  upstream_sync: body imported from an earlier upstream revision and not re-synced to the pinned commit; the pin records source and path
+  license: MIT (see LICENSE in this directory)
 allowed-tools: [Read, Glob, Grep]
 ---
 

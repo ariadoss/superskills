@@ -1,0 +1,27 @@
+Upstream:      https://github.com/dickwu/apple-design-skill
+Pin:           commit f3379aca87f2c25ce934a121aefc7c1d2e8b0cdb (HEAD on 2026-12-05)
+Script sha256: 45dc5000c63d8b427d96f3df7bf21a34e3d1f29f2fcd25d20ea1e30658fbb1e8
+License:       MIT for upstream's SKILL.md, hand-written guides and pull-hig.mjs
+               (see LICENSE). The 123 guideline pages and hig-lookup.md are
+               Apple's text and stay under Apple's copyright, as upstream's
+               README states, so they are NOT vendored in this public repo.
+               Exception: the curated guides repeat short guideline sentences
+               word for word. liquid-glass.md uses 13 as its bold rule lines,
+               and code-audit.md quotes 7 with page citations. Those sentences
+               are Apple's, not MIT. Each is short and names its Apple page,
+               so they stay as attributed quotations of the guidelines.
+Kept:          SKILL.md (with our frontmatter and a "where the files are" block
+               prepended by the sync script; the body is upstream's, unmodified),
+               LICENSE, references/code-audit.md, cross-platform.md, heritage.md,
+               references/hig/liquid-glass.md (moved to references/liquid-glass.md),
+               scripts/pull-hig.mjs (unmodified, hash pinned above).
+Dropped:       references/hig/* except liquid-glass.md, references/hig-lookup.md,
+               README.md, AGENTS.md, GEMINI.md, .cursorrules, plugin manifests
+               (.claude-plugin, .codex-plugin, .agents), .github, logo.
+Ours:          UPSTREAM, scripts/fetch-hig.sh (downloads Apple's pages to
+               ~/.cache/superskills/apple-design/ on first use).
+Vetted:        /vet-skill on 2026-12-05 at the pin; verdict recorded in the
+               commit message that vendored it.
+Refresh:       scripts/sync-apple-design.sh --rev <commit>, then update Pin and
+               Script sha256 here and PIN in tests/apple-design-vendor.bats,
+               and re-vet the pull-hig.mjs diff.

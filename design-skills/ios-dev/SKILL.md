@@ -3,6 +3,9 @@ name: ios-dev
 description: iOS and Swift development expert covering Swift best practices, SwiftUI patterns, Human Interface Guidelines compliance, accessibility audits, navigation patterns, and app architecture. Use when building iOS apps, reviewing Swift code, or planning app architecture.
 metadata:
   author: rshankras
+  upstream: https://github.com/rshankras/claude-code-apple-skills/tree/f9589828e222113d49c7bff417c33038802856ff/skills/ios
+  upstream_sync: body imported from an earlier upstream revision and not re-synced to the pinned commit; the pin records source and path
+  license: MIT (see LICENSE in this directory)
 ---
 
 # iOS Development Expert
@@ -31,6 +34,7 @@ Modern Swift patterns, architectural approaches, and code quality standards:
 
 ### UI Review
 Evaluate designs for HIG compliance:
+For a full review against Apple's guideline pages, with citations, use `/apple-design`.
 
 - **Typography**: Dynamic Type support, custom fonts with scaling
 - **Accessibility**: VoiceOver labels, color contrast (4.5:1 minimum), touch targets (44×44pt)

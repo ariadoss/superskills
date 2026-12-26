@@ -3,6 +3,9 @@ name: swiftui-charts-3d
 description: Create 3D data visualizations using Swift Charts. Use when the user wants to create a 3D chart, asks about Chart3D or SurfacePlot, needs interactive drag-to-rotate, or wants height-based surface coloring. Requires iOS 26 / macOS 26+.
 metadata:
   author: rshankras
+  upstream: https://github.com/rshankras/claude-code-apple-skills/tree/f9589828e222113d49c7bff417c33038802856ff/skills/swiftui/charts-3d
+  upstream_sync: body imported from an earlier upstream revision and not re-synced to the pinned commit; the pin records source and path
+  license: MIT (see LICENSE in this directory)
 ---
 
 # 3D Charts with Swift Charts
