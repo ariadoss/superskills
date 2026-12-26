@@ -359,7 +359,8 @@ gstack_drifted() {
 
 # gstack_drift_warn <dir> — for every ./setup run. Reads only; never fatal.
 gstack_drift_warn() {
-    local dir="$1" cfg="${GSTACK_STATE_DIR:-$HOME/.gstack}/config.yaml"
+    local dir="$1" cfg
+    cfg="$(_gstack_state_root)/config.yaml"
     # shellcheck disable=SC2088  # printed for the user to paste, never expanded here
     local fix="~/.claude/skills/gstack/bin/gstack-config set auto_upgrade false"
     [ "$(gstack_install_state "$dir")" = real ] || return 0

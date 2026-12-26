@@ -697,6 +697,21 @@ drift_commit() { git -C "$DEST" -c user.name=t -c user.email=t@t commit -q --all
   [ ! -e "$BATS_TEST_TMPDIR/sourced" ]
 }
 
+@test "drift: auto_upgrade is read from the root gstack selects" {
+  installed
+  mkdir -p "$HOME/.gstack" "$BATS_TEST_TMPDIR/state"
+  echo "auto_upgrade: false" > "$HOME/.gstack/config.yaml"
+  echo "auto_upgrade: true" > "$BATS_TEST_TMPDIR/state/config.yaml"
+  export GSTACK_HOME="$BATS_TEST_TMPDIR/state"
+  run gstack_drift_warn "$DEST"; ok
+  [[ "$output" == *"auto_upgrade is on"* ]] || { echo "$output"; return 1; }
+  # And the file named to edit on a drifted install is that one.
+  git -C "$DEST" -c user.name=t -c user.email=t@t commit -q --allow-empty -m drift
+  run gstack_drift_warn "$DEST"; ok
+  [[ "$output" == *"set auto_upgrade: false in $BATS_TEST_TMPDIR/state/config.yaml"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$BATS_TEST_TMPDIR/state/config.yaml")" = "auto_upgrade: true" ]
+}
+
 @test "drift: GSTACK_STATE_DIR names the config" {
   installed; mkdir -p "$BATS_TEST_TMPDIR/state-dir"
   echo 'auto_upgrade: true' > "$BATS_TEST_TMPDIR/state-dir/config.yaml"
