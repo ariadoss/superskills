@@ -79,9 +79,8 @@ is_selected() {
   esac
 }
 
-vendor_sync_stage "$VENDOR" mengto
+vendor_sync_build "$VENDOR" mengto "$VET_GATE_STAGED" "$HEAD_SHA" is_selected skip
 OUT="$VENDOR_SYNC_OUT"
-vendor_sync_copy "$VET_GATE_STAGED" "$HEAD_SHA" "$OUT" is_selected skip
 
 [ -d "$OUT/agent-skills" ] || die "upstream layout changed: no text files under agent-skills/"
 { [ -f "$OUT/LICENSE" ] && [ "$(head -n 1 "$OUT/LICENSE")" = "MIT License" ]; } \
@@ -96,9 +95,6 @@ Commit: $HEAD_SHA
 Date: $DATE
 License: MIT
 META
-vendor_sync_pin "$OUT" "$HEAD_SHA"
-
-rm -rf "$VENDOR"
-mv "$OUT" "$VENDOR"
+vendor_sync_publish "$VENDOR" "$HEAD_SHA"
 echo "==> vendored $(find "$VENDOR/agent-skills" -name SKILL.md | wc -l | tr -d ' ') skills at $HEAD_SHA"
 echo "next, deliberately: ./tests/run.sh, then commit vendor/mengto-skills on its own"

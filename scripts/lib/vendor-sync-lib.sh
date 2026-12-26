@@ -8,6 +8,8 @@
 #   vendor_sync_accept_ok <accept> <head>   0 for no --accept-findings, or the scanned head
 #   vendor_sync_copy <repo> <sha> <out> <select_fn> <keep|skip>
 #   vendor_sync_pin <out> <sha>             write <out>/VETTED
+#   vendor_sync_build <vendor> <label> <repo> <sha> <select_fn> <keep|skip>   stage, then copy
+#   vendor_sync_publish <vendor> <sha>      pin $VENDOR_SYNC_OUT and swap it in
 
 # shellcheck source=vet-gate-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/vet-gate-lib.sh"
@@ -47,6 +49,18 @@ vendor_sync_stage() {
     vendor_sync_cleanup_add "$build"
     VENDOR_SYNC_OUT="$build/tree"
     mkdir "$VENDOR_SYNC_OUT"
+}
+
+# vendor_sync_build <vendor> <label> <repo> <sha> <select_fn> <keep|skip>
+# Call it directly, like vendor_sync_stage.
+vendor_sync_build() {
+    vendor_sync_stage "$1" "$2" && vendor_sync_copy "$3" "$4" "$VENDOR_SYNC_OUT" "$5" "$6"
+}
+
+# vendor_sync_publish <vendor> <sha> — call once the built tree has passed the
+# caller's own checks.
+vendor_sync_publish() {
+    vendor_sync_pin "$VENDOR_SYNC_OUT" "$2" && rm -rf "$1" && mv "$VENDOR_SYNC_OUT" "$1"
 }
 
 vendor_sync_accept_ok() { [ -z "$1" ] || [ "$1" = "$2" ]; }

@@ -157,3 +157,16 @@ mixed() {
   kill "$other"
   [ "$status" -eq 1 ]
 }
+
+# --- build and publish ---
+
+@test "build stages a copy of the commit and publish pins it over the old snapshot" {
+  sha="$(mixed)"
+  V="$BATS_TEST_TMPDIR/vendor/snap"; mkdir -p "$V"; echo old > "$V/old.md"
+  vendor_sync_build "$V" snap "$W" "$sha" only_md skip
+  [ -f "$VENDOR_SYNC_OUT/a.md" ] || false
+  [ -f "$V/old.md" ] || false
+  vendor_sync_publish "$V" "$sha"
+  [ "$(files_in "$V")" = "./VETTED ./a.md ./sub/two words.md " ] || { files_in "$V"; return 1; }
+  [ "$(cat "$V/VETTED")" = "$sha" ]
+}

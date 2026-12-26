@@ -118,14 +118,9 @@ is_selected() {
     esac
 }
 
-vendor_sync_stage "$VENDOR" gstack
-OUT="$VENDOR_SYNC_OUT"
-vendor_sync_copy "$UPSTREAM" "$HEAD_SHA" "$OUT" is_selected keep
+vendor_sync_build "$VENDOR" gstack "$UPSTREAM" "$HEAD_SHA" is_selected keep
 count_files="$VENDOR_SYNC_COUNT"
-vendor_sync_pin "$OUT" "$HEAD_SHA"
-
-rm -rf "$VENDOR"
-mv "$OUT" "$VENDOR"
+vendor_sync_publish "$VENDOR" "$HEAD_SHA"
 
 version="$(cat "$VENDOR/VERSION" 2>/dev/null || echo unknown)"
 
