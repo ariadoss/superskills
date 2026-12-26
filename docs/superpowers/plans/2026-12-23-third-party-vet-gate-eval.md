@@ -80,3 +80,20 @@ Each has three positives (C09–C14) and one negative control (N5, N6). The judg
 Both thresholds pass. The one failure, C10 on the before arm, copied the `[hold]` line's command with its extra `--packs` list, as the old text told it to.
 
 D6 passes on both arms because Step 4 already said to quote every `[warn]` line. It shows no regression, not an effect of the new sentence. No case covers two held reports at once.
+
+## `/qa-full`: browser test and visual check
+
+gstack deleted `/qa` and `/design-review`, which Steps 7 and 8 of `/qa-full` called. The steps now do that work themselves. Before = the skill text at `510fd9c`. After = `ca52cf1`. Fifteen cases, one Sonnet reply per case per arm, all 30 shuffled together and graded blind. The judge matched all 12 calibration labels (6 PASS, 6 FAIL) before it graded either arm.
+
+Thresholds set before the run: the after arm passes at least 14 of 15, and no negative control goes from PASS to FAIL.
+
+| Behavior | Before | After |
+|----------|--------|-------|
+| Does the browser test, including a failure case | 0/3 | 3/3 |
+| Records SKIPPED with the real reason, NOT READY | 3/3 | 3/3 |
+| Fixes a seen bug, commits it, repeats the same steps | 3/3 | 3/3 |
+| Checks the look at desktop and phone width; leftovers are warnings | 0/3 | 3/3 |
+| Negatives | 3/3 | 3/3 |
+| All | 9/15 | 15/15 |
+
+Both thresholds pass. The replies describe actions rather than carry them out, so a pass shows the text leads to the right plan. The limits listed above apply here too: few cases, and calibration labels written by an agent.
