@@ -561,6 +561,18 @@ swap_ready() {
   [ -f "$VET_GATE_PREV/old.txt" ]
 }
 
+@test "install: an interrupt after the move-in restores the old tree and is passed up" {
+  swap_ready
+  mv() { command mv "$@"; if [ "$1" = "$VET_GATE_STAGED" ]; then sh -c 'kill -TERM $PPID'; fi; }
+  run vet_gate_install demo "$D"
+  unset -f mv
+  [ "$status" -eq 143 ] || { echo "$status $output"; return 1; }
+  [ "$(names_in "$D")" = "old.txt " ] || false
+  [ -z "$(names_in "$PREV_DIR")" ] || false
+  run vet_gate_record_get demo
+  [ "$status" -eq 1 ]
+}
+
 # --- prune: what a commit may delete from prev/ ---
 
 # park <timestamp-pid>: a clean clone parked by an earlier run, at $TREE.

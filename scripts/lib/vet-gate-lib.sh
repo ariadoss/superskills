@@ -6,7 +6,7 @@
 #   vet_gate_promote <name> <url> <dir> <base|-> [rev]   clone, gate, then $VET_GATE_STAGED
 #   vet_gate_lock <name> / vet_gate_unlock <name>  hold across the caller's swap
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
-#   vet_gate_install <name> <dir>   move $VET_GATE_STAGED in and record it
+#   vet_gate_install <name> <dir> [keep]   move $VET_GATE_STAGED in and record it
 #   vet_gate_swap_in|commit|rollback   the same, with a check in between
 #   vet_gate_hold_get|set|clear <name>, vet_gate_accept_for <name>
 #
@@ -374,7 +374,8 @@ _vet_promote() {
 # Swapping the tree vet_gate_promote staged into <dir>. The old tree waits in
 # the state directory (never beside <dir>) until the caller commits:
 #   vet_gate_swap_in <name> <dir>  park <dir>, move the staged tree there
-#   vet_gate_commit <name> [keep]  record its commit; drop the parked tree
+#   vet_gate_commit <name> [keep]  record its commit; drop the parked tree, or
+#                                  keep it and say where it is
 #   vet_gate_rollback <name> <dir> put the parked tree back
 # VET_GATE_PREV is where the old tree was parked ("" when there was none).
 
@@ -480,15 +481,29 @@ vet_gate_record_passed() {
 vet_gate_commit() {
     local name="$1"
     vet_gate_record_passed "$name"
-    if [ -n "${VET_GATE_PREV:-}" ] && [ "${2:-}" != keep ]; then rm -rf "$VET_GATE_PREV"; fi
+    if [ -n "${VET_GATE_PREV:-}" ]; then
+        if [ "${2:-}" = keep ]; then
+            log "  [warn] $name: the replaced install had local changes; kept at $VET_GATE_PREV"
+        else
+            rm -rf "$VET_GATE_PREV"
+        fi
+    fi
     _vet_prune_prev "$name"
 }
 
-# vet_gate_install <name> <dir> → 0, or 1 with <dir> as it was: swap and commit.
-vet_gate_install() {
-    vet_gate_swap_in "$1" "$2" || return 1
-    vet_gate_commit "$1"
-}
+# vet_gate_install <name> <dir> [keep] → 0, 1 with <dir> as it was, or 130/143
+# when interrupted: swap and commit. An interrupt before the commit puts the old
+# tree back. A subshell with global names, for the reasons at _gstack_swap.
+vet_gate_install() (
+    _install_name="$1" _install_dir="$2" _install_keep="${3:-}"
+    VET_GATE_PREV="" VET_GATE_PARKED=0
+    trap 'vet_gate_rollback "$_install_name" "$_install_dir" || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    vet_gate_swap_in "$_install_name" "$_install_dir" || exit 1
+    trap - EXIT
+    vet_gate_commit "$_install_name" "$_install_keep"
+)
 
 # A hold marker is the commit the last gate run held. It stops plain runs
 # downloading a clone that would be held again.

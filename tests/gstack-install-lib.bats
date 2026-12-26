@@ -858,6 +858,13 @@ installed_unvetted() {
   [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ]
 }
 
+@test "ensure: an interrupt in the move-in is passed up" {
+  vet_gate_install() { return 130; }
+  ensure
+  [ "$status" -eq 130 ] || { echo "$status $output"; return 1; }
+  [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ]
+}
+
 # A git that TERMs the vet's subshell (the lock holder's direct child) on clone.
 interrupting_git() {
   mkdir -p "$BATS_TEST_TMPDIR/shim"

@@ -271,9 +271,6 @@ _gstack_swap() (
     fi
     trap - EXIT
     vet_gate_commit "$GSTACK_RECORD" "$_swap_keep"
-    if [ -n "$_swap_keep" ]; then
-        log "  [warn] gstack: the replaced install had local changes; kept at $VET_GATE_PREV"
-    fi
 )
 
 # The names in a skills directory, one per line.
@@ -398,10 +395,14 @@ _gstack_ensure_locked() {
     case "$rc" in
         0)
             vet_gate_hold_clear "$GSTACK_RECORD"
-            if ! vet_gate_install "$GSTACK_RECORD" "$dir"; then
-                log "  [warn] gstack: could not move the vetted clone to $dir"
-                return 1
-            fi
+            vet_gate_install "$GSTACK_RECORD" "$dir" || rc=$?
+            case "$rc" in
+                0) ;;
+                130|143) return "$rc" ;;  # interrupted: passed up, so ./setup stops
+                *)
+                    log "  [warn] gstack: could not move the vetted clone to $dir"
+                    return 1 ;;
+            esac
             run_setup=1
             if [ "$state" = "vendor" ]; then
                 log "  [ok] gstack cloned — promoted from vendor copy to a real install"
