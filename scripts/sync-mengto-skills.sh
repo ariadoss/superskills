@@ -15,8 +15,8 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-# shellcheck source=lib/vet-gate-lib.sh
-source "$REPO_ROOT/scripts/lib/vet-gate-lib.sh"
+# shellcheck source=lib/vendor-sync-lib.sh
+source "$REPO_ROOT/scripts/lib/vendor-sync-lib.sh"
 VENDOR="$REPO_ROOT/vendor/mengto-skills"
 NAME="mengto-skills-sync"
 REPO_URL="https://github.com/MengTo/Skills"
@@ -55,18 +55,9 @@ DIRTY="$(vet_gate_git -C "$REPO_ROOT" status --porcelain -- vendor/mengto-skills
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
-WORK=""
-BUILD=""
-VET_GATE_STAGED=""
-cleanup() {
-  rm -rf ${WORK:+"$WORK"} ${BUILD:+"$BUILD"} ${VET_GATE_STAGED:+"$VET_GATE_STAGED"}
-  vet_gate_unlock "$NAME"
-}
-vet_gate_lock "$NAME" || die "another sync is running; nothing changed"
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
+vendor_sync_begin "$NAME" || die "another sync is running; nothing changed"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/mengto-sync.XXXXXX")"
+vendor_sync_cleanup_add "$WORK"
 
 # vet_gate_record_* keep a commit in $SS_VETTED_DIR/<name>; VETTED is one.
 BASE="$(SS_VETTED_DIR="$VENDOR" vet_gate_record_get VETTED)" || BASE="-"
@@ -75,40 +66,22 @@ rc=0
 vet_gate_promote "$NAME" "$REPO_URL" "$WORK/tree" "$BASE" "$REV" || rc=$?
 [ "$rc" -le 1 ] || die "could not get $REV from $REPO_URL"
 HEAD_SHA="$(vet_gate_report_head "$(vet_gate_report_path "$NAME")")" || die "the gate reported no commit"
-[ -z "$ACCEPT" ] || [ "$ACCEPT" = "$HEAD_SHA" ] \
+vendor_sync_accept_ok "$ACCEPT" "$HEAD_SHA" \
   || usage "--accept-findings $ACCEPT is not the scanned commit $HEAD_SHA"
 [ "$rc" -eq 0 ] || die "held at $HEAD_SHA; vendor/mengto-skills is unchanged"
 
 tree_git() { vet_gate_git -C "$VET_GATE_STAGED" "$@"; }
 
-# Copy from the scanned commit's blobs, never from the checkout: a link or a
-# colliding name in the work tree cannot change what lands.
-# Built beside the vendor dir so the swap is a rename. One level down, because
-# mktemp makes owner-only directories.
-mkdir -p "$(dirname "$VENDOR")"
-BUILD="$(mktemp -d "$(dirname "$VENDOR")/.mengto-sync.XXXXXX")"
-OUT="$BUILD/tree"
-mkdir "$OUT"
-tree_git ls-tree -r -z --full-tree "$HEAD_SHA" > "$WORK/list"
-while IFS= read -r -d '' entry; do
-  meta="${entry%%$'\t'*}"
-  path="${entry#*$'\t'}"
-  case "$path" in
-    LICENSE|README.md|agent-skills/*.md|agent-skills/*.yaml|agent-skills/*.yml) ;;
-    *) continue ;;
+is_selected() {
+  case "$1" in
+    LICENSE|README.md|agent-skills/*.md|agent-skills/*.yaml|agent-skills/*.yml) return 0 ;;
+    *) return 1 ;;
   esac
-  case "/$path/" in
-    *//*|*/./*|*/../*|*/.[gG][iI][tT]/*) die "unsafe path upstream: $path" ;;
-  esac
-  case "$meta" in
-    "100644 blob "*) ;;
-    "100755 blob "*) echo "  [skip] executable: $path"; continue ;;
-    *) echo "  [skip] not a regular file: $path"; continue ;;
-  esac
-  [ ! -e "$OUT/$path" ] || die "two upstream paths land on one file: $path"
-  mkdir -p "$OUT/$(dirname "$path")"
-  tree_git cat-file blob "${meta##* }" > "$OUT/$path"
-done < "$WORK/list"
+}
+
+vendor_sync_stage "$VENDOR" mengto
+OUT="$VENDOR_SYNC_OUT"
+vendor_sync_copy "$VET_GATE_STAGED" "$HEAD_SHA" "$OUT" is_selected skip
 
 [ -d "$OUT/agent-skills" ] || die "upstream layout changed: no text files under agent-skills/"
 { [ -f "$OUT/LICENSE" ] && [ "$(head -n 1 "$OUT/LICENSE")" = "MIT License" ]; } \
@@ -123,7 +96,7 @@ Commit: $HEAD_SHA
 Date: $DATE
 License: MIT
 META
-SS_VETTED_DIR="$OUT" vet_gate_record_set VETTED "$HEAD_SHA"
+vendor_sync_pin "$OUT" "$HEAD_SHA"
 
 rm -rf "$VENDOR"
 mv "$OUT" "$VENDOR"
