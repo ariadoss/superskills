@@ -36,8 +36,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
-# shellcheck source=lib/vet-gate-lib.sh
-source "$SCRIPT_DIR/lib/vet-gate-lib.sh"
+# shellcheck source=lib/vendor-sync-lib.sh
+source "$SCRIPT_DIR/lib/vendor-sync-lib.sh"
 NAME="gstack-vendor"
 ACCEPT=""
 
@@ -71,15 +71,7 @@ fi
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
-tmp=""
-cleanup() {
-    rm -rf ${tmp:+"$tmp"}
-    vet_gate_unlock "$NAME"
-}
-vet_gate_lock "$NAME" || die "another sync is running; nothing changed"
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
+vendor_sync_begin "$NAME" || die "another sync is running; nothing changed"
 
 # vet_gate_record_* keep a commit in $SS_VETTED_DIR/<name>; VETTED is one.
 BASE="$(SS_VETTED_DIR="$VENDOR" vet_gate_record_get VETTED)" || BASE="-"
@@ -90,10 +82,19 @@ rc=0
 vet_gate_check "$NAME" "$UPSTREAM" "$BASE" "$report" || rc=$?
 HEAD_SHA="$(vet_gate_report_head "$report")" \
     || die "the gate scanned no commit (does $UPSTREAM have one?); vendor/gstack left unchanged"
-[ -z "$ACCEPT" ] || [ "$ACCEPT" = "$HEAD_SHA" ] \
+vendor_sync_accept_ok "$ACCEPT" "$HEAD_SHA" \
     || usage "--accept-findings $ACCEPT is not the scanned commit $HEAD_SHA"
-[ "$rc" -eq 0 ] || die "held at $HEAD_SHA; vendor/gstack is unchanged.
+if [ "$rc" -ne 0 ]; then
+    # Accepting cannot override a base the gate could not read.
+    if [ "$BASE" != "-" ] && ! vet_gate_git --no-replace-objects -C "$UPSTREAM" cat-file -e "$BASE^{commit}" 2>/dev/null; then
+        die "held at $HEAD_SHA; vendor/gstack is unchanged.
+       The vetted base $BASE is not in $UPSTREAM.
+       Run: git -C $UPSTREAM fetch origin $BASE
+       If upstream no longer has it, remove $VENDOR/VETTED: the next run scans the whole tree."
+    fi
+    die "held at $HEAD_SHA; vendor/gstack is unchanged.
        Read $report with /vet-skill, then re-run with --accept-findings $HEAD_SHA"
+fi
 
 # Every read below names the scanned commit, and ignores replace refs as the
 # gate does: HEAD may have moved, and a replaced blob was never scanned.
@@ -117,36 +118,18 @@ is_selected() {
     esac
 }
 
-# Built in a temp dir and moved into place. One level down, because mktemp
-# makes owner-only directories.
-tmp="$(mktemp -d)"
-OUT="$tmp/tree"
+# Built beside the vendor dir so the swap is a rename. One level down, because
+# mktemp makes owner-only directories.
+mkdir -p "$(dirname "$VENDOR")"
+BUILD="$(mktemp -d "$(dirname "$VENDOR")/.gstack-sync.XXXXXX")"
+vendor_sync_cleanup_add "$BUILD"
+OUT="$BUILD/tree"
 mkdir "$OUT"
-upstream_git ls-tree -r -z --full-tree "$HEAD_SHA" > "$tmp/list"
-# Copy from the scanned commit's blobs: git archive would apply the tree's own
-# attributes (eol, export-subst), and a link would be vendored as a link.
-count_files=0
-while IFS= read -r -d '' entry; do
-    meta="${entry%%$'\t'*}"
-    path="${entry#*$'\t'}"
-    is_selected "$path" || continue
-    case "/$path/" in
-        *//*|*/./*|*/../*|*/.[gG][iI][tT]/*) die "unsafe path upstream: $path" ;;
-    esac
-    case "$meta" in
-        "100644 blob "*|"100755 blob "*) ;;
-        *) echo "  [skip] not a regular file: $path"; continue ;;
-    esac
-    [ ! -e "$OUT/$path" ] || die "two upstream paths land on one file: $path"
-    mkdir -p "$OUT/$(dirname "$path")"
-    upstream_git cat-file blob "${meta##* }" > "$OUT/$path"
-    case "$meta" in "100755 "*) chmod +x "$OUT/$path" ;; esac
-    count_files=$((count_files + 1))
-done < "$tmp/list"
-SS_VETTED_DIR="$OUT" vet_gate_record_set VETTED "$HEAD_SHA"
+vendor_sync_copy "$UPSTREAM" "$HEAD_SHA" "$OUT" is_selected keep
+count_files="$VENDOR_SYNC_COUNT"
+vendor_sync_pin "$OUT" "$HEAD_SHA"
 
 rm -rf "$VENDOR"
-mkdir -p "$(dirname "$VENDOR")"
 mv "$OUT" "$VENDOR"
 
 version="$(cat "$VENDOR/VERSION" 2>/dev/null || echo unknown)"
@@ -160,7 +143,7 @@ if [ -n "$BASIC_REVIEW" ] && [ -f "$VENDOR/review/checklist.md" ]; then
     # explicitly or the run reports success over a stale checklist.
     # mktemp, like the installer: an exclusive new file, never a fixed name that a
     # leftover or planted path could occupy. A missing target dir fails right here.
-    tmp="$(mktemp "$BASIC_REVIEW.XXXXXX" 2>/dev/null)" || {
+    checklist_tmp="$(mktemp "$BASIC_REVIEW.XXXXXX" 2>/dev/null)" || {
         echo "sync-gstack: could not write $BASIC_REVIEW" >&2
         exit 1
     }
@@ -170,8 +153,8 @@ if [ -n "$BASIC_REVIEW" ] && [ -f "$VENDOR/review/checklist.md" ]; then
         echo "-->"
         echo
         cat "$VENDOR/review/checklist.md"
-    } 2>/dev/null > "$tmp" || ! chmod 644 "$tmp" || ! mv "$tmp" "$BASIC_REVIEW"; then
-        rm -f "$tmp" 2>/dev/null
+    } 2>/dev/null > "$checklist_tmp" || ! chmod 644 "$checklist_tmp" || ! mv "$checklist_tmp" "$BASIC_REVIEW"; then
+        rm -f "$checklist_tmp" 2>/dev/null
         echo "sync-gstack: could not write $BASIC_REVIEW" >&2
         exit 1
     fi

@@ -17,7 +17,7 @@ setup() {
   FAKE="$BATS_TEST_TMPDIR/fake"
   mkdir -p "$FAKE/scripts/lib" "$FAKE/skills/vet-skill"
   cp "$REPO_ROOT/scripts/sync-mengto-skills.sh" "$REPO_ROOT/scripts/vet_gate.py" "$FAKE/scripts/"
-  cp "$REPO_ROOT/scripts/lib/vet-gate-lib.sh" "$FAKE/scripts/lib/"
+  cp "$REPO_ROOT/scripts/lib/vet-gate-lib.sh" "$REPO_ROOT/scripts/lib/vendor-sync-lib.sh" "$FAKE/scripts/lib/"
   cp -R "$REPO_ROOT/skills/vet-skill/tools" "$FAKE/skills/vet-skill/"
   OUT="$FAKE/vendor/mengto-skills"
   git -C "$FAKE" init -q

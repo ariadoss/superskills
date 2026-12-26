@@ -195,10 +195,11 @@ sync_up() { run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" "$@"; }
 @test "an SS_VET_ACCEPT left in the environment does not accept a hold" {
   commit_file review/sections/bad.md "$STEER"
   export SS_VET_ACCEPT="$(head_of)"
+  before="$(snapshot)"
   sync_up
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
   [[ "$output" == *"held at"* ]] || false
-  [ ! -e "$VENDOR/review" ]
+  [ "$(snapshot)" = "$before" ]
 }
 
 @test "the next sync is judged against VETTED, fetched into a shallow checkout" {
@@ -216,12 +217,13 @@ sync_up() { run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" "$@"; }
   [ "$(cat "$VENDOR/VETTED")" = "$(head_of)" ]
 }
 
-@test "a base the checkout cannot provide holds, and accepting does not override it" {
+@test "a base the checkout cannot provide holds and names the way out" {
   echo 1111111111111111111111111111111111111111 > "$VENDOR/VETTED"
   before="$(snapshot)"
   sync_up --accept-findings "$(head_of)"
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
   [[ "$output" == *"base commit 1111111111111111111111111111111111111111"*"not available"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"fetch origin 1111111111111111111111111111111111111111"*"remove $VENDOR/VETTED"* ]] || { echo "$output"; return 1; }
   [ "$(snapshot)" = "$before" ]
 }
 
@@ -257,4 +259,32 @@ sync_up() { run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" "$@"; }
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
   [[ "$output" == *"another sync is running"* ]] || false
   [ "$(snapshot)" = "$before" ]
+}
+
+@test "a checkout with no commit fails with a reason and leaves vendor unchanged" {
+  git init -q -b main "$BATS_TEST_TMPDIR/empty"
+  before="$(snapshot)"
+  run "$SCRIPT" --upstream "$BATS_TEST_TMPDIR/empty" --vendor "$VENDOR"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"the gate scanned no commit"* ]] || { echo "$output"; return 1; }
+  [ "$(snapshot)" = "$before" ]
+}
+
+@test "an upstream skill named vetted cannot take the pin's place" {
+  commit_file vetted/SKILL.md "# v"
+  before="$(snapshot)"
+  sync_up
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"upstream ships a VETTED of its own"* ]] || { echo "$output"; return 1; }
+  [ "$(snapshot)" = "$before" ]
+}
+
+@test "nothing half-built is left beside the snapshot, after a sync or a failure" {
+  sync_up --basic-review "$BATS_TEST_TMPDIR/checklist.md"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(ls -A "$BATS_TEST_TMPDIR/vendor")" = "gstack" ] || { ls -A "$BATS_TEST_TMPDIR/vendor"; return 1; }
+  commit_file vetted/SKILL.md "# v"
+  sync_up
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [ "$(ls -A "$BATS_TEST_TMPDIR/vendor")" = "gstack" ]
 }
