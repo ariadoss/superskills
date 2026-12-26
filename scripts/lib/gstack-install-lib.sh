@@ -242,6 +242,33 @@ _gstack_warn_hooks() {
     log "  [warn] gstack's own setup may change ~/.claude/settings.json (hooks); to turn them off: $1/bin/gstack-config set timeline_stop_hook no, and set destructive_guard off"
 }
 
+# → 0 when gstack's config holds a prefix choice. Read as text: gstack-config
+# answers false for a key nobody set.
+_gstack_prefix_saved() {
+    local root
+    for root in "${GSTACK_STATE_ROOT:-${GSTACK_HOME:-${GSTACK_STATE_DIR:-$HOME/.gstack}}}" "$HOME/.gstack"; do
+        grep -Eq '^skill_prefix:[[:space:]]*(true|false)([[:space:]]|$)' "$root/config.yaml" 2>/dev/null && return 0
+    done
+    return 1
+}
+
+# _gstack_prefixed_install <skills> <dir> → 0 when gstack's links there use the
+# prefixed names. Some skills are gstack-<name> in both namings and prove
+# nothing: a folder of that name in the clone (gstack-upgrade), and ship or any
+# other in gstack's GSTACK_PREFIXED_SKILLS. That list is read, never sourced.
+_gstack_prefixed_install() {
+    local skills="$1" dir="$2" entry name always
+    always="$(sed -n 's/^GSTACK_PREFIXED_SKILLS="\([^"]*\)".*/\1/p' \
+        "$dir/bin/gstack-install-registry.sh" 2>/dev/null)" || always=""
+    for entry in "$skills"/gstack-*; do
+        name="${entry##*/gstack-}"
+        [ -e "$dir/gstack-$name" ] && continue
+        case " ship $always " in *" $name "*) continue ;; esac
+        _gstack_ownership "$entry" "$dir" >/dev/null && return 0
+    done
+    return 1
+}
+
 # _gstack_swap <linked|unlinked> <dir> <keep|""> — move the staged tree in and run
 # gstack's setup.
 # Its own subshell, so the traps that restore the old tree on an interrupt never
@@ -251,9 +278,7 @@ _gstack_warn_hooks() {
 # be put back, 4 as 2 with no bun to be found, 130/143 interrupted.
 _gstack_swap() (
     _swap_dir="$2" _swap_keep="$3"
-    # Without the pack gstack is the user's own: no flag, so gstack's setup uses
-    # the prefix choice they saved and their /gstack-* links stay.
-    if [ "$1" = linked ]; then set -- --no-prefix; else set --; fi
+    _swap_mode="$1"
     VET_GATE_PREV="" VET_GATE_PARKED=0
     trap 'vet_gate_rollback "$GSTACK_RECORD" "$_swap_dir" || exit 3' EXIT
     trap 'exit 130' INT
@@ -265,6 +290,16 @@ _gstack_swap() (
     if [ -d "$HOME/.bun/bin" ]; then PATH="$HOME/.bun/bin:$PATH"; fi
     if [ -d "$HOME/.local/bin" ]; then PATH="$PATH:$HOME/.local/bin"; fi
     _gstack_warn_hooks "$_swap_dir"
+    # Without the pack gstack is the user's own: no flag, so gstack's setup uses
+    # the prefix choice they saved. With none saved it would pick short names, so
+    # links that are already prefixed are named to it.
+    if [ "$_swap_mode" = linked ]; then
+        set -- --no-prefix
+    elif ! _gstack_prefix_saved && _gstack_prefixed_install "$(dirname "$_swap_dir")" "$_swap_dir"; then
+        set -- --prefix
+    else
+        set --
+    fi
     if ! _gstack_own_setup "$_swap_dir" "$@"; then
         command -v bun >/dev/null 2>&1 || exit 4
         exit 2
@@ -282,23 +317,33 @@ _gstack_entries() {
     return 0
 }
 
+# _gstack_ownership <entry> <dir> → prints what proves <entry> is gstack's: link
+# (into the clone), marker (gstack's own) or skill (its SKILL.md links in); 1
+# when nothing does.
+_gstack_ownership() {
+    if [ -L "$1" ]; then
+        case "$(readlink "$1")" in "$2"|"$2"/*) echo link; return 0 ;; esac
+    elif [ -f "$1/.gstack-owned" ]; then
+        echo marker; return 0
+    elif [ -L "$1/SKILL.md" ]; then
+        case "$(readlink "$1/SKILL.md")" in "$2"/*) echo skill; return 0 ;; esac
+    fi
+    return 1
+}
+
 # Remove every skill entry gstack's setup made that is not in <before>. Only
-# what is provably gstack's: its own marker, or a link into the clone.
+# what is provably gstack's.
 _gstack_unlink_added() {
     local skills="$1" dir="$2" before="$3" name entry
     while IFS= read -r name; do
         [ -n "$name" ] || continue
         case $'\n'"$before"$'\n' in *$'\n'"$name"$'\n'*) continue ;; esac
         entry="$skills/$name"
-        if [ -L "$entry" ]; then
-            case "$(readlink "$entry")" in "$dir"|"$dir"/*) rm -f "$entry" ;; esac
-        elif [ -f "$entry/.gstack-owned" ]; then
-            rm -rf "$entry"
-        elif [ -L "$entry/SKILL.md" ]; then
-            case "$(readlink "$entry/SKILL.md")" in
-                "$dir"/*) rm -f "$entry/SKILL.md"; rmdir "$entry" 2>/dev/null || true ;;
-            esac
-        fi
+        case "$(_gstack_ownership "$entry" "$dir")" in
+            link) rm -f "$entry" ;;
+            marker) rm -rf "$entry" ;;
+            skill) rm -f "$entry/SKILL.md"; rmdir "$entry" 2>/dev/null || true ;;
+        esac
     done <<<"$(_gstack_entries "$skills")"
     return 0
 }

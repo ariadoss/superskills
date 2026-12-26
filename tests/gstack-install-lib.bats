@@ -916,17 +916,20 @@ SH
 # --- the prefix choice ---
 
 # A gstack setup that notes its arguments and names its links as gstack's does:
-# --no-prefix saves unprefixed, no flag uses the saved choice, and the link of
-# the other naming is removed.
+# --prefix and --no-prefix save the choice, no flag uses the saved one (short
+# names when there is none), and the link of the other naming is removed.
 publish_prefix_setup() {
   mkdir -p "$WORK/retro"
   printf -- '---\nname: retro\ndescription: d\n---\nbody\n' > "$WORK/retro/SKILL.md"
   cat > "$WORK/setup" <<'SH'
 #!/bin/sh
-d=$(cd "$(dirname "$0")" && pwd); s=$(dirname "$d"); saved="$HOME/.gstack/prefix"
+d=$(cd "$(dirname "$0")" && pwd); s=$(dirname "$d"); saved="$HOME/.gstack/config.yaml"
 echo "$*" > "$d/.setup-ran"; mkdir -p "$HOME/.gstack"
-for a; do if [ "$a" = --no-prefix ]; then echo false > "$saved"; fi; done
-if [ "$(cat "$saved" 2>/dev/null)" = true ]; then new=gstack-retro old=retro; else new=retro old=gstack-retro; fi
+for a; do case "$a" in
+  --prefix) echo "skill_prefix: true" > "$saved" ;;
+  --no-prefix) echo "skill_prefix: false" > "$saved" ;;
+esac; done
+if grep -qx "skill_prefix: true" "$saved" 2>/dev/null; then new=gstack-retro old=retro; else new=retro old=gstack-retro; fi
 rm -f "${s:?}/${old:?}/SKILL.md" "${s:?}/${old:?}/.gstack-owned"
 if [ -d "$s/$old" ]; then rmdir "${s:?}/${old:?}"; fi
 mkdir -p "$s/$new"; ln -snf "$d/retro/SKILL.md" "$s/$new/SKILL.md"; : > "$s/$new/.gstack-owned"
@@ -947,14 +950,53 @@ SH
 @test "setup: without the gstack pack an upgrade keeps the user's /gstack-* skills" {
   setup_install; publish_prefix_setup
   S="$HOME/.claude/skills"
-  mkdir -p "$HOME/.gstack" "$S/gstack-retro"; echo true > "$HOME/.gstack/prefix"
+  mkdir -p "$HOME/.gstack" "$S/gstack-retro"; echo "skill_prefix: true" > "$HOME/.gstack/config.yaml"
   ln -s "$G/retro/SKILL.md" "$S/gstack-retro/SKILL.md"; : > "$S/gstack-retro/.gstack-owned"
   run_setup --packs coding --upgrade-third-party
   [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ] || { cat "$ERR"; return 1; }
-  [ "$(cat "$HOME/.gstack/prefix")" = true ] || false
+  [ "$(cat "$HOME/.gstack/config.yaml")" = "skill_prefix: true" ] || false
   [ "$(readlink "$S/gstack-retro/SKILL.md")" = "$G/retro/SKILL.md" ] || false
   [ -e "$S/gstack-retro/SKILL.md" ] || false
   [ ! -e "$S/retro" ]
+}
+
+# entry <name>: a skill entry gstack's setup made.
+entry() { mkdir -p "$HOME/.claude/skills/$1"; : > "$HOME/.claude/skills/$1/.gstack-owned"; }
+
+@test "setup: without the pack, a prefixed install with no saved choice keeps its links" {
+  setup_install; publish_prefix_setup
+  S="$HOME/.claude/skills"; entry gstack-retro
+  ln -s "$G/retro/SKILL.md" "$S/gstack-retro/SKILL.md"
+  run_setup --packs coding --upgrade-third-party
+  [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ] || { cat "$ERR"; return 1; }
+  [ "$(cat "$G/.setup-ran")" = "-q --prefix" ] || { cat "$G/.setup-ran"; return 1; }
+  [ "$(readlink "$S/gstack-retro/SKILL.md")" = "$G/retro/SKILL.md" ] || false
+  [ ! -e "$S/retro" ]
+}
+
+@test "upgrade: names gstack prefixes in both namings are no sign of a prefixed install" {
+  export HOME="$BATS_TEST_TMPDIR/home"; unset GSTACK_HOME GSTACK_STATE_ROOT
+  DEST="$HOME/.claude/skills/gstack"
+  mkdir -p "$WORK/gstack-upgrade" "$WORK/bin"
+  echo "# up" > "$WORK/gstack-upgrade/SKILL.md"
+  echo 'GSTACK_PREFIXED_SKILLS="ship land"' > "$WORK/bin/gstack-install-registry.sh"
+  publish_prefix_setup; installed
+  entry gstack-ship; entry gstack-upgrade; entry gstack-land
+  mkdir -p "$HOME/.claude/skills/gstack-mine"  # the user's own
+  publish_clean
+  run gstack_upgrade_unlinked "$DEST" "$VENDOR" "$URL"; ok
+  [ "$(cat "$DEST/.setup-ran")" = "-q" ] || { cat "$DEST/.setup-ran"; echo "$output"; return 1; }
+}
+
+@test "upgrade: a saved short-name choice stands over a leftover prefixed link" {
+  export HOME="$BATS_TEST_TMPDIR/home"; unset GSTACK_HOME GSTACK_STATE_ROOT
+  DEST="$HOME/.claude/skills/gstack"
+  publish_prefix_setup; installed
+  mkdir -p "$HOME/.gstack"; echo "skill_prefix: false" > "$HOME/.gstack/config.yaml"
+  entry gstack-retro
+  publish_clean
+  run gstack_upgrade_unlinked "$DEST" "$VENDOR" "$URL"; ok
+  [ "$(cat "$DEST/.setup-ran")" = "-q" ]
 }
 
 # --- what gstack's own setup may change ---
