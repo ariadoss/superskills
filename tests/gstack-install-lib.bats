@@ -1077,6 +1077,16 @@ upgrade_args() {
   upgrade_args "-q --prefix"
 }
 
+@test "state root: each setting beats the ones after it, and an empty one is unset" {
+  export GSTACK_STATE_ROOT=/a GSTACK_HOME=/b GSTACK_STATE_DIR=/c
+  export CLAUDE_PLUGIN_ROOT=/plugins/gstack CLAUDE_PLUGIN_DATA=/d
+  [ "$(_gstack_state_root)" = /a ] || false
+  GSTACK_STATE_ROOT=""; [ "$(_gstack_state_root)" = /b ] || false
+  GSTACK_HOME=""; [ "$(_gstack_state_root)" = /c ] || false
+  GSTACK_STATE_DIR=""; [ "$(_gstack_state_root)" = /d ] || false
+  CLAUDE_PLUGIN_DATA=""; [ "$(_gstack_state_root)" = "$HOME/.gstack" ]
+}
+
 @test "upgrade: the choice is read from the root gstack selects, in its order" {
   retro_install
   echo "skill_prefix: false" > "$BATS_TEST_TMPDIR/state/config.yaml"
