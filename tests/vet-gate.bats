@@ -502,3 +502,21 @@ PY
   passed || false
   [ "$(field '[(f["rule"], f["new"]) for f in r["findings"]]')" = "[('VS005', True)]" ]
 }
+
+@test "base '-' on a tree with no text file holds, and --accept cannot pass it" {
+  g rm -q skill/SKILL.md
+  commit empty >/dev/null
+  gate -
+  held || false
+  says 'no files' || false
+  printf '\x89PNG\x00\x00' > "$R/logo.png"; head="$(commit media)"
+  gate - --accept "$head"
+  held || false
+  says 'no files'
+}
+
+@test "a delta that only deletes files passes" {
+  g rm -q skill/SKILL.md; commit gone >/dev/null
+  gate "$BASE"
+  passed
+}

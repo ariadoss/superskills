@@ -28,7 +28,7 @@ file, a line in an oversized file that had to be cut to chunk it, and anything t
 skipped.
 Holds it never overrides, because content was never scanned: a missing or in-repo scanner,
 a missing base or HEAD, a git or scanner error, a truncated batch, a file the gate could
-not write for the scanner, and --path with "-" scanning no files.
+not write for the scanner, and "-" finding no text file to scan.
 Known limits, accepted:
 - A file over 900,000 bytes is scanned in chunks, each with its own first VS007 line, so
   prepended text can shift the chunks and report an old VS007 finding as new (it holds).
@@ -306,8 +306,8 @@ def review(git, scanner, base, prefixes, report):
                 texts[path] = data
                 if old_mode in REGULAR:
                     old[path] = old_id
-        if base == "-" and prefixes and not texts:
-            raise RuntimeError(f"no files scanned under {prefixes}")  # nothing vetted: not acceptable
+        if base == "-" and not texts:  # nothing vetted: a coverage gap, not acceptable
+            raise RuntimeError(f"no files scanned under {prefixes or 'the whole tree'}")
         head = scanner.scan(texts.items())
         for f in head["findings"]:
             f["blocking"] = scanner.floor(f) == "block"
