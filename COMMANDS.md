@@ -141,7 +141,7 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 | `/benchmark-models` | Cross-model benchmark: runs the same prompt through Claude, OpenAI, and others | — |
 | `/ios-qa` | Live-device iOS QA for SwiftUI apps | `/qa-full` (its browser test is the web counterpart) |
 | `/ios-fix` | Autonomous iOS bug fixer: the fix loop behind `/ios-qa` | — |
-| `/ios-design-review` | Visual design audit for iOS apps on real hardware | `/design-polish` (web counterpart) |
+| `/ios-design-review` | Visual design audit for iOS apps on real hardware | `/qa-full` (its visual check is the web counterpart) |
 | `/ios-sync` | Regenerate the iOS debug bridge against the latest upstream gstack templates | — |
 | `/ios-clean` | Remove the DebugBridge SPM package and all `#if DEBUG` wiring from an iOS app before shipping | — |
 
