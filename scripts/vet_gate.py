@@ -25,8 +25,9 @@ change to those prefixes. Exit 0 pass, 4 hold, 2 bad arguments. Prints one JSON 
 Holds that --accept <scanned HEAD> overrides: a new block-floor finding, a symlink, gitlink or
 unknown file mode, an unsafe or case/NFC-colliding path, an unknown binary, a NUL in a text
 file, a line in an oversized file that had to be cut to chunk it, and anything the scanner
-skipped.
-Holds it never overrides, because content was never scanned: a missing or in-repo scanner,
+skipped (an archive, a file too large and the like: the user accepting has read it, the scanner
+has not).
+Holds it never overrides, because the gate could not do its own job: a missing or in-repo scanner,
 a missing base or HEAD, a git or scanner error, a truncated batch, a file the gate could
 not write for the scanner, and "-" finding no text file to scan.
 Known limits, accepted:
