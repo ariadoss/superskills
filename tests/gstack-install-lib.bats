@@ -841,3 +841,47 @@ installed_unvetted() {
   [[ "$output" == *"[warn] gstack: could not record the vetted commit"* ]] || { echo "$output"; return 1; }
   [[ "$output" == *"already current"* ]]
 }
+
+@test "upgrade: a clone interrupted by Ctrl-C is passed up and changes nothing" {
+  installed; publish_clean; BEFORE="$(snapshot)"
+  vet_gate_promote() { return 130; }
+  upgrade
+  [ "$status" -eq 130 ] || { echo "$status $output"; return 1; }
+  untouched
+}
+
+@test "ensure: a first install interrupted in the clone is passed up, with no vendor copy" {
+  vet_gate_promote() { return 143; }
+  ensure
+  [ "$status" -eq 143 ] || { echo "$status $output"; return 1; }
+  [ ! -e "$DEST" ] || false
+  [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ]
+}
+
+# A git that TERMs the vet's subshell (the lock holder's direct child) on clone.
+interrupting_git() {
+  mkdir -p "$BATS_TEST_TMPDIR/shim"
+  cat > "$BATS_TEST_TMPDIR/shim/git" <<SH
+#!/bin/sh
+case " \$* " in *" clone "*) ;; *) exec "$(command -v git)" "\$@" ;; esac
+main=\$(cat "\$SS_VET_STATE_DIR/locks/gstack.lock"); p=\$\$
+while :; do
+  up=\$(ps -o ppid= -p "\$p" | tr -d ' ')
+  if [ "\$up" -le 1 ]; then exit 1; fi
+  if [ "\$up" = "\$main" ]; then break; fi
+  p=\$up
+done
+kill -TERM "\$p"
+SH
+  chmod +x "$BATS_TEST_TMPDIR/shim/git"
+  PATH="$BATS_TEST_TMPDIR/shim:$PATH"
+}
+
+@test "setup: a first install interrupted in the clone stops setup, with no vendor copy" {
+  setup_install; rm -rf "$G"
+  interrupting_git
+  run run_setup --packs coding,gstack
+  [ "$status" -eq 143 ] || { echo "status $status"; cat "$ERR"; return 1; }
+  [ ! -e "$G" ] || false
+  [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ]
+}

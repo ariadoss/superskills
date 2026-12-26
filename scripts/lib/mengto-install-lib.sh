@@ -162,6 +162,7 @@ _mengto_ensure_locked() {
                 rc=1
             fi ;;
         3) rc=0 ;;  # busy: promote has warned, and nothing may change
+        130|143) ;;  # interrupted: passed up, so ./setup stops
         *)
             # Only a hold (1) is remembered; a failed clone (2) retries each run.
             if [ "$rc" -eq 1 ] \

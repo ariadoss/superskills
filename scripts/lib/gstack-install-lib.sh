@@ -192,6 +192,7 @@ _gstack_upgrade_locked() {
         0) vet_gate_hold_clear "$GSTACK_RECORD" ;;
         1) _gstack_note_hold; return 0 ;;
         3) return 0 ;;  # busy: promote has warned
+        130|143) return "$rc" ;;  # interrupted: passed up, so ./setup stops
         *) log "  [warn] gstack: clone failed; kept the installed gstack"; return 0 ;;
     esac
 
@@ -313,7 +314,7 @@ gstack_drift_warn() {
 
 # gstack_ensure <dir> <vendor_dir> [url] [--upgrade] — drive the state machine.
 # Exit 0 when gstack is usable (real or vendor) or the run was skipped, 1 when
-# nothing could be installed.
+# nothing could be installed, 130/143 when interrupted in the clone.
 gstack_ensure() {
     local dir="$1" vendor="$2" url="$GSTACK_UPSTREAM_URL_DEFAULT" upgrade=0 rc=0 run_setup=0
     shift 2
@@ -387,6 +388,7 @@ _gstack_ensure_locked() {
             fi
             return 0 ;;
         3) return 0 ;;  # busy: promote has warned, and nothing may change
+        130|143) return "$rc" ;;  # interrupted: not a failed clone
     esac
 
     # Only a hold (1) is remembered; a failed clone (2) retries each run.

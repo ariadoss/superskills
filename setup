@@ -256,16 +256,15 @@ UPGRADE_ARGS=()
 # Otherwise the gstack pack is the install gate: without it nothing is installed
 # or updated here — an existing gstack install is left exactly as it is.
 # A failed install is logged and never aborts setup under `set -e`; an
-# interrupted upgrade (INT 130, TERM or HUP 143) stops it.
+# interrupted one (INT 130, TERM or HUP 143) stops it.
+gstack_rc=0
 gstack_action="$(gstack_pack_action)"
 if [ "$UPGRADE_THIRD_PARTY" -eq 1 ] && [ "$(gstack_install_state "$GSTACK_DIR")" = real ]; then
-  upgrade_rc=0
   if [ "$gstack_action" = "ensure" ]; then
-    gstack_upgrade "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" || upgrade_rc=$?
+    gstack_upgrade "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" || gstack_rc=$?
   else
-    gstack_upgrade_unlinked "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" || upgrade_rc=$?
+    gstack_upgrade_unlinked "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" || gstack_rc=$?
   fi
-  case "$upgrade_rc" in 130|143) exit "$upgrade_rc" ;; esac
 elif [ "$gstack_action" = "ensure" ]; then
   # Ensure bun is installed (required by gstack's browser tool) unless gstack is
   # already a real install that has been through its own setup.
@@ -281,11 +280,12 @@ elif [ "$gstack_action" = "ensure" ]; then
 
   # State machine (scripts/lib/gstack-install-lib.sh): a real clone is the goal;
   # the vendor snapshot is a stopgap that every later run tries to promote.
-  gstack_ensure "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || true
+  gstack_ensure "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || gstack_rc=$?
 else
   log "  [skip] gstack pack not selected — gstack left as-is"
   log "         (add gstack to --packs to install or update it)"
 fi
+case "$gstack_rc" in 130|143) exit "$gstack_rc" ;; esac
 # Whatever the packs: the coding pack links a real install too.
 gstack_drift_warn "$GSTACK_DIR"
 log ""

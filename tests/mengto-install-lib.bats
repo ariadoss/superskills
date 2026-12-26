@@ -501,6 +501,14 @@ run_setup() {
   [ "$status" -ne 0 ]
 }
 
+@test "an interrupted clone is passed up, with no vendor copy" {
+  vet_gate_promote() { return 130; }
+  ensure "$URL"
+  [ "$status" -eq 130 ] || { echo "$status $output"; false; }
+  [ ! -e "$D" ] || false
+  no_leftovers_but_install
+}
+
 @test "an interrupted vendor copy is passed up, so Ctrl-C stops setup" {
   _mengto_from_vendor() { return 130; }
   ensure "$GONE"
