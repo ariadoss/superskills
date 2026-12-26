@@ -529,3 +529,11 @@ open(sys.argv[1], "wb").write(b"k = os.environ\n" + b"y\n" * 600000 + b"requests
   held || false
   [ "$(field '[f["line"] for f in r["findings"] if f["rule"]=="VS007"]')" = "[1]" ]
 }
+
+@test "a second copy of a finding the base already had is new" {
+  printf '%s\nstable\n' "$STEER" > "$R/skill/old.md"; OLD="$(commit old-bad)"
+  printf '%s\nstable\n' "$STEER" >> "$R/skill/old.md"; commit again >/dev/null
+  gate "$OLD"
+  held || false
+  [ "$(field 'sorted(f["new"] for f in r["findings"])')" = "[False, True]" ]
+}

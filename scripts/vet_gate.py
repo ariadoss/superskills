@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -328,9 +329,11 @@ def review(git, scanner, base, prefixes, report):
         suspects = {f["path"] for f in head["findings"]}
         before_texts = {p: read(old[p]) for p in sorted(suspects & old.keys())}
     before_texts = {p: d for p, d in before_texts.items() if not is_binary(d)}
-    before = set(fingerprints(scanner.scan(before_texts.items())["findings"], before_texts))
+    # Counted, not a set: a second copy of a known finding is new.
+    before = Counter(fingerprints(scanner.scan(before_texts.items())["findings"], before_texts))
     for f, mark in zip(head["findings"], fingerprints(head["findings"], texts)):
-        f["new"] = mark not in before
+        f["new"] = not before[mark]
+        before[mark] -= not f["new"]
         f["blocking"] = f["blocking"] and f["new"]
         if f["blocking"]:
             hold(f"new block-floor finding {f['rule']} in {f['path']!r}")
