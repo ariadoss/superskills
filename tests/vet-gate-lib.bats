@@ -678,3 +678,12 @@ upgrade_over() { vet_gate_swap_in demo "$D"; vet_gate_commit demo "$@"; }
   [ -f "$D/SKILL.md" ] || false
   [ ! -e "$VET_GATE_PREV.part" ]
 }
+
+@test "a park that can neither finish nor be undone names the tree in its warning" {
+  swap_ready
+  _vet_same_device() { return 1; }
+  rm() { case "$*" in *"$D") return 1 ;; esac; command rm "$@"; }
+  run vet_gate_swap_in demo "$D"
+  [ "$status" -eq 1 ] || false
+  [[ "$output" == *"demo: could not clear $D"* ]] || { echo "$output"; return 1; }
+}

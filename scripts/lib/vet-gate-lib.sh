@@ -229,6 +229,11 @@ _vet_lock_stale() {
     if [ -z "$holder" ]; then _vet_older "$1" 1; else ! kill -0 "$holder" 2>/dev/null; fi
 }
 
+# vet_gate_lock_why <name> → why the last vet_gate_lock failed, for a message.
+vet_gate_lock_why() {
+    printf '%s\n' "${VET_GATE_LOCK_ERROR:-another run holds the lock $(_vet_lock_path "$1")}"
+}
+
 # vet_gate_lock <name> → 0 when this shell holds it, 1 when it cannot be had.
 # VET_GATE_LOCK_ERROR says why when that is not another process holding it.
 # A stale lock is replaced; the mkdir guard lets only one caller do that at a
@@ -379,7 +384,7 @@ vet_gate_swap_in() {
     VET_GATE_PREV="" VET_GATE_PARKED=0
     if [ -e "$dir" ]; then
         VET_GATE_PREV="$(_vet_state)/prev/$name-$(date +%Y%m%d%H%M%S)-$$"
-        _vet_park "$dir" "$VET_GATE_PREV" || return 1
+        _vet_park "$name" "$dir" "$VET_GATE_PREV" || return 1
     fi
     if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
         vet_gate_rollback "$name" "$dir" || true
@@ -397,18 +402,20 @@ vet_gate_discard_staged() {
     _vet_drop_copy_dir "$1" "$2"
 }
 
-# Move <dir> to <prev>. Across devices mv would copy, and an interrupted copy
-# would sit at <prev> looking whole, so copy under .part and rename.
+# _vet_park <name> <dir> <prev> — move <dir> to <prev>. Across devices mv would
+# copy, and an interrupted copy would sit at <prev> looking whole, so copy under
+# .part and rename.
 _vet_park() {
-    mkdir -p "$(dirname "$2")" || return 1
-    if _vet_same_device "$(dirname "$1")" "$(dirname "$2")"; then
-        mv "$1" "$2" || return 1
+    local name="$1" dir="$2" prev="$3"
+    mkdir -p "$(dirname "$prev")" || return 1
+    if _vet_same_device "$(dirname "$dir")" "$(dirname "$prev")"; then
+        mv "$dir" "$prev" || return 1
         VET_GATE_PARKED=1
     else
-        cp -Rp "$1" "$2.part" && mv "$2.part" "$2" || { rm -rf "$2.part"; return 1; }
+        cp -Rp "$dir" "$prev.part" && mv "$prev.part" "$prev" || { rm -rf "$prev.part"; return 1; }
         # Set first: rollback restores <dir> if removing it stops part way.
         VET_GATE_PARKED=1
-        rm -rf "$1" || { vet_gate_rollback "" "$1" || true; return 1; }
+        rm -rf "$dir" || { vet_gate_rollback "$name" "$dir" || true; return 1; }
     fi
 }
 

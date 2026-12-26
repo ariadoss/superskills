@@ -182,7 +182,7 @@ _gstack_upgrade() {
     local mode="$1" dir="$2" vendor="$3" url="${4:-$GSTACK_UPSTREAM_URL_DEFAULT}" rc=0 skills before=""
     skills="$(dirname "$dir")"
     if ! vet_gate_lock "$GSTACK_RECORD"; then
-        log "  [warn] gstack: ${VET_GATE_LOCK_ERROR:-another run holds the lock}; skipped"
+        log "  [warn] gstack: $(vet_gate_lock_why "$GSTACK_RECORD"); skipped"
         return 0
     fi
     # Held through gstack's setup: the old tree may still have to come back.
@@ -230,7 +230,7 @@ _gstack_upgrade_locked() {
             return 0 ;;
         3) log "  [hold] gstack: the upgrade failed and the previous install is not back in place"; return 0 ;;
         # Passed up, so Ctrl-C stops ./setup too.
-        *) log "  [hold] gstack: the upgrade was interrupted; kept the previous install"; return "$rc" ;;
+        *) log "  [hold] gstack: the upgrade was interrupted; the installed commit is $(_gstack_head "$dir" || echo unknown)"; return "$rc" ;;
     esac
     log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
 }
@@ -346,7 +346,7 @@ gstack_ensure() {
     done
 
     if ! vet_gate_lock "$GSTACK_RECORD"; then
-        log "  [warn] gstack: ${VET_GATE_LOCK_ERROR:-another run holds the lock}; skipped"
+        log "  [warn] gstack: $(vet_gate_lock_why "$GSTACK_RECORD"); skipped"
         return 0
     fi
     _gstack_with_retries _gstack_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?

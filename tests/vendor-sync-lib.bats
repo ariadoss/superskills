@@ -154,7 +154,7 @@ mixed() {
   sleep 60 3>&- & other=$!
   echo "$other" > "$SS_VET_STATE_DIR/locks/demo.lock"
   run vendor_sync_begin demo
-  kill "$other"
+  kill "$other"; wait "$other" 2>/dev/null || true
   [ "$status" -eq 1 ]
 }
 

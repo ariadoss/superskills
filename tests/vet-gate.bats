@@ -537,3 +537,16 @@ open(sys.argv[1], "wb").write(b"k = os.environ\n" + b"y\n" * 600000 + b"requests
   held || false
   [ "$(field 'sorted(f["new"] for f in r["findings"])')" = "[False, True]" ]
 }
+
+# A renamed scanner rule would silently lose its whole-file judging.
+@test "every rule judged on the whole file exists in the scanner with that code" {
+  run python3 -I - "$REPO_ROOT" <<'PY'
+import inspect, sys
+sys.path[:0] = [sys.argv[1] + "/scripts", sys.argv[1] + "/skills/vet-skill/tools"]
+import vet_gate, vet_rules
+rules = {r.__name__: inspect.getsource(r) for r in vet_rules.RULES}
+bad = [n for n, code in vet_gate.WHOLE_FILE_RULES.items() if code not in rules.get(n, "")]
+assert vet_gate.WHOLE_FILE_RULES and not bad, bad
+PY
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}

@@ -345,7 +345,7 @@ ran_upstream() { find "$BATS_TEST_TMPDIR" \( -name .setup-ran -o -name .config-r
   sleep 60 3>&- & other=$!
   echo "$other" > "$SS_VET_STATE_DIR/locks/gstack.lock"
   ensure
-  kill "$other"
+  kill "$other"; wait "$other" 2>/dev/null || true
   ok
   [ "${#lines[@]}" -eq 1 ] || { echo "$output"; return 1; }
   [[ "$output" == *"[warn] gstack: another run holds the lock"* ]] || false
@@ -552,7 +552,7 @@ untouched() {
   run /bin/bash -c '. "$1"; gstack_upgrade "$2" "$3" "$4"' _ \
     "$REPO_ROOT/scripts/lib/gstack-install-lib.sh" "$DEST" "$VENDOR" "$URL"
   ok
-  [[ "$output" == *"[warn] gstack: another run holds the lock"* ]] || false
+  [[ "$output" == *"[warn] gstack: another run holds the lock $SS_VET_STATE_DIR/locks/gstack.lock"* ]] || { echo "$output"; return 1; }
   rm "$SS_VET_STATE_DIR/locks/gstack.lock"
   untouched
 }
@@ -775,7 +775,7 @@ SH
   NEW="$(ci interrupt)"; publish
   run run_setup --packs coding,gstack --upgrade-third-party
   [ "$status" -eq 143 ] || { echo "status $status"; cat "$ERR"; return 1; }
-  grep -qF "[hold] gstack: the upgrade was interrupted" "$ERR" || { cat "$ERR"; return 1; }
+  grep -qF "[hold] gstack: the upgrade was interrupted; the installed commit is $OLD" "$ERR" || { cat "$ERR"; return 1; }
   [ "$(git -C "$G" rev-parse HEAD)" = "$OLD" ] || false
   [ ! -e "$HOME/.claude/skills/browse" ]
 }
@@ -971,4 +971,13 @@ path_without_bun() {
   before="$PATH"; path_without_bun
   upgrade; PATH="$before"; ok
   [ "$(cat "$DEST/.setup-ran")" = "$HOME/.local/bin/bun" ] || { echo "$output"; return 1; }
+}
+
+@test "upgrade: an interrupt after gstack's setup passed names the new commit as installed" {
+  installed; publish_clean
+  vet_gate_commit() { exit 130; }
+  upgrade
+  [ "$status" -eq 130 ] || { echo "$status $output"; return 1; }
+  [ "$(head_of)" = "$NEW" ] || false
+  [[ "$output" == *"interrupted; the installed commit is $NEW"* ]] || { echo "$output"; return 1; }
 }
