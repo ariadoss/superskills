@@ -348,7 +348,7 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
   run vet_gate_promote demo "$URL" "$D" "$BASE"
   [ "$status" -eq 3 ] || false
   [[ "$output" == *"cannot write $(dirname "$LOCK")"* ]] || false
-  [[ "$output" == *"nothing changed"* ]]
+  [[ "$output" == *"nothing changed"* ]] || false
 }
 
 @test "a caller's lock survives promote until the caller unlocks" {

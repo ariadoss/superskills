@@ -421,7 +421,7 @@ vet_gate_rollback() {
 _vet_prune_prev() {
     local d9='[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' tree newest=""
     # shellcheck disable=SC2231  # the pattern must glob
-    for tree in "$(_vet_state)/prev/$1-"$d9[0-9][0-9][0-9][0-9][0-9]-*; do
+    for tree in "$(_vet_state)/prev/$1-"${d9}[0-9][0-9][0-9][0-9][0-9]-*; do
         [ -e "$tree" ] || continue
         if [ -n "$newest" ]; then rm -rf "$newest"; fi
         newest="$tree"

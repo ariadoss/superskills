@@ -767,7 +767,7 @@ is_vendor_at() { [ -f "$1/.superskills-vendor-copy" ] && [ ! -d "$1/.git" ]; }
 main=$(cat "$SS_VET_STATE_DIR/locks/gstack.lock"); p=$$
 while :; do
   up=$(ps -o ppid= -p "$p" | tr -d ' ')
-  [ "$up" = "$main" ] && break
+  if [ "$up" = "$main" ]; then break; fi
   p=$up
 done
 kill -TERM "$p"
