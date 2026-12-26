@@ -787,6 +787,13 @@ SH
   [ ! -e "$DEST/.setup-ran" ]
 }
 
+@test "upgrade: nothing new across devices leaves no staging dir beside the install" {
+  installed
+  _vet_same_device() { return 1; }
+  upgrade; ok
+  [ "$(ls -A "$(dirname "$DEST")")" = "${DEST##*/}" ]
+}
+
 @test "upgrade: a drifted install is replaced even when upstream has not moved" {
   installed
   git -C "$DEST" -c user.name=t -c user.email=t@t commit -q --allow-empty -m drift

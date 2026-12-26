@@ -367,8 +367,16 @@ vet_gate_swap_in() {
         vet_gate_rollback "$name" "$dir" || true
         return 1
     fi
-    # The staging dir beside <dir>, when the tree came across devices.
-    rmdir "$(_vet_copy_dir "$name" "$dir")" 2>/dev/null || true
+    _vet_drop_copy_dir "$name" "$dir"
+}
+
+# The staging dir beside <dir>, empty once a tree from another device has left it.
+_vet_drop_copy_dir() { rmdir "$(_vet_copy_dir "$1" "$2")" 2>/dev/null || true; }
+
+# vet_gate_discard_staged <name> <dir> — a passed tree that will not be swapped in.
+vet_gate_discard_staged() {
+    rm -rf "$VET_GATE_STAGED"
+    _vet_drop_copy_dir "$1" "$2"
 }
 
 # Move <dir> to <prev>. Across devices mv would copy, and an interrupted copy
