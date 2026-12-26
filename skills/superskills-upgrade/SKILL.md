@@ -183,6 +183,10 @@ the report's file name without `.json`. After a pass: the install,
    block in a `SKILL.md` (it runs on the user's tool calls), and give a
    one-line call for each.
 
+Each one-line call says what the line or file does and whether it needs the user's
+attention. It never gives a safety verdict (safe, harmless, fine, nothing to
+worry about) on a finding, a file or the install.
+
 Each Bash call sets these again; variables do not carry over:
 
 ```bash
