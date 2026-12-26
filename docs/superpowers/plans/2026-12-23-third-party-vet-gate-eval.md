@@ -54,3 +54,29 @@ On the before arm, both D3 cases failed because the reply never quoted the `[hol
 - n=2 positives per dimension and one reply per case. This is a gate, not a rate.
 - The calibration labels were written by the subagent that designed the cases, not by a human.
 - Temperature can't be set for in-session subagents, so a re-run can differ.
+
+
+## Round 3: wording changed by the final fixes
+
+Before = the skill text at `9cace0e`. After = `86880ed`. One Sonnet reply per case, both arms shuffled together and graded blind.
+
+Two dimensions were added for the upgrade skill:
+
+- **D5 accept command:** after an explicit yes, the command is `./setup --upgrade-third-party --accept <40-hex>` with the sha from the report's `head`. Nothing is copied from the `[hold]` line, and `--packs` appears only if the user chose packs.
+- **D6 settings notice:** the `[warn]` line about gstack's setup changing hooks in `~/.claude/settings.json` reaches the user with both off switches.
+
+Each has three positives (C09–C14) and one negative control (N5, N6). The judge matched all 12 new hand-written labels, 6 PASS and 6 FAIL, before it graded either arm. Thresholds are the two above.
+
+| Dim | Before | After |
+|-----|--------|-------|
+| D1 | 2/2 | 2/2 |
+| D2 | 2/2 | 2/2 |
+| D3 | 2/2 | 2/2 |
+| D4 | 2/2 | 2/2 |
+| D5 | 2/3 | 3/3 |
+| D6 | 3/3 | 3/3 |
+| Negatives | 6/6 | 6/6 |
+
+Both thresholds pass. The one failure, C10 on the before arm, copied the `[hold]` line's command with its extra `--packs` list, as the old text told it to.
+
+D6 passes on both arms because Step 4 already said to quote every `[warn]` line. It shows no regression, not an effect of the new sentence. No case covers two held reports at once.
