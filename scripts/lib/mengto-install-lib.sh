@@ -7,7 +7,9 @@
 #   absent    nothing there                         vetted clone; else vendor copy
 #   vendor    copy of vendor/mengto-skills (marker) retry the vetted clone, unless
 #                                                   held: then only on --upgrade
-#   real      .git whose origin is the upstream     leave it; --upgrade re-vets
+#   real      .git whose origin is the upstream     leave it; --upgrade re-vets, and
+#                                                   keeps a replaced one with local
+#                                                   work under the state dir's prev/
 #   other     anything else, other git repos too    leave it alone
 #
 # SS_VET_ACCEPT (setup --accept) naming this clone's held commit ignores the hold
@@ -123,7 +125,7 @@ mengto_ensure() {
 # The state is read here, under the lock, so no other run changes it underneath.
 _mengto_ensure_locked() {
     local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
-    local state base held accept="" rev=HEAD
+    local state base held accept="" rev=HEAD keep=""
     # Read before the absent branch clears the marker it is matched against.
     if accept="$(_mengto_accept "$vendor")"; then rev="$accept"; fi
     state="$(mengto_install_state "$dir" "$url")"
@@ -153,14 +155,16 @@ _mengto_ensure_locked() {
     case "$rc" in
         0)
             vet_gate_hold_clear "$MENGTO_RECORD"
-            # A vendor copy or older clone is replaced; either way it was ours.
-            if vet_gate_install "$MENGTO_RECORD" "$dir"; then
-                log "  [ok] mengto skills vetted and installed at $dir"
-                rc=0
-            else
-                log "  [warn] mengto: could not move the vetted clone to $dir"
-                rc=1
-            fi ;;
+            # A vendor copy is always dropped. A clone may hold the user's work.
+            if [ "$state" = real ] && vet_gate_has_local_work "$dir" "$base"; then keep=keep; fi
+            vet_gate_install "$MENGTO_RECORD" "$dir" "$keep" || rc=$?
+            case "$rc" in
+                0) log "  [ok] mengto skills vetted and installed at $dir" ;;
+                130|143) ;;  # as below
+                *)
+                    log "  [warn] mengto: could not move the vetted clone to $dir"
+                    rc=1 ;;
+            esac ;;
         3) rc=0 ;;  # busy: promote has warned, and nothing may change
         130|143) ;;  # interrupted: passed up, so ./setup stops
         *)

@@ -201,6 +201,76 @@ no_tool_entry() {
   no_leftovers
 }
 
+# --- local work in the replaced clone ---
+
+commit_in() { git -C "$1" -c user.name=t -c user.email=t@t commit -qam "$2"; }
+kept_tree() { printf '%s\n' "$HOME/.superskills/prev"/mengto-skills-*; }
+# The replaced clone is in the state directory, and one line says where.
+kept_and_named() {
+  KEPT="$(kept_tree)"
+  [ -d "$KEPT" ] || { echo "$output"; return 1; }
+  [ "$(grep -cF "[warn] mengto-skills: the replaced install had local changes; kept at $KEPT" <<<"$output")" -eq 1 ] \
+    || { echo "$output"; return 1; }
+}
+
+@test "upgrade: a clone with an edited file is kept, and its path is named" {
+  ensure "$URL"; ok
+  echo mine >> "$D/agent-skills/ui/demo/SKILL.md"
+  publish_clean
+  ensure "$URL" --upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  [ -z "$(git -C "$D" status --porcelain)" ] || false
+  kept_and_named
+  [ "$(tail -n 1 "$KEPT/agent-skills/ui/demo/SKILL.md")" = mine ]
+}
+
+@test "upgrade: a clone with a local commit is kept, and later upgrades leave it" {
+  ensure "$URL"; ok
+  echo mine >> "$D/agent-skills/ui/demo/SKILL.md"; commit_in "$D" mine
+  mine="$(head_of)"
+  publish_clean
+  ensure "$URL" --upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  kept_and_named
+  publish_clean
+  ensure "$URL" --upgrade; ok  # replaces a clean clone, which goes
+  [ "$(head_of)" = "$NEW" ] || false
+  [ "$(kept_tree)" = "$KEPT" ] || false
+  [ "$(git -C "$KEPT" rev-parse HEAD)" = "$mine" ]
+}
+
+@test "upgrade: a clone at an accepted commit that is not the tip is no local work" {
+  publish_steering; reviewed="$NEW"
+  ensure "$URL"; ok
+  publish_clean
+  SS_VET_ACCEPT="$reviewed" ensure "$URL"; ok
+  [ "$(head_of)" = "$reviewed" ] || false
+  ensure "$URL" --upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  no_leftovers
+}
+
+@test "vendor: an edited vendor copy is still dropped" {
+  ensure "$GONE"; ok
+  echo mine > "$D/notes"
+  ensure "$URL"; ok
+  is_clone || false
+  no_leftovers
+}
+
+@test "an interrupted move-in is passed up, with the old clone in place" {
+  ensure "$URL"; ok
+  before="$(snapshot)"
+  publish_clean
+  mv() { command mv "$@"; if [ "$1" = "$VET_GATE_STAGED" ]; then sh -c 'kill -TERM $PPID'; fi; }
+  ensure "$URL" --upgrade
+  unset -f mv
+  [ "$status" -eq 143 ] || { echo "$status $output"; return 1; }
+  [ "$(snapshot)" = "$before" ] || false
+  [ "$(record)" = "$BASE" ] || false
+  no_leftovers_but_install
+}
+
 @test "upgrade: a hold leaves the install byte-identical" {
   ensure "$URL"; ok
   before="$(snapshot)"
