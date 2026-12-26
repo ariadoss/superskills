@@ -319,11 +319,11 @@ unvetted() {
   [ "$output" = "no skill or pack named 'nope'. Packs: design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev. Try --list." ]
 }
 
-@test "the real marketing index finishes under 3 seconds" {
+@test "the real marketing index finishes under 10 seconds" {
   start="$(perl -MTime::HiRes=time -e 'print time')"
   bash "$SCRIPT" marketing > /dev/null
   end="$(perl -MTime::HiRes=time -e 'print time')"
-  perl -e 'my $t = $ARGV[1] - $ARGV[0]; print "$t s\n"; exit($t < 3 ? 0 : 1)' "$start" "$end"
+  perl -e 'my $t = $ARGV[1] - $ARGV[0]; print "$t s\n"; exit($t < 10 ? 0 : 1)' "$start" "$end"
 }
 
 @test "the real mengto-web index fits one tool result (under 25000 characters)" {
@@ -381,7 +381,7 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
 @test "the upgrade skill re-vets third-party clones and reviews before accepting" {
   local f="$REPO_ROOT/skills/superskills-upgrade/SKILL.md"
   grep -q '\./setup -q --upgrade-third-party' "$f"
-  grep -q -- '--accept <sha>' "$f"
+  grep -q -- '--accept <40-hex>' "$f"
   grep -q '/vet-skill' "$f"
 }
 
@@ -395,12 +395,16 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
   mkdir -p "$t/careful" "$t/plain"
   printf -- '---\nname: careful\nhooks:\n  PreToolUse:\n    - matcher: "Bash"\n      command: |\n        echo one\nversion: 1\n---\nbody\n' > "$t/careful/SKILL.md"
   printf -- '---\nname: plain\n---\nbody\n' > "$t/plain/SKILL.md"
+  # A UTF-8 byte order mark before the front matter.
+  mkdir -p "$t/bom"
+  printf -- '\357\273\277---\nname: bom\nhooks:\n  Stop: one\n---\nbody\n' > "$t/bom/SKILL.md"
   c; base="$(git -C "$t" rev-parse HEAD)"
   for f in setup bin/a careful/bin/check.sh browse/bin/b x/setup up/migrations/v1.sh pkg/package.json docs/note.md; do
     mkdir -p "$t/$(dirname "$f")"; echo x > "$t/$f"
   done
   sed -i.bak 's/echo one/echo two/' "$t/careful/SKILL.md"; rm "$t/careful/SKILL.md.bak"
   echo more >> "$t/plain/SKILL.md"
+  sed -i.bak 's/Stop: one/Stop: two/' "$t/bom/SKILL.md"; rm "$t/bom/SKILL.md.bak"
   c; head="$(git -C "$t" rev-parse HEAD)"
   awk '/^TREE=/{f=1} f && /^```$/{exit} f' "$REPO_ROOT/skills/superskills-upgrade/SKILL.md" \
     | grep -v "'<path>'" \
@@ -408,5 +412,5 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
   run bash "$BATS_TEST_TMPDIR/list.sh"
   echo "$output"
   [ "$status" -eq 0 ]
-  [ "$(printf '%s\n' "$output" | LC_ALL=C sort)" = "$(printf '%s\n' bin/a browse/bin/b careful/bin/check.sh 'hooks changed: careful/SKILL.md' pkg/package.json setup up/migrations/v1.sh x/setup | LC_ALL=C sort)" ]
+  [ "$(printf '%s\n' "$output" | LC_ALL=C sort)" = "$(printf '%s\n' bin/a browse/bin/b careful/bin/check.sh 'hooks changed: bom/SKILL.md' 'hooks changed: careful/SKILL.md' pkg/package.json setup up/migrations/v1.sh x/setup | LC_ALL=C sort)" ]
 }

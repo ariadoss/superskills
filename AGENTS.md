@@ -19,7 +19,7 @@ The rules live in two files; this page only points at them so they are defined o
   nest up to three levels deep; `marketing-skills/plugin-skills/` (symlinks named by
   frontmatter name) and `marketing-skills/.claude-plugin/plugin.json` are **generated**
   by `scripts/sync-marketing-manifest.sh`; never edit them by hand.
-- `vendor/gstack/`: markdown-only snapshot of gstack, a stopgap for offline installs.
+- `vendor/gstack/`: markdown-only snapshot of gstack, a stopgap for offline installs, or when the vet gate holds the clone.
 - `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`: host manifests. `VERSION` is
   the single source of truth; the manifests are stamped, never hand-edited.
 - `scripts/` + `scripts/lib/`: installer helpers, all unit-tested in `tests/*.bats`.

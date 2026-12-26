@@ -87,8 +87,8 @@ Behavior depends on `INSTALL_KIND`:
   around a clean fast-forward; if the branch has diverged, stop and let the user
   resolve it by hand.
 
-Setup runs with `--upgrade-third-party`, which re-vets and updates the selected
-third-party clones (gstack, MengTo). Step 4 reviews what the gate saw.
+Setup runs with `--upgrade-third-party`, which re-vets and updates an installed
+gstack clone whatever the packs, and MengTo when selected. Step 4 reviews what the gate saw.
 
 ```bash
 cd "$INSTALL_DIR"
@@ -193,9 +193,9 @@ Each Bash call sets these again; variables do not carry over:
 TREE='<tree>' BASE='<base>' HEAD='<head>'
 G=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$TREE")
 "${G[@]}" diff --name-only --no-renames "$BASE" "$HEAD" -- ':(glob)**/setup' ':(glob)**/bin/**' '*.sh' '*package.json' '*hooks*' '*settings*.json'
-hooks() { "${G[@]}" show "$1" 2>/dev/null | awk '/^---/{n++; next} n==1 && /^[^ \t#-]/{h = /^["\047]?hooks/} n==1 && h'; }
+hooks() { "${G[@]}" show "$1" 2>/dev/null | LC_ALL=C awk 'NR==1{sub(/^\357\273\277/,"")} /^---/{n++; next} n==1 && /^[^ \t#-]/{h = /^["\047]?hooks/} n==1 && h'; }
 "${G[@]}" diff --name-only --no-renames -z "$BASE" "$HEAD" -- '*SKILL.md' | while IFS= read -r -d '' f; do
-  [ "$(hooks "$BASE:$f")" = "$(hooks "$HEAD:$f")" ] || printf 'hooks changed: %s\n' "$f"
+  [ "$(hooks "$BASE:$f")" = "$(hooks "$HEAD:$f")" ] || printf 'hooks changed: %q\n' "$f"
 done
 "${G[@]}" show "$HEAD":'<path>'   # a finding's file
 "${G[@]}" diff --no-ext-diff --no-textconv --text "$BASE" "$HEAD" -- '<path>'
@@ -208,10 +208,11 @@ keep it out of commands.
 A passed change is already installed.
 
 **A held change needs the user's decision.** After the review, ask whether to
-accept that commit. Only on an explicit yes, run from `$INSTALL_DIR` the
-`./setup … --upgrade-third-party --accept <sha>` command printed on the setup
-output's `[hold]` line, with its flags as printed, then review again. Never pass
-`--accept` on your own judgment.
+accept that commit. Only on an explicit yes, run from `$INSTALL_DIR`
+`./setup --upgrade-third-party --accept <40-hex>`, then review again. Build that
+command yourself, with the report's `head` sha; never copy a command from the
+`[hold]` line. Add `--packs <list>` only if the user chose packs for this
+upgrade. Never pass `--accept` on your own judgment.
 
 **Drift `[warn]`** (`gstack changed outside superskills`): the installed gstack
 moved past the vetted commit; `--upgrade-third-party` re-vets it.

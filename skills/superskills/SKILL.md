@@ -71,7 +71,7 @@ fi
   skill body yet. When a task matches a line, load it with `/superskills <name>`.
   A `source:` line under the count says where the pack was read from; mention it
   if it says `missing` or `not vetted`.
-- **`[paid: …]`** at the end of a pack line: that skill calls the named
+- **`[paid: …]`** at the end of a pack line: that skill names these
   third-party services, which bill per use. Before running it, however it was
   loaded, price the calls, tell the user, and wait for an explicit yes.
 - **A skill name**: the output is the skill's full text, with its path first. Follow
