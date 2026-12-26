@@ -652,6 +652,42 @@ upgrade_over() { vet_gate_swap_in demo "$D"; vet_gate_commit demo "$@"; }
   [ "$(names_in "$PREV_DIR")" = "demo-29990101000000-1 " ]
 }
 
+# --- parked paths are never reused ---
+
+frozen_clock() { date() { echo 20260101000000; }; }
+# stage <tag>: a tree ready to swap in, without a clone.
+stage() {
+  VET_GATE_STAGED="$SS_VET_STATE_DIR/staging/demo.$1"
+  mkdir -p "$VET_GATE_STAGED"; echo "$1" > "$VET_GATE_STAGED/tag"
+}
+
+@test "park: a second upgrade in the same second leaves the kept tree alone" {
+  swap_ready; frozen_clock
+  upgrade_over keep; kept="$VET_GATE_PREV"
+  stage second; upgrade_over
+  [ "$(names_in "$kept")" = "old.txt " ] || { names_in "$kept"; return 1; }
+  [ "$(names_in "$PREV_DIR")" = "${kept##*/} " ]
+}
+
+@test "park: trees parked in one second sort by age past nine collisions" {
+  swap_ready; frozen_clock
+  echo 0 > "$D/tag"
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    stage "$i"; upgrade_over keep
+  done
+  tags="$(for t in "$PREV_DIR"/demo-??????????????-*; do cat "$t/tag"; done | tr '\n' ' ')"
+  [ "$tags" = "0 1 2 3 4 5 6 7 8 9 10 11 " ] || { echo "$tags"; ls "$PREV_DIR"; return 1; }
+}
+
+@test "park: a leftover in any form is never reused, and the new name sorts after it" {
+  swap_ready; frozen_clock
+  mkdir -p "$PREV_DIR"
+  : > "$PREV_DIR/demo-20260101000000-000003-$$.stranded"
+  mkdir "$PREV_DIR/demo-20260101000000-000007-1.part"
+  vet_gate_swap_in demo "$D"
+  [ "${VET_GATE_PREV##*/}" = "demo-20260101000000-000008-$$" ] || { echo "$VET_GATE_PREV"; return 1; }
+}
+
 # --- leftovers ---
 
 @test "a swap from another device leaves no staging dir beside the install" {

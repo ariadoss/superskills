@@ -103,6 +103,17 @@ setup() {
   ls -d "$BATS_TEST_TMPDIR/skills/gstack.broken-"* >/dev/null
 }
 
+@test "ensure: two partial installs in one second are moved aside side by side" {
+  date() { echo 20260101000000; }
+  for tag in first second; do
+    rm -rf "$DEST"; mkdir -p "$DEST"; touch "$DEST/$tag"
+    run gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  done
+  found="$(cd "$BATS_TEST_TMPDIR/skills" && for d in gstack.broken-*; do ls -A "$d" | tr '\n' ' '; done)"
+  [ "$found" = "first second " ] || { echo "$found"; return 1; }
+}
+
 @test "ensure: a real install is left alone" {
   gstack_ensure "$DEST" "$VENDOR" "$UPSTREAM" >/dev/null
   rm "$DEST/.setup-ran"

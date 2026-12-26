@@ -373,7 +373,7 @@ _gstack_ensure_locked() {
             log "  [ok] gstack already installed ($(cat "$dir/VERSION" 2>/dev/null))"
             return 0 ;;
         partial)
-            aside="${dir}.broken-$(date +%Y%m%d%H%M%S)"
+            aside="$(_vet_stamped_path "${dir}.broken")"
             mv "$dir" "$aside"
             log "  [warn] gstack dir had no VERSION — moved aside to $aside"
             vet_gate_hold_clear "$GSTACK_RECORD" ;;

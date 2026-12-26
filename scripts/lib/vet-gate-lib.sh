@@ -379,12 +379,29 @@ _vet_promote() {
 #   vet_gate_rollback <name> <dir> put the parked tree back
 # VET_GATE_PREV is where the old tree was parked ("" when there was none).
 
+# _vet_stamped_path <prefix> → <prefix>-<time>-<count>-<pid>: unused, also with a
+# .part or .stranded on it, and sorting after every one made this second. A name
+# used twice would let mv nest one tree inside another.
+_vet_stamped_path() {
+    local stem entry count next=0
+    stem="$1-$(date +%Y%m%d%H%M%S)"
+    for entry in "$stem"-*; do
+        { [ -e "$entry" ] || [ -L "$entry" ]; } || continue
+        count="${entry#"$stem"-}"
+        count="${count%%-*}"
+        if [[ "$count" =~ ^[0-9]{6}$ ]] && [ "$((10#$count))" -ge "$next" ]; then
+            next=$((10#$count + 1))
+        fi
+    done
+    printf '%s-%06d-%s\n' "$stem" "$next" "$$"
+}
+
 # vet_gate_swap_in <name> <dir> → 0, or 1 with <dir> as it was.
 vet_gate_swap_in() {
     local name="$1" dir="$2"
     VET_GATE_PREV="" VET_GATE_PARKED=0
     if [ -e "$dir" ]; then
-        VET_GATE_PREV="$(_vet_state)/prev/$name-$(date +%Y%m%d%H%M%S)-$$"
+        VET_GATE_PREV="$(_vet_stamped_path "$(_vet_state)/prev/$name")"
         _vet_park "$name" "$dir" "$VET_GATE_PREV" || return 1
     fi
     if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
