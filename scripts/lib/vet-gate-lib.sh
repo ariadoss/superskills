@@ -378,6 +378,18 @@ vet_gate_rollback() {
     fi
 }
 
+# Keep only the newest parked tree of <name>. The pattern is exact, as in
+# _vet_drop_held: its timestamps sort by age.
+_vet_prune_prev() {
+    local d9='[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' tree newest=""
+    # shellcheck disable=SC2231  # the pattern must glob
+    for tree in "$(_vet_state)/prev/$1-"$d9[0-9][0-9][0-9][0-9][0-9]-*; do
+        [ -e "$tree" ] || continue
+        if [ -n "$newest" ]; then rm -rf "$newest"; fi
+        newest="$tree"
+    done
+}
+
 # vet_gate_commit <name> [keep] — never fatal.
 vet_gate_commit() {
     local name="$1" head
@@ -385,6 +397,7 @@ vet_gate_commit() {
         && vet_gate_record_set "$name" "$head" \
         || log "  [warn] $name: could not record the vetted commit"
     if [ -n "${VET_GATE_PREV:-}" ] && [ "${2:-}" != keep ]; then rm -rf "$VET_GATE_PREV"; fi
+    _vet_prune_prev "$name"
 }
 
 # vet_gate_install <name> <dir> → 0, or 1 with <dir> as it was: swap and commit.

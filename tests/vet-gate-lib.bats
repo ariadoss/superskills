@@ -560,3 +560,13 @@ swap_ready() {
   [ ! -e "$D/${VET_GATE_PREV##*/}" ] || false
   [ -f "$VET_GATE_PREV/old.txt" ]
 }
+
+@test "swap: commit prunes parked trees down to the newest of this name" {
+  swap_ready
+  mkdir -p "$PREV_DIR/demo-20200101000000-1" "$PREV_DIR/demo-20200102000000-2" "$PREV_DIR/demo-vendor-20200101000000-3"
+  vet_gate_swap_in demo "$D"; vet_gate_commit demo keep
+  [ "$(names_in "$PREV_DIR")" = "${VET_GATE_PREV##*/} demo-vendor-20200101000000-3 " ] || false
+  rm -rf "$D"; mkdir -p "$PREV_DIR/demo-20200103000000-4"; swap_ready
+  vet_gate_swap_in demo "$D"; vet_gate_commit demo
+  [ "$(names_in "$PREV_DIR" | wc -w | tr -d ' ')" = 2 ]
+}
