@@ -77,6 +77,12 @@ qfl_ran_rows() {
     NF >= 4 {
       status = $3; gsub(/^[ \t]+|[ \t]+$/, "", status)
       if (status !~ /^(RAN-CLEAN|FIXED|UNFIXED)/) next
+      # Steps 7 and 8 drive the browser themselves: a browser call is their
+      # evidence, not a skill (qfl_missing). Matched before /names, so a row
+      # reworded to mention /browse cannot pass on the Skill call alone.
+      row = tolower($2); gsub(/[*`]/, "", row); gsub(/^[ \t]+|[ \t]+$/, "", row)
+      if (row ~ /^browser test([^a-z]|$)/) { print "browser:L" NR; next }
+      if (row ~ /^visual check([^a-z]|$)/) { print "visual:L" NR; next }
       cell = $2; names = ""
       while (match(cell, /\/[a-z0-9][a-z0-9-]*/)) {
         names = names (names == "" ? "" : " ") substr(cell, RSTART + 1, RLENGTH - 1)
@@ -90,9 +96,6 @@ qfl_ran_rows() {
       # Exact template labels only: a prefix match let "Final pass review step 3"
       # claim RAN-CLEAN unchecked.
       if (tolower(label) ~ /^(tests & build|final pass)( \(step (2|10)\))?$/) next
-      # Steps 7 and 8 drive the browser themselves: a browser call is their
-      # evidence, not a skill (qfl_missing).
-      if (tolower(label) ~ /^(browser test|visual check)( \(step (7|8)\))?$/) { print "browser:L" NR; next }
       # Emit ONE token outside the skill-name alphabet ([a-z0-9-]), so it can
       # never word-split into, or match, an invoked skill such as "review". It
       # names the row by LINE, never by its text: the hook relays this to the
@@ -102,14 +105,47 @@ qfl_ran_rows() {
     }' "$1"
 }
 
-# qfl_used_browser <transcript...> — exit 0 when the session made a browser
-# call: a browser tool (MCP or built-in, matched by name) or a Bash command that
-# runs a driver (Aside, gstack's $B, Playwright). Loading /browse is not a call.
+# qfl_used_browser <any|picture> <transcript...>: exit 0 when the session made a
+# call that yields evidence of a page (any), or a picture of one (picture). Tool
+# calls: screenshot, snapshot, console read, computer. Bash: Aside, gstack's $B
+# with a driving verb, or a Playwright/Puppeteer driver visible in the command.
+# Loading /browse, probing for a browser, navigating and tracing do not count.
 qfl_used_browser() {
-  _qfl_tool_uses "$@" | jq -r 'select(
-      (.name != "Bash" and (.name | test("browser|chrome|playwright|devtools|computer"; "i")))
-      or (.name == "Bash" and ((.input.command // "")
-        | test("aside (repl|exec)|gstack-aside-repl|\\$\\{?B\\}?\"? |playwright|browse/dist/browse|agent-browser")))
+  local need="$1"; shift
+  _qfl_tool_uses "$@" | jq -r --arg need "$need" '
+    # Command position: start, a new line or a separator, then any wrapper words.
+    def cmd: "(^|[\\n;&|(])[ \\t]*((then|do|time|exec|timeout [0-9]+|[A-Za-z_][A-Za-z0-9_]*=[^ \\t\\n]*)[ \\t]+)*";
+    def path: "\"?([^ \\t\\n\"\u0027;&|]*/)?";
+    def b: "(\"?\\$\\{?B\\}?\"?|" + path + "browse/dist/browse\"?)[ \\t]+";
+    def pictures: "(screenshot|prettyscreenshot|responsive|snapshot([ \\t]+[^ \\t\\n;&|]+)*[ \\t]+-[a-z]*a)\\b";
+    def reads: "(goto|back|forward|reload|load-html|click|fill|type|press|select|hover|tap|scroll|upload|snapshot|console|text|html|accessibility|forms|chain|run-code)\\b";
+    def bash_picture:
+      test(cmd + b + pictures)
+      or ((test(cmd + path + "gstack-aside-repl\\b") or test(cmd + path + "aside\"?[ \\t]+(repl|exec)\\b"))
+          and test("screenshot"; "i"))
+      or test(cmd + "((npx|bunx|yarn|pnpm( exec)?)[ \\t]+)?playwright[ \\t]+screenshot\\b")
+      or (test(cmd + path + "(node|python3?|bun|deno)\\b[^\\n]*( -e| -c| -p|<<| - )")
+          and test("playwright|puppeteer") and test("\\.screenshot\\("));
+    def bash_any:
+      bash_picture
+      or test(cmd + b + reads)
+      or test(cmd + path + "gstack-aside-repl\\b")
+      or test(cmd + path + "aside\"?[ \\t]+(repl|exec)\\b")
+      or (test(cmd + path + "(node|python3?|bun|deno)\\b[^\\n]*( -e| -c| -p|<<| - )")
+          and test("playwright|puppeteer") and test("\\.goto\\("));
+    def tool_picture:
+      (test("(^|__)computer$"))
+      or (test("browser|chrome|playwright|devtools|puppeteer|preview_|computer"; "i") and test("screenshot"; "i"));
+    def tool_any:
+      tool_picture
+      or (test("browser|chrome|playwright|devtools|puppeteer|preview_"; "i")
+          and test("snapshot|console"; "i") and (test("heapsnapshot"; "i") | not));
+    select(
+      if .name == "Bash" then
+        (.input.command // "") | if $need == "picture" then bash_picture else bash_any end
+      else
+        .name | if $need == "picture" then tool_picture else tool_any end
+      end
     ) | .name' | grep . >/dev/null
 }
 
@@ -121,7 +157,8 @@ qfl_format_missing() {
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     case "$row" in
-      browser:L*) printf '  - the row on line %s claims a browser check ran but this session made no browser call\n' "${row#browser:L}" ;;
+      browser:L*) printf '  - the row on line %s claims a browser test ran but this session made no browser call\n' "${row#browser:L}" ;;
+      visual:L*) printf '  - the row on line %s claims a visual check ran but this session took no screenshot\n' "${row#visual:L}" ;;
       unnamed:L*) printf '  - the row on line %s claims a check ran but names no /skill\n' "${row#unnamed:L}" ;;
       *) printf '  - /%s\n' "${row// / or /}" ;;
     esac
@@ -138,7 +175,10 @@ qfl_missing() {
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     hit=""
-    case "$row" in browser:L*) qfl_used_browser "$@" && hit=1 ;; esac
+    case "$row" in
+      browser:L*) qfl_used_browser any "$@" && hit=1 ;;
+      visual:L*) qfl_used_browser picture "$@" && hit=1 ;;
+    esac
     for name in $row; do
       printf '%s\n' "$invoked" | grep -x -- "$name" >/dev/null && { hit=1; break; }
     done

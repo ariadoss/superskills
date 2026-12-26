@@ -1021,47 +1021,120 @@ stamped_write() {
 }
 
 # --- Step 7 and 8 browser rows: no skill to call, so a browser call counts ---
+# The two rows come from steps/10's template, so a renamed label fails here.
 browser_report() {
-  cat > "$PROJ/qa-full-reports/feature-2026-09-24.md" <<'R'
-# QA-Full
+  local tpl="$REPO_ROOT/skills/qa-full/steps/10-final-verdict-report.md"
+  R="$PROJ/qa-full-reports/feature-2026-09-24.md"
+  {
+    printf '# QA-Full\n\n## VERDICT: NOT READY\n\n'
+    printf '| Check | Status | Evidence / fixes / reason |\n|-------|--------|---------------------------|\n'
+    grep -E '^\| (Browser test|Visual check) ' "$tpl" | awk -F'|' '{ printf "|%s| RAN-CLEAN | evidence |\n", $2 }'
+  } > "$R"
+  [ "$(grep -c RAN-CLEAN "$R")" -eq 2 ]
+}
+json_bash() { # <command, any quoting or newlines>
+  jq -nc --arg c "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:"Bash",input:{command:$c}}]}}' >> "$T"
+}
+tool_call() {
+  jq -nc --arg n "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:$n,input:{}}]}}' >> "$T"
+}
+BOTH_UNBACKED="$(printf 'browser:L7\nvisual:L8')"
 
-## VERDICT: NOT READY ⛔
-
-| Check | Status | Evidence / fixes / reason |
-|-------|--------|---------------------------|
-| Browser test (Step 7) | FIXED(1) | /signup screenshot |
-| Visual check (Step 8) | RAN-CLEAN | before/after screenshots |
-R
+# expect <json_bash|tool_call> <expected qfl_missing output> <call...>
+expect() {
+  local add="$1" want="$2" call; shift 2
+  for call in "$@"; do
+    : > "$T"; browser_report; "$add" "$call"
+    run qfl_missing "$R" "$T"
+    [ "$output" = "$want" ] || { echo "call: $call"; echo "got: $output"; return 1; }
+  done
 }
 
 @test "missing: browser rows with no browser call in the session are reported" {
   browser_report
   skill_call "qa-full"; skill_call "browse"; bash_call "npm test"
-  run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
-  [ "$output" = "$(printf 'browser:L7\nbrowser:L8')" ]
-  run bash -c 'source "$1"; printf "browser:L7\n" | qfl_format_missing' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
+  run qfl_missing "$R" "$T"
+  [ "$output" = "$BOTH_UNBACKED" ]
+  run bash -c 'source "$1"; printf "browser:L7\nvisual:L8\n" | qfl_format_missing' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
   [[ "$output" == *"line 7"*"no browser call"* ]] || false
+  [[ "$output" == *"line 8"*"no screenshot"* ]] || false
 }
 
-@test "missing: a browser row without its step suffix is still a browser row" {
+@test "missing: a reworded browser row label is still a browser row" {
   browser_report
-  sed -i.bak 's/ (Step [78])//' "$PROJ/qa-full-reports/feature-2026-09-24.md"
-  run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
-  [ "$output" = "$(printf 'browser:L7\nbrowser:L8')" ]
+  sed -i.bak -e 's/Browser test (Step 7)/Browser test via \/browse (Step 7)/' -e 's/Visual check (Step 8)/**Visual check**/' "$R"
+  skill_call "browse"
+  run qfl_missing "$R" "$T"
+  [ "$output" = "$BOTH_UNBACKED" ]
 }
 
-@test "missing: a browser driver run from Bash satisfies the browser rows" {
-  local cmd
-  for cmd in 'aside repl flow.js' '$B goto http://localhost:3000' '\"$B\" console' 'npx playwright test'; do
-    : > "$T"; browser_report; bash_call "$cmd"
-    run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
-    [ -z "$output" ] || { echo "not counted: $cmd"; false; }
-  done
+@test "missing: setup probes, test runs, installs and searches are not browser use" {
+  expect json_bash "$BOTH_UNBACKED" \
+    '[ -x "$B" ] && "${B%/browse/*}/bin/gstack-browser-ensure" && echo "READY: $B" || echo "NEEDS_SETUP"' \
+    'B="$HOME/.claude/skills/gstack/browse/dist/browse"
+[ -x "$B" ] || echo NEEDS_SETUP' \
+    '_A=aside; command -v aside >/dev/null; _o=$(_gs_d "$_A" repl "console.log(1)")' \
+    'npx playwright test' \
+    'npm install -D @playwright/test' \
+    'npx playwright install chromium' \
+    'grep -rn "playwright.*page.goto(" tests' \
+    'grep -n "aside repl" SKILL.md' \
+    'ls ~/.claude/skills/gstack/bin/gstack-aside-repl' \
+    'which agent-browser' \
+    '$B status'
 }
 
-@test "missing: a browser MCP tool call satisfies the browser rows" {
-  browser_report
-  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"mcp__chrome-devtools__navigate_page","input":{}}]}}\n' >> "$T"
-  run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
-  [ -z "$output" ]
+@test "missing: navigate, list and trace tool calls are not evidence" {
+  expect tool_call "$BOTH_UNBACKED" \
+    mcp__chrome-devtools__performance_start_trace \
+    mcp__chrome-devtools__navigate_page \
+    mcp__chrome-devtools__list_pages \
+    mcp__chrome-devtools__take_heapsnapshot \
+    mcp__claude-in-chrome__list_connected_browsers \
+    mcp__puppeteer__puppeteer_navigate
+}
+
+@test "missing: a driver that takes a picture satisfies both browser rows" {
+  expect json_bash "" \
+    '$B screenshot /tmp/a.png' \
+    '"$B" responsive /tmp/home' \
+    '$B goto http://localhost:3000 && $B snapshot -i -a -o /tmp/a.png' \
+    '/x/gstack/browse/dist/browse screenshot /tmp/a.png' \
+    'aside repl "const s = await pg.screenshot()"' \
+    '"$HOME/.claude/skills/gstack/bin/gstack-aside-repl" --out /tmp <<EOF
+await annotatedScreenshot(pg)
+EOF' \
+    'npx playwright screenshot http://localhost:3000 a.png' \
+    'node -e "require(\"puppeteer\"); await page.screenshot()"'
+}
+
+@test "missing: a driver with no picture satisfies only the browser test row" {
+  expect json_bash "visual:L8" \
+    'aside repl flow.js' \
+    '/usr/local/bin/aside exec "read the page"' \
+    'cat flow.js | gstack-aside-repl' \
+    '$B goto http://localhost:3000' \
+    'cd app; "$B" console --errors' \
+    'python3 - <<EOF
+from playwright.sync_api import sync_playwright
+page.goto("http://localhost")
+EOF'
+}
+
+@test "missing: screenshot and computer tools satisfy both browser rows" {
+  expect tool_call "" \
+    mcp__chrome-devtools__take_screenshot \
+    mcp__playwright__browser_take_screenshot \
+    mcp__Claude_Preview__preview_screenshot \
+    mcp__puppeteer__puppeteer_screenshot \
+    mcp__claude-in-chrome__computer \
+    computer
+}
+
+@test "missing: a snapshot or console read satisfies only the browser test row" {
+  expect tool_call "visual:L8" \
+    mcp__chrome-devtools__take_snapshot \
+    mcp__chrome-devtools__list_console_messages \
+    mcp__claude-in-chrome__read_console_messages \
+    mcp__Claude_Preview__preview_snapshot
 }
