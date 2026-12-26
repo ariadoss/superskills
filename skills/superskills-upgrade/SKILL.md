@@ -89,6 +89,9 @@ Behavior depends on `INSTALL_KIND`:
 
 Setup runs with `--upgrade-third-party`, which re-vets and updates an installed
 gstack clone whatever the packs, and MengTo when selected. Step 4 reviews what the gate saw.
+When gstack is upgraded, its own setup runs and may change the hooks in
+`~/.claude/settings.json`. Setup prints a `[warn]` line with the commands that
+turn them off: relay that line to the user.
 
 ```bash
 cd "$INSTALL_DIR"
