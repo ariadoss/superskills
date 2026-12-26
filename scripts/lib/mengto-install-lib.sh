@@ -29,6 +29,24 @@ if ! declare -F log >/dev/null 2>&1; then
     log() { echo "$@"; }
 fi
 
+# mengto_clone_dir → where the clone lives, for ./setup and the loader.
+mengto_clone_dir() {
+    printf '%s\n' "${SS_MENGTO_DIR:-${MENGTO_DIR:-$HOME/.superskills/third-party/mengto-skills}}"
+}
+
+# mengto_clone_vetted <dir> [url] → 0 when <dir> is the upstream clone, at the
+# recorded commit, with nothing changed or added. Writes nothing.
+mengto_clone_vetted() {
+    local dir="$1" url="${2:-$MENGTO_UPSTREAM_URL_DEFAULT}" sha head dirty
+    [ "$(mengto_install_state "$dir" "$url")" = real ] || return 1
+    sha="$(vet_gate_record_get "$MENGTO_RECORD")" || return 1
+    head="$(vet_gate_git -C "$dir" rev-parse HEAD 2>/dev/null)" || return 1
+    [ "$head" = "$sha" ] || return 1
+    # A plain status rewrites the index; a user config may hide untracked files.
+    dirty="$(vet_gate_git -C "$dir" --no-optional-locks status --porcelain --untracked-files=all 2>/dev/null)" || return 1
+    [ -z "$dirty" ]
+}
+
 # mengto_install_state <dir> [url] → real | vendor | absent | other
 mengto_install_state() {
     local url="${2:-$MENGTO_UPSTREAM_URL_DEFAULT}"

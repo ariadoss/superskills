@@ -1,84 +1,186 @@
 #!/usr/bin/env bash
 # superskills-load.sh — load a skill pack's index, or one skill's full text, on demand.
 # Usage: scripts/superskills-load.sh [--root <repo>] (--list | <pack> | <skill-name>)
-#   --list         the packs and how many skills each holds
-#   <pack>         design | marketing: a count header, then one line per skill (name,
-#                  description cut to 80 chars), no bodies, so a pack stays small
+#   --list         the packs, how many skills each holds, and where they come from
+#   <pack>         a pack from --list: a count header, then one line per skill
+#                  (name, description cut to 80 chars, paid services it names),
+#                  no bodies, so a pack stays small
 #   <skill-name>   that skill's path and full text; a name in more than one tree
-#                  resolves the way ./setup links it (skills/ > design-skills >
-#                  marketing-skills) and the shadowed copies are named
+#                  resolves skills/ > design-skills > marketing-skills > gstack >
+#                  MengTo and the shadowed copies are named
+# gstack comes from SS_GSTACK_DIR (the install) or vendor/gstack; the MengTo
+# packs from the clone (SS_MENGTO_DIR) only while it matches its vetted record,
+# else from vendor/mengto-skills. Third-party text is only read and printed.
 # Read-only: nothing is installed, linked, or written.
-set -e
+set -euo pipefail
 LIB_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 ROOT="$LIB_ROOT"
 TARGET=""
 LIST=0
+USAGE="usage: superskills-load.sh [--root <repo>] (--list | <pack> | <skill-name>)"
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)   [ $# -ge 2 ] || { echo "--root needs a path" >&2; exit 2; }; ROOT="$2"; shift 2 ;;
     --root=*) ROOT="${1#--root=}"; shift ;;
     --list)   LIST=1; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *)  TARGET="$1"; shift ;;
   esac
 done
+[ "$LIST" -eq 1 ] || [ -n "$TARGET" ] || { echo "$USAGE" >&2; exit 2; }
 # shellcheck source=scripts/lib/skills-lib.sh
 . "$LIB_ROOT/scripts/lib/skills-lib.sh"
+# shellcheck source=scripts/lib/gstack-install-lib.sh
+. "$LIB_ROOT/scripts/lib/gstack-install-lib.sh"
+# shellcheck source=scripts/lib/vet-gate-lib.sh
+. "$LIB_ROOT/scripts/lib/vet-gate-lib.sh"
+# shellcheck source=scripts/lib/mengto-install-lib.sh
+. "$LIB_ROOT/scripts/lib/mengto-install-lib.sh"
 
-# tree_files <tree> — every SKILL.md in one tree, sorted.
-tree_files() {
+# name|source|selector. The selector narrows a source: marketing by
+# pack_category_for_path, skills by name, mengto by category directory.
+PACKS="design|design|
+marketing|marketing|marketing
+media|marketing|media
+content|skills|$PACK_CONTENT
+startup|skills|$PACK_STARTUP
+gstack|gstack|
+mengto-web|mengto|web-design ui
+mengto-3d|mengto|3d
+mengto-games|mengto|game-development game-combat
+mengto-film|mengto|video-editing procedural-film media
+mengto-illustration|mengto|illustration
+mengto-dev|mengto|codex mac-development workflow"
+# Name resolution order.
+SOURCES="skills design marketing gstack mengto"
+PAID_TABLE="$LIB_ROOT/scripts/paid-providers.tsv"
+
+# Where the two third-party sources are read from. Decided once per run.
+GSTACK_DIR="${SS_GSTACK_DIR:-$(gstack_default_dir)}"
+case "$(gstack_install_state "$GSTACK_DIR")" in
+  real)   GSTACK_FROM=clone ;;
+  vendor) GSTACK_FROM=vendor ;;
+  *)      GSTACK_DIR="$ROOT/vendor/gstack" GSTACK_FROM=vendor ;;
+esac
+[ -d "$GSTACK_DIR" ] || GSTACK_FROM=missing
+
+MENGTO_DIR_USED="$(mengto_clone_dir)"
+if mengto_clone_vetted "$MENGTO_DIR_USED"; then
+  MENGTO_FROM=clone
+else
+  case "$(mengto_install_state "$MENGTO_DIR_USED")" in
+    absent|vendor) MENGTO_FROM=vendor ;;
+    *)             MENGTO_FROM="vendor (clone not vetted)" ;;
+  esac
+  MENGTO_DIR_USED="$ROOT/vendor/mengto-skills"
+fi
+MENGTO_TREE="$MENGTO_DIR_USED/agent-skills"
+# -L: a symlinked tree could point anywhere.
+if [ -L "$MENGTO_TREE" ] || [ ! -d "$MENGTO_TREE" ]; then MENGTO_TREE="" MENGTO_FROM=missing; fi
+
+# one_level <dir> <depth> — the SKILL.md files exactly <depth> levels down.
+# -type f and no -L: symlinked files and directories are never followed (-H
+# follows <dir> itself, so a symlinked gstack install still reads).
+one_level() {
+  [ -n "$1" ] && [ -d "$1" ] || return 0
+  find -H "$1" -mindepth "$2" -maxdepth "$2" -name SKILL.md -type f 2>/dev/null | LC_ALL=C sort
+}
+
+# source_files <source> — every SKILL.md in one source, sorted.
+source_files() {
   case "$1" in
-    skills)           find "$ROOT/skills" -mindepth 2 -maxdepth 2 -name SKILL.md -type f 2>/dev/null | LC_ALL=C sort ;;
-    design-skills)    find "$ROOT/design-skills" -mindepth 2 -maxdepth 2 -name SKILL.md -type f 2>/dev/null | LC_ALL=C sort ;;
-    marketing-skills) marketing_skill_files "$ROOT/marketing-skills" ;;
+    skills)    one_level "$ROOT/skills" 2 ;;
+    design)    one_level "$ROOT/design-skills" 2 ;;
+    marketing) marketing_skill_files "$ROOT/marketing-skills" ;;
+    gstack)    one_level "$GSTACK_DIR" 2 ;;
+    mengto)    one_level "$MENGTO_TREE" 3 ;;
   esac
 }
-pack_tree() { case "$1" in design) echo design-skills ;; marketing) echo marketing-skills ;; esac; }
+
+# source_label <source> — what --list and a pack header report.
+source_label() {
+  case "$1" in
+    gstack) echo "$GSTACK_FROM" ;;
+    mengto) echo "$MENGTO_FROM" ;;
+    skills) if [ -d "$ROOT/skills" ]; then echo repo; else echo missing; fi ;;
+    *)      if [ -d "$ROOT/$1-skills" ]; then echo repo; else echo missing; fi ;;
+  esac
+}
+
+# pack_files <source> <selector>
+pack_files() {
+  local source="$1" selector=" $2 " f name category
+  case "$source" in
+    marketing)
+      source_files marketing | while IFS= read -r f; do
+        category="$(pack_category_for_path "$f" "$ROOT/marketing-skills")"
+        case "$selector" in *" $category "*) printf '%s\n' "$f" ;; esac
+      done ;;
+    skills)
+      source_files skills | skill_names_from_files | while IFS=$'\t' read -r f name; do
+        case "$selector" in *" $name "*) printf '%s\n' "$f" ;; esac
+      done ;;
+    mengto)
+      source_files mengto | while IFS= read -r f; do
+        category="${f%/*/SKILL.md}"
+        case "$selector" in *" ${category##*/} "*) printf '%s\n' "$f" ;; esac
+      done ;;
+    *) source_files "$source" ;;
+  esac
+}
+
+count_lines() { awk 'NF { n++ } END { print n + 0 }'; }
 
 if [ "$LIST" -eq 1 ]; then
-  for pack in design marketing; do
-    n="$(tree_files "$(pack_tree "$pack")" | wc -l | tr -d ' ')"
-    printf '%-10s %s skills\n' "$pack" "$n"
-  done
+  while IFS='|' read -r pack source selector; do
+    printf '%-20s %3s skills  source: %s\n' "$pack" \
+      "$(pack_files "$source" "$selector" | count_lines)" "$(source_label "$source")"
+  done <<<"$PACKS"
   exit 0
 fi
-
-[ -n "$TARGET" ] || { echo "usage: superskills-load.sh [--root <repo>] (--list | <pack> | <skill-name>)" >&2; exit 2; }
 
 # A pack: a count header, then name and a short description per skill. No
 # paths (a skill loads by name) and descriptions are cut to 80 characters: the
 # full marketing index was 66KB, which the harness truncates.
-if [ -n "$(pack_tree "$TARGET")" ]; then
-  files="$(tree_files "$(pack_tree "$TARGET")")"
+while IFS='|' read -r pack source selector; do
+  [ "$pack" = "$TARGET" ] || continue
+  files="$(pack_files "$source" "$selector")"
   printf 'PACK %s: %s skills. Load one with /superskills <skill-name>.\n' \
-    "$TARGET" "$(printf '%s\n' "$files" | grep -c .)"
-  printf '%s\n' "$files" | while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    name="$(skill_name_from "$f" "$(basename "$(dirname "$f")")")"
-    desc="$(skill_desc_from "$f" | cut -c1-80)"
-    printf '%s\t%s\n' "$name" "$desc"
+    "$TARGET" "$(printf '%s\n' "$files" | count_lines)"
+  case "$source" in gstack|mengto) echo "source: $(source_label "$source")" ;; esac
+  [ -n "$files" ] || exit 0
+  printf '%s\n' "$files" | skill_names_from_files | while IFS=$'\t' read -r f name; do
+    desc="$(skill_desc_from "$f")"
+    paid="$(paid_providers_in "$f" "$PAID_TABLE")"
+    printf '%s\t%s%s\n' "$name" "${desc:0:80}" "${paid:+  [paid: $paid]}"
   done
   exit 0
-fi
+done <<<"$PACKS"
 
-# A skill name: setup's override order. A name is never used as a path.
+# A skill name, by frontmatter name or directory. A name is never used as a path.
 case "$TARGET" in
   */*|*..*) echo "not a skill or pack name: $TARGET" >&2; exit 1 ;;
 esac
 hits=()
-for tree in skills design-skills marketing-skills; do
-  while IFS= read -r f; do
+hit_sources=()
+for source in $SOURCES; do
+  while IFS=$'\t' read -r f name; do
     [ -n "$f" ] || continue
-    name="$(skill_name_from "$f" "$(basename "$(dirname "$f")")")"
-    if [ "$name" = "$TARGET" ] || [ "$(basename "$(dirname "$f")")" = "$TARGET" ]; then hits+=("$f"); fi
-  done < <(tree_files "$tree")
+    dir="${f%/SKILL.md}"
+    if [ "$name" = "$TARGET" ] || [ "${dir##*/}" = "$TARGET" ]; then
+      hits+=("$f")
+      hit_sources+=("$source")
+    fi
+  done < <(source_files "$source" | skill_names_from_files)
 done
 if [ ${#hits[@]} -eq 0 ]; then
-  echo "no skill or pack named '$TARGET'. Packs: design marketing. Try --list." >&2
+  packs="$(printf '%s\n' "$PACKS" | cut -d'|' -f1 | tr '\n' ' ')"
+  echo "no skill or pack named '$TARGET'. Packs: ${packs% }. Try --list." >&2
   exit 1
 fi
 echo "SKILL: ${hits[0]}"
-for extra in "${hits[@]:1}"; do echo "also in: $extra (not loaded)"; done
+if [ "${hit_sources[0]}" = mengto ]; then echo "source: $MENGTO_FROM"; fi
+for ((i = 1; i < ${#hits[@]}; i++)); do echo "also in: ${hits[$i]} (not loaded)"; done
 echo
 cat "${hits[0]}"

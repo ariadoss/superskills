@@ -407,6 +407,30 @@ skill_frontmatter_from() {
   awk 'NR==1 && $0 != "---" {exit} /^---/{n++} n>=1{print} n>=2 && /^---/{exit}' "$1"
 }
 
+# paid_providers_in <skill_md> <table>
+# The labels of the paid services the skill's body names, as "A, B" in table
+# order. Prints nothing when there is none. <table> is paid-providers.tsv.
+# One alternation and one grep per file; builtins read the table so a pack
+# index of a few hundred skills stays quick.
+paid_providers_in() {
+  local skill_md="$1" table="$2" label pattern rest alt="" hits
+  while IFS=$'\t' read -r label pattern rest; do
+    case "$label" in ''|'#'*) continue ;; esac
+    alt="${alt:+$alt|}($pattern)"
+  done < "$table"
+  [ -n "$alt" ] || return 0
+  hits="$(skill_body_from "$skill_md" | LC_ALL=C grep -aoiE -e "$alt")" || return 0
+  # grep already enforced \b, which awk reads as a backspace: drop it and match
+  # each hit whole.
+  printf '%s\n' "$hits" | LC_ALL=C awk -F'\t' '
+    NR == FNR { found[tolower($0)] = 1; next }
+    /^#/ || NF < 2 { next }
+    {
+      pattern = $2; gsub(/\\b/, "", pattern); pattern = "^(" tolower(pattern) ")$"
+      for (hit in found) if (hit ~ pattern) { printf "%s%s", sep, $1; sep = ", "; break }
+    }' - "$table"
+}
+
 # link_skill_into <base_dir> <skill_md> [fallback] [link_extras] [name_prefix]
 # Symlink a skill's SKILL.md (and, when link_extras=1, its sibling files) into
 # <base_dir>/<name_prefix><name>. Echoes the resolved name on success.

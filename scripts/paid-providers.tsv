@@ -1,0 +1,16 @@
+# Paid third-party services a skill can name. Read by paid_providers_in (scripts/lib/skills-lib.sh).
+# Tab-separated; row order is tag order. pattern is an ERE, matched case-insensitively.
+# label	pattern	keys	localskill	note
+ElevenLabs	elevenlabs	ELEVENLABS_API_KEY	-	-
+HeyGen	heygen	HEYGEN_API_KEY	-	-
+Higgsfield	\bhiggsfield\b	-	-	-
+Seedream	\bseedream\b	-	-	-
+Tripo	\btripo(3d|\.ai| studio)?\b	-	-	-
+RunPod	\brunpod\b	-	-	-
+GPT Image	gpt-image	-	-	-
+Replicate	replicate\.com|REPLICATE_API_TOKEN	-	-	-
+fal.ai	fal\.ai|\bFAL_KEY\b	-	-	-
+Meshy	\bmeshy\b	-	-	-
+Suno	\bsuno(\.ai| ai)\b	-	-	-
+Kling	\bkling\b	-	-	-
+Runway	\brunway ?ml\b|runway gen-?[0-9]	-	-	-

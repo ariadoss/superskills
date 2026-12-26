@@ -26,6 +26,9 @@ if ! declare -F log >/dev/null 2>&1; then
     log() { echo "$@"; }
 fi
 
+# gstack_default_dir → where ./setup installs gstack.
+gstack_default_dir() { printf '%s\n' "$HOME/.claude/skills/gstack"; }
+
 # gstack_install_state <dir> → real | vendor | partial | absent
 gstack_install_state() {
     local dir="$1"

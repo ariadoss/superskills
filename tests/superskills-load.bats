@@ -6,6 +6,11 @@ setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd -P)"
   SCRIPT="$REPO_ROOT/scripts/superskills-load.sh"
   FX="$BATS_TEST_TMPDIR/repo"
+  # Never the real HOME: the loader reads gstack and the MengTo clone from it.
+  export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
+  export SS_GSTACK_DIR="$BATS_TEST_TMPDIR/gstack" SS_MENGTO_DIR="$BATS_TEST_TMPDIR/clone"
+  export SS_VETTED_DIR="$BATS_TEST_TMPDIR/vetted" GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig"
+  unset MENGTO_DIR
   mkdir -p "$FX/skills/tdd" "$FX/design-skills/typography" "$FX/design-skills/tdd" \
            "$FX/marketing-skills/seo/audit" "$FX/marketing-skills/plugin-skills/audit"
   mk() { printf -- '---\nname: %s\ndescription: |\n  %s\n---\n\nBODY-%s\n' "$2" "$3" "$2" > "$1/SKILL.md"; }
@@ -122,4 +127,208 @@ snippet() {
   cd "$REPO_ROOT/marketing-skills/content"
   run env -u CLAUDE_PLUGIN_ROOT HOME="$H" bash "$BATS_TEST_TMPDIR/snippet.sh" design
   [ "$output" = "LOADER=missing" ]
+}
+
+# ── the pack table: content, startup, media, gstack and the MengTo packs ───────
+
+# skill <dir> <name> <body> [description]
+skill() {
+  mkdir -p "$1"
+  printf -- '---\nname: %s\ndescription: %s\n---\n%s\n' "$2" "${4:-About $2.}" "$3" > "$1/SKILL.md"
+}
+
+vendor_fx() {
+  V="$FX/vendor/mengto-skills/agent-skills"
+  skill "$V/ui/glass" glass VENDOR-glass
+  skill "$V/video-editing/dub" dub 'VENDOR-dub uses HeyGen and ElevenLabs.'
+  skill "$V/media/digital-twin" digital-twin VENDOR-twin
+  skill "$V/3d/cloth" cloth VENDOR-cloth
+}
+
+# A real git clone at SS_MENGTO_DIR, recorded as vetted.
+clone_fx() {
+  local c="$SS_MENGTO_DIR"
+  skill "$c/agent-skills/ui/glass" glass CLONE-glass
+  skill "$c/agent-skills/web-design/hero" hero CLONE-hero
+  git -C "$c" init -q -b main
+  git -C "$c" remote add origin https://github.com/MengTo/Skills
+  git -C "$c" add -A
+  git -C "$c" -c user.name=t -c user.email=t@t commit -qm one
+  mkdir -p "$SS_VETTED_DIR"; git -C "$c" rev-parse HEAD > "$SS_VETTED_DIR/mengto-skills"
+}
+
+row() { printf '%s\n' "$output" | awk -v p="$1" '$1 == p { $1=$1; print }'; }
+
+@test "--list shows every pack with count and source; no MengTo anywhere is missing" {
+  run bash "$SCRIPT" --root "$FX" --list
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | awk '{print $1}' | tr '\n' ' ')" = "design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev " ]
+  [ "$(row design)" = "design 2 skills source: repo" ]
+  [ "$(row mengto-web)" = "mengto-web 0 skills source: missing" ]
+  [ "$(row gstack)" = "gstack 0 skills source: missing" ]
+}
+
+@test "--list shows the MengTo packs from the vendor snapshot when there is no clone" {
+  vendor_fx
+  run bash "$SCRIPT" --root "$FX" --list
+  [ "$(row mengto-web)" = "mengto-web 1 skills source: vendor" ]
+  [ "$(row mengto-film)" = "mengto-film 2 skills source: vendor" ]
+  [ "$(row mengto-3d)" = "mengto-3d 1 skills source: vendor" ]
+}
+
+@test "a vetted clean clone is the MengTo source, for --list and for skill text" {
+  vendor_fx; clone_fx
+  run bash "$SCRIPT" --root "$FX" --list
+  [ "$(row mengto-web)" = "mengto-web 2 skills source: clone" ]
+  run bash "$SCRIPT" --root "$FX" glass
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = "SKILL: $SS_MENGTO_DIR/agent-skills/ui/glass/SKILL.md" ]
+  [ "${lines[1]}" = "source: clone" ]
+  [[ "$output" == *"CLONE-glass"* ]] || false
+}
+
+# unvetted <case> — after clone_fx, the vendor snapshot must be what loads.
+unvetted() {
+  run bash "$SCRIPT" --root "$FX" mengto-web
+  [ "$status" -eq 0 ] || { echo "$1: $output"; return 1; }
+  [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ] || { echo "$1: $output"; return 1; }
+  [ "${lines[1]}" = "source: vendor (clone not vetted)" ] || { echo "$1: $output"; return 1; }
+  run bash "$SCRIPT" --root "$FX" glass
+  [[ "$output" == *"VENDOR-glass"* ]] || { echo "$1: $output"; return 1; }
+}
+
+@test "a dirty, unrecorded or moved clone is not read" {
+  vendor_fx; clone_fx
+  skill "$SS_MENGTO_DIR/agent-skills/ui/planted" planted PLANTED
+  unvetted untracked
+  rm -rf "$SS_MENGTO_DIR/agent-skills/ui/planted"
+  echo edit >> "$SS_MENGTO_DIR/agent-skills/ui/glass/SKILL.md"
+  unvetted dirty
+  git -C "$SS_MENGTO_DIR" checkout -q -- .
+  printf '%040d\n' 1 > "$SS_VETTED_DIR/mengto-skills"
+  unvetted moved
+  rm "$SS_VETTED_DIR/mengto-skills"
+  unvetted unrecorded
+}
+
+@test "a vendor-copy install counts as vendor and the committed snapshot is read" {
+  vendor_fx
+  skill "$SS_MENGTO_DIR/agent-skills/ui/stale" stale STALE
+  touch "$SS_MENGTO_DIR/.superskills-vendor-copy"
+  run bash "$SCRIPT" --root "$FX" mengto-web
+  [ "${lines[1]}" = "source: vendor" ]
+  [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ]
+}
+
+@test "symlinked MengTo skills, skill dirs and category dirs are skipped" {
+  vendor_fx
+  skill "$BATS_TEST_TMPDIR/outside/ui/evil" evil OUTSIDE
+  mkdir -p "$V/ui/linkfile"
+  ln -s "$BATS_TEST_TMPDIR/outside/ui/evil/SKILL.md" "$V/ui/linkfile/SKILL.md"
+  ln -s "$BATS_TEST_TMPDIR/outside/ui/evil" "$V/ui/linkdir"
+  ln -s "$BATS_TEST_TMPDIR/outside/ui" "$V/web-design"
+  run bash "$SCRIPT" --root "$FX" mengto-web
+  [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ]
+  run bash "$SCRIPT" --root "$FX" evil
+  [ "$status" -eq 1 ]
+}
+
+@test "a symlinked agent-skills directory is not followed" {
+  skill "$BATS_TEST_TMPDIR/outside/ui/evil" evil OUTSIDE
+  mkdir -p "$FX/vendor/mengto-skills"
+  ln -s "$BATS_TEST_TMPDIR/outside" "$FX/vendor/mengto-skills/agent-skills"
+  run bash "$SCRIPT" --root "$FX" --list
+  [ "$(row mengto-web)" = "mengto-web 0 skills source: missing" ]
+}
+
+@test "a pack index tags paid providers after the description cut" {
+  vendor_fx
+  long="$(printf 'x%.0s' $(seq 1 100))"
+  skill "$V/video-editing/dub" dub 'uses HeyGen and ElevenLabs.' "$long"
+  run bash "$SCRIPT" --root "$FX" mengto-film
+  [ "$(printf '%s\n' "$output" | grep '^dub')" = "dub"$'\t'"${long:0:80}  [paid: ElevenLabs, HeyGen]" ]
+  [ "$(printf '%s\n' "$output" | grep '^digital-twin')" = "digital-twin"$'\t'"About digital-twin." ]
+}
+
+@test "a skill with no name or description still lists and loads" {
+  mkdir -p "$FX/design-skills/bare"; echo "no frontmatter" > "$FX/design-skills/bare/SKILL.md"
+  run bash "$SCRIPT" --root "$FX" design
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep '^bare')" = "bare"$'\t'"skill" ]
+}
+
+@test "a paid table shipped by a --root tree is ignored" {
+  mkdir -p "$FX/scripts"
+  printf 'Planted\ttype\t-\t-\t-\n' > "$FX/scripts/paid-providers.tsv"
+  run bash "$SCRIPT" --root "$FX" design
+  [ "$(printf '%s\n' "$output" | grep '^typography')" = "typography"$'\t'"Type scale rules." ]
+}
+
+@test "content, startup and media are their own slices" {
+  skill "$FX/skills/youtube" youtube b
+  skill "$FX/skills/pricing" pricing b
+  skill "$FX/marketing-skills/content/video-editing/cut" cut b
+  run bash "$SCRIPT" --root "$FX" content
+  [ "$output" = "PACK content: 1 skills. Load one with /superskills <skill-name>."$'\n'"youtube"$'\t'"About youtube." ]
+  run bash "$SCRIPT" --root "$FX" startup
+  [ "$output" = "PACK startup: 1 skills. Load one with /superskills <skill-name>."$'\n'"pricing"$'\t'"About pricing." ]
+  run bash "$SCRIPT" --root "$FX" media
+  [ "$output" = "PACK media: 1 skills. Load one with /superskills <skill-name>."$'\n'"cut"$'\t'"About cut." ]
+  run bash "$SCRIPT" --root "$FX" --list
+  [ "$(row marketing)" = "marketing 1 skills source: repo" ]
+}
+
+@test "gstack lists the live install's top-level skills, else the vendor snapshot" {
+  skill "$FX/vendor/gstack/qa" qa VENDORQA
+  run bash "$SCRIPT" --root "$FX" gstack
+  [ "${lines[0]}" = "PACK gstack: 1 skills. Load one with /superskills <skill-name>." ]
+  [ "${lines[1]}" = "source: vendor" ]
+
+  skill "$SS_GSTACK_DIR/qa" qa LIVEQA
+  skill "$SS_GSTACK_DIR/ship" gstack-ship LIVESHIP
+  skill "$SS_GSTACK_DIR" gstack ROUTER
+  skill "$SS_GSTACK_DIR/openclaw/skills/deep" deep DEEP
+  echo 1.0 > "$SS_GSTACK_DIR/VERSION"
+  run bash "$SCRIPT" --root "$FX" gstack
+  [ "${lines[0]}" = "PACK gstack: 2 skills. Load one with /superskills <skill-name>." ]
+  [ "${lines[1]}" = "source: clone" ]
+  run bash "$SCRIPT" --root "$FX" ship
+  [[ "$output" == *"LIVESHIP"* ]] || false
+}
+
+@test "digital-twin loads gstack's copy and names MengTo's" {
+  vendor_fx
+  skill "$FX/vendor/gstack/digital-twin" digital-twin GSTACKTWIN
+  run bash "$SCRIPT" --root "$FX" digital-twin
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = "SKILL: $FX/vendor/gstack/digital-twin/SKILL.md" ]
+  [ "${lines[1]}" = "also in: $V/media/digital-twin/SKILL.md (not loaded)" ]
+  [[ "$output" == *"GSTACKTWIN"* ]] || false
+}
+
+@test "MengTo skills resolve by directory basename too" {
+  vendor_fx
+  skill "$V/ui/folder-name" other-name BYDIR
+  run bash "$SCRIPT" --root "$FX" folder-name
+  [[ "$output" == *"BYDIR"* ]] || false
+}
+
+@test "an unknown name lists every pack" {
+  run bash "$SCRIPT" --root "$FX" nope
+  [ "$output" = "no skill or pack named 'nope'. Packs: design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev. Try --list." ]
+}
+
+@test "the real marketing index finishes under 3 seconds" {
+  start="$(perl -MTime::HiRes=time -e 'print time')"
+  bash "$SCRIPT" marketing > /dev/null
+  end="$(perl -MTime::HiRes=time -e 'print time')"
+  perl -e 'my $t = $ARGV[1] - $ARGV[0]; print "$t s\n"; exit($t < 3 ? 0 : 1)' "$start" "$end"
+}
+
+@test "the real mengto-web index fits one tool result (under 25000 characters)" {
+  run bash "$SCRIPT" mengto-web
+  [ "$status" -eq 0 ]
+  [ "${lines[1]}" = "source: vendor" ]
+  [ "${#output}" -lt 25000 ] || { echo "index is ${#output} chars"; return 1; }
+  [ "${lines[0]}" = "PACK mengto-web: 126 skills. Load one with /superskills <skill-name>." ]
 }

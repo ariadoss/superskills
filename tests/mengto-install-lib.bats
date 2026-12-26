@@ -424,3 +424,27 @@ run_setup() {
   [ "$status" -eq 2 ] || false
   [ -z "$(ls -A "$HOME")" ]
 }
+
+@test "mengto_clone_dir: SS_MENGTO_DIR, then MENGTO_DIR, then the default" {
+  unset SS_MENGTO_DIR
+  [ "$(mengto_clone_dir)" = "$D" ]
+  [ "$(MENGTO_DIR=/m mengto_clone_dir)" = "/m" ]
+  [ "$(SS_MENGTO_DIR=/s MENGTO_DIR=/m mengto_clone_dir)" = "/s" ]
+}
+
+@test "mengto_clone_vetted: only an upstream clone at the recorded commit with a clean tree" {
+  mkdir -p "$D"; git clone -q "$W" "$D/c"; C="$D/c"
+  git -C "$C" remote set-url origin "$MENGTO_UPSTREAM_URL_DEFAULT"
+  run mengto_clone_vetted "$C"; [ "$status" -eq 1 ]   # no record
+  vet_gate_record_set mengto-skills "$BASE"
+  run mengto_clone_vetted "$C"; ok
+  mkdir -p "$C/agent-skills/ui/planted"; echo x > "$C/agent-skills/ui/planted/SKILL.md"
+  git -C "$C" config status.showUntrackedFiles no
+  run mengto_clone_vetted "$C"; [ "$status" -eq 1 ]   # untracked file
+  rm -rf "$C/agent-skills/ui/planted"
+  echo edit >> "$C/agent-skills/ui/demo/SKILL.md"
+  run mengto_clone_vetted "$C"; [ "$status" -eq 1 ]   # dirty tracked file
+  git -C "$C" checkout -q -- .
+  git -C "$C" -c user.name=t -c user.email=t@t commit -q --allow-empty -m moved
+  run mengto_clone_vetted "$C"; [ "$status" -eq 1 ]   # HEAD past the record
+}

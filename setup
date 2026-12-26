@@ -237,7 +237,7 @@ if [ "$NO_KNOWLEDGE" -eq 0 ]; then
 fi
 
 # ── gstack (Garry Tan) ────────────────────────────────────────────────────────
-GSTACK_DIR="$HOME/.claude/skills/gstack"
+GSTACK_DIR="$(gstack_default_dir)"
 # The coding pack's gstack slice, kept across gstack's own upgrades.
 GSTACK_KEEP_SKILLS="$PACK_CODING_GSTACK"
 GSTACK_VENDOR_DIR="$SOURCE_DIR/vendor/gstack"
@@ -276,7 +276,7 @@ log ""
 if [ "$(mengto_pack_action)" = "ensure" ]; then
   MENGTO_ARGS=()
   [ "$UPGRADE_THIRD_PARTY" -eq 0 ] || MENGTO_ARGS=(--upgrade)
-  mengto_ensure "${MENGTO_DIR:-$HOME/.superskills/third-party/mengto-skills}" \
+  mengto_ensure "$(mengto_clone_dir)" \
     "$SOURCE_DIR/vendor/mengto-skills" ${MENGTO_ARGS[@]+"${MENGTO_ARGS[@]}"} || true
   log ""
 fi
