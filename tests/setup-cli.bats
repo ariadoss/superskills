@@ -219,7 +219,7 @@ setup() {
   [ "$output" -eq 1 ] || false
   # The gstack walk (and saving its slice into gstack's own includes) runs
   # only from a validated install, never a partial dir.
-  run grep -cF 'real|vendor) gstack_keep_skills "$GSTACK_DIR"; walk_flat_claude "$GSTACK_DIR" gstack' "$REPO_ROOT/setup"
+  run grep -cF 'real|vendor) gstack_drifted "$GSTACK_DIR" || gstack_keep_skills "$GSTACK_DIR"; walk_flat_claude "$GSTACK_DIR" gstack' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
 }
 

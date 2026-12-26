@@ -473,3 +473,51 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
   printf '{"verdict":"hold","head":"%s","changed":1,"findings":[],"reasons":["x"]}' "$other" > "$(report)"
   [ "$(env_accept "$other")" = "$other" ]
 }
+
+# --- swap: park, then commit or roll back ---
+
+# An existing install at $D and a vetted tree staged to replace it.
+swap_ready() {
+  publish_clean; mkdir -p "$D"; echo old > "$D/old.txt"
+  vet_gate_promote demo "$URL" "$D" "$BASE" >/dev/null
+  PREV_DIR="$SS_VET_STATE_DIR/prev"
+}
+
+@test "swap: swap_in parks the old tree and records nothing; rollback restores it" {
+  swap_ready
+  vet_gate_swap_in demo "$D"
+  [ -f "$D/SKILL.md" ] || false
+  [ -f "$VET_GATE_PREV/old.txt" ] || false
+  [ "${VET_GATE_PREV%/*}" = "$PREV_DIR" ] || false
+  run vet_gate_record_get demo
+  [ "$status" -eq 1 ] || false
+  vet_gate_rollback demo "$D"
+  [ "$(names_in "$D")" = "old.txt " ] || false
+  [ -z "$(names_in "$PREV_DIR")" ]
+}
+
+@test "swap: commit records the commit and drops the parked tree, or keeps it when asked" {
+  swap_ready
+  vet_gate_swap_in demo "$D"; vet_gate_commit demo
+  [ "$(vet_gate_record_get demo)" = "$NEW" ] || false
+  [ -z "$(names_in "$PREV_DIR")" ] || false
+  rm -rf "$D"; swap_ready
+  vet_gate_swap_in demo "$D"; vet_gate_commit demo keep
+  [ -f "$VET_GATE_PREV/old.txt" ]
+}
+
+@test "swap: a failed move-in leaves the old tree where it was" {
+  swap_ready
+  VET_GATE_STAGED="$BATS_TEST_TMPDIR/no-such-tree"
+  run vet_gate_swap_in demo "$D"
+  [ "$status" -ne 0 ] || false
+  [ "$(names_in "$D")" = "old.txt " ] || false
+  [ -z "$(names_in "$PREV_DIR")" ]
+}
+
+@test "swap: rollback leaves the install alone when nothing was parked" {
+  swap_ready
+  VET_GATE_PREV="$PREV_DIR/demo-never" VET_GATE_PARKED=0
+  vet_gate_rollback demo "$D"
+  [ -f "$D/old.txt" ]
+}

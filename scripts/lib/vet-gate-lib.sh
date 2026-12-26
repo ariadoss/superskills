@@ -7,6 +7,7 @@
 #   vet_gate_lock <name> / vet_gate_unlock <name>  hold across the caller's swap
 #   vet_gate_check <name> <repo> <base|-> <report> [prefix...]
 #   vet_gate_install <name> <dir>   move $VET_GATE_STAGED in and record it
+#   vet_gate_swap_in|commit|rollback   the same, with a check in between
 #   vet_gate_hold_get|set|clear <name>, vet_gate_accept_for <name>
 #
 # Nothing unvetted is ever put inside a tool's skills directory, where it would
@@ -330,25 +331,53 @@ _vet_promote() {
     exit 1
 }
 
-# vet_gate_install <name> <dir> → 0, or 1 with <dir> as it was. Moves the tree
-# vet_gate_promote staged to <dir> and records its commit. An existing tree waits
-# in the state directory (never beside <dir>) and comes back if the move fails.
-vet_gate_install() {
-    local name="$1" dir="$2" prev="" head
+# Swapping the tree vet_gate_promote staged into <dir>. The old tree waits in
+# the state directory (never beside <dir>) until the caller commits:
+#   vet_gate_swap_in <name> <dir>  park <dir>, move the staged tree there
+#   vet_gate_commit <name> [keep]  record its commit; drop the parked tree
+#   vet_gate_rollback <name> <dir> put the parked tree back
+# VET_GATE_PREV is where the old tree was parked ("" when there was none).
+
+# vet_gate_swap_in <name> <dir> → 0, or 1 with <dir> as it was.
+vet_gate_swap_in() {
+    local name="$1" dir="$2"
+    VET_GATE_PREV="" VET_GATE_PARKED=0
     if [ -e "$dir" ]; then
-        prev="$(_vet_state)/prev/$name-$(date +%Y%m%d%H%M%S)-$$"
-        mkdir -p "$(dirname "$prev")" && mv "$dir" "$prev" || return 1
+        VET_GATE_PREV="$(_vet_state)/prev/$name-$(date +%Y%m%d%H%M%S)-$$"
+        mkdir -p "$(dirname "$VET_GATE_PREV")" && mv "$dir" "$VET_GATE_PREV" || return 1
+        VET_GATE_PARKED=1
     fi
     if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
-        if [ -n "$prev" ]; then
-            mv "$prev" "$dir" || log "  [warn] $name: the previous install is at $prev"
-        fi
+        vet_gate_rollback "$name" "$dir"
         return 1
     fi
+}
+
+# vet_gate_rollback <name> <dir> — never fatal, and never removes a <dir> that
+# was not parked: a half-copied parked tree must not replace the real one.
+vet_gate_rollback() {
+    local name="$1" dir="$2"
+    [ -n "${VET_GATE_PREV:-}" ] && { [ -e "$VET_GATE_PREV" ] || [ -L "$VET_GATE_PREV" ]; } || return 0
+    if [ -e "$dir" ] || [ -L "$dir" ]; then
+        [ "$VET_GATE_PARKED" = 1 ] || return 0
+        rm -rf "$dir"
+    fi
+    mv "$VET_GATE_PREV" "$dir" || log "  [warn] $name: the previous install is at $VET_GATE_PREV"
+}
+
+# vet_gate_commit <name> [keep] — never fatal.
+vet_gate_commit() {
+    local name="$1" head
     head="$(vet_gate_report_head "$(vet_gate_report_path "$name")")" \
         && vet_gate_record_set "$name" "$head" \
         || log "  [warn] $name: could not record the vetted commit"
-    if [ -n "$prev" ]; then rm -rf "$prev"; fi
+    if [ -n "${VET_GATE_PREV:-}" ] && [ "${2:-}" != keep ]; then rm -rf "$VET_GATE_PREV"; fi
+}
+
+# vet_gate_install <name> <dir> → 0, or 1 with <dir> as it was: swap and commit.
+vet_gate_install() {
+    vet_gate_swap_in "$1" "$2" || return 1
+    vet_gate_commit "$1"
 }
 
 # A hold marker is the commit the last gate run held. It stops plain runs

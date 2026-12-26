@@ -18,6 +18,10 @@
 # vetted, so a failed, held or interrupted clone never leaves anything in
 # $GSTACK_DIR. A hold falls back like a failed clone.
 #
+# A real install changes only through gstack_upgrade (./setup
+# --upgrade-third-party): a hold or any failure leaves it as it was, with no
+# vendor fallback. gstack_drift_warn reports changes made any other way.
+#
 # Pure-ish: everything is parameterised (dirs, URL, attempts, backoff, the
 # `log` sink) so bats can drive it against a local bare repo with no network.
 
@@ -77,12 +81,17 @@ gstack_keep_skills() {
     return 0
 }
 
-# gstack_run_own_setup <dir> — run gstack's bundled setup if present (never fatal).
-gstack_run_own_setup() {
+# Run gstack's bundled setup, if present, and return its status.
+_gstack_own_setup() {
     local dir="$1"
     [ -x "$dir/setup" ] || return 0
     gstack_keep_skills "$dir"
-    (cd "$dir" && ./setup -q --no-prefix >/dev/null 2>&1) || {
+    (cd "$dir" && ./setup -q --no-prefix >/dev/null 2>&1)
+}
+
+# gstack_run_own_setup <dir> — the same, never fatal.
+gstack_run_own_setup() {
+    _gstack_own_setup "$1" || {
         log "  [warn] gstack's own setup failed — skills may need manual activation"
     }
     return 0
@@ -108,6 +117,139 @@ _gstack_base() {
         || echo -
 }
 
+# Run "$@" with the clone retry settings gstack has always honoured.
+_gstack_with_retries() {
+    local VET_GATE_CLONE_ATTEMPTS="${GSTACK_CLONE_ATTEMPTS:-${VET_GATE_CLONE_ATTEMPTS:-3}}"
+    local VET_GATE_CLONE_BACKOFF="${GSTACK_CLONE_BACKOFF:-${VET_GATE_CLONE_BACKOFF:-2}}"
+    "$@"
+}
+
+# Remember the commit the gate just held, and say how to accept it. Sets nothing
+# when the report names no commit.
+_gstack_note_hold() {
+    local held
+    held="$(vet_gate_report_head "$(vet_gate_report_path "$GSTACK_RECORD")")" || return 0
+    vet_gate_hold_set "$GSTACK_RECORD" "$held"
+    log "  [hold] gstack: report at $(vet_gate_report_path "$GSTACK_RECORD"); $(vet_gate_review_hint "$GSTACK_RECORD" "$held")"
+}
+
+# → the installed commit. Only <dir>'s own repository: git would otherwise
+# answer from one further up.
+_gstack_head() {
+    [ -e "$1/.git" ] || return 1
+    vet_gate_git -C "$1" rev-parse --verify --quiet HEAD 2>/dev/null
+}
+
+# An install from before the vet gate has no record. Its HEAD becomes one only
+# when it is the pinned commit, or an upstream commit that descends from it; a
+# commit made in the install is never taken as vetted.
+_gstack_adopt() {
+    local dir="$1" vendor="$2" pin head local_commit
+    vet_gate_record_get "$GSTACK_RECORD" >/dev/null && return 0
+    pin="$(SS_VETTED_DIR="$vendor" vet_gate_record_get VETTED)" || return 0
+    head="$(_gstack_head "$dir")" || return 0
+    if [ "$head" != "$pin" ]; then
+        vet_gate_git -C "$dir" merge-base --is-ancestor "$pin" "$head" 2>/dev/null || return 0
+        local_commit="$(vet_gate_git -C "$dir" rev-list -n 1 "$head" --not --remotes 2>/dev/null)" || return 0
+        [ -z "$local_commit" ] || return 0
+    fi
+    log "  [warn] gstack had no vetted record; adopting the installed $head as the baseline"
+    vet_gate_record_set "$GSTACK_RECORD" "$head" || true
+}
+
+# → 0 when replacing <dir> would lose something: changed or unignored files, a
+# commit that is on no remote and is not <base>, or a tree git cannot read.
+_gstack_has_local_work() {
+    local dir="$1" base="$2" out
+    [ -e "$dir/.git" ] || return 0
+    out="$(vet_gate_git -c core.fsmonitor=false -C "$dir" --no-optional-locks status --porcelain 2>/dev/null)" || return 0
+    [ -z "$out" ] || return 0
+    vet_gate_git -C "$dir" cat-file -e "$base^{commit}" 2>/dev/null || base=""
+    out="$(vet_gate_git -C "$dir" rev-list -n 1 --all --not --remotes ${base:+"$base"} 2>/dev/null)" || return 0
+    [ -n "$out" ]
+}
+
+# gstack_upgrade <dir> <vendor_dir> [url] — vet upstream against what is
+# installed and swap it in. Only for a real install; never fatal to it: a hold,
+# a failed clone, move or gstack setup leaves <dir> and the record as they were.
+gstack_upgrade() {
+    local dir="$1" vendor="$2" url="${3:-$GSTACK_UPSTREAM_URL_DEFAULT}" rc=0
+    if ! vet_gate_lock "$GSTACK_RECORD"; then
+        log "  [warn] gstack: another run holds the lock; skipped"
+        return 0
+    fi
+    # Held through gstack's setup: the old tree may still have to come back.
+    _gstack_with_retries _gstack_upgrade_locked "$dir" "$vendor" "$url" || rc=$?
+    vet_gate_unlock "$GSTACK_RECORD"
+    return "$rc"
+}
+
+_gstack_upgrade_locked() {
+    local dir="$1" vendor="$2" url="$3" rc=0 base rev=HEAD accept keep=""
+    [ "$(gstack_install_state "$dir")" = real ] || return 0
+    if accept="$(vet_gate_accept_for "$GSTACK_RECORD")"; then rev="$accept"; fi
+    _gstack_adopt "$dir" "$vendor"
+    base="$(_gstack_base "$vendor")"
+
+    # Called directly: VET_GATE_STAGED is lost in $(...).
+    vet_gate_promote "$GSTACK_RECORD" "$url" "$dir" "$base" "$rev" || rc=$?
+    case "$rc" in
+        0) vet_gate_hold_clear "$GSTACK_RECORD" ;;
+        1) _gstack_note_hold; return 0 ;;
+        3) return 0 ;;  # busy: promote has warned
+        *) log "  [warn] gstack: clone failed; kept the installed gstack"; return 0 ;;
+    esac
+
+    if _gstack_has_local_work "$dir" "$base"; then keep=keep; fi
+    if ! _gstack_swap "$dir" "$keep"; then
+        log "  [hold] gstack: the upgrade's move-in or gstack setup failed; kept the previous install"
+        return 0
+    fi
+    log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
+}
+
+# Its own subshell, so the traps that restore the old tree on an interrupt never
+# replace the caller's. The traps' names are not local anywhere: bash 3.2 drops
+# the callers' locals before an EXIT trap runs.
+_gstack_swap() (
+    _swap_dir="$1" _swap_keep="$2"
+    VET_GATE_PREV="" VET_GATE_PARKED=0
+    trap 'vet_gate_rollback "$GSTACK_RECORD" "$_swap_dir"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    vet_gate_swap_in "$GSTACK_RECORD" "$_swap_dir" || exit 1
+    _gstack_own_setup "$_swap_dir" || exit 1
+    trap - EXIT
+    vet_gate_commit "$GSTACK_RECORD" "$_swap_keep"
+    if [ -n "$_swap_keep" ]; then
+        log "  [warn] gstack: the replaced install had local changes; kept at $VET_GATE_PREV"
+    fi
+)
+
+# → 0 when a real install's HEAD is not the vetted record. Offline. With no
+# record there is nothing to compare.
+gstack_drifted() {
+    local dir="$1" record
+    [ "$(gstack_install_state "$dir")" = real ] || return 1
+    record="$(vet_gate_record_get "$GSTACK_RECORD")" || return 1
+    [ "$(_gstack_head "$dir")" != "$record" ]
+}
+
+# gstack_drift_warn <dir> — for every ./setup run. Reads only; never fatal.
+gstack_drift_warn() {
+    local dir="$1" cfg="${GSTACK_STATE_DIR:-$HOME/.gstack}/config.yaml"
+    [ "$(gstack_install_state "$dir")" = real ] || return 0
+    if gstack_drifted "$dir"; then
+        log "  [warn] gstack changed outside superskills since the last vet (likely its own auto-upgrade); run /superskills-upgrade to vet it"
+    fi
+    # The last assignment wins, as in gstack-config. Text only: never sourced.
+    if grep -E '^auto_upgrade:' "$cfg" 2>/dev/null | tail -n 1 \
+        | grep -Eq '^auto_upgrade:[[:space:]]*true([[:space:]]|$)'; then
+        log "  [warn] gstack's auto_upgrade is on, so it upgrades past the vet gate. To route upgrades through the gate: ~/.claude/skills/gstack/bin/gstack-config set auto_upgrade false"
+    fi
+    return 0
+}
+
 # gstack_ensure <dir> <vendor_dir> [url] [--upgrade] — drive the state machine.
 # Exit 0 when gstack is usable (real or vendor) or the run was skipped, 1 when
 # nothing could be installed.
@@ -123,7 +265,7 @@ gstack_ensure() {
         log "  [warn] gstack: another run holds the lock; skipped"
         return 0
     fi
-    _gstack_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?
+    _gstack_with_retries _gstack_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?
     vet_gate_unlock "$GSTACK_RECORD"
 
     # Outside the lock: gstack's own setup can take minutes.
@@ -141,8 +283,6 @@ gstack_ensure() {
 _gstack_ensure_locked() {
     local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
     local state held accept="" rev=HEAD aside why
-    local VET_GATE_CLONE_ATTEMPTS="${GSTACK_CLONE_ATTEMPTS:-${VET_GATE_CLONE_ATTEMPTS:-3}}"
-    local VET_GATE_CLONE_BACKOFF="${GSTACK_CLONE_BACKOFF:-${VET_GATE_CLONE_BACKOFF:-2}}"
     # Read before the marker it is matched against is cleared.
     if accept="$(vet_gate_accept_for "$GSTACK_RECORD")"; then rev="$accept"; fi
     state="$(gstack_install_state "$dir")"
@@ -192,10 +332,7 @@ _gstack_ensure_locked() {
     why="clone failed"
     if [ "$rc" -eq 1 ]; then
         why="clone held by the vet gate"
-        if held="$(vet_gate_report_head "$(vet_gate_report_path "$GSTACK_RECORD")")"; then
-            vet_gate_hold_set "$GSTACK_RECORD" "$held"
-            log "  [hold] gstack: report at $(vet_gate_report_path "$GSTACK_RECORD"); $(vet_gate_review_hint "$GSTACK_RECORD" "$held")"
-        fi
+        _gstack_note_hold
     fi
     if [ "$state" = "vendor" ]; then
         log "  [warn] gstack $why — still on the vendor copy; browser skills (/qa, /browse) need the real clone."
@@ -210,7 +347,7 @@ _gstack_ensure_locked() {
     log "  [error] gstack not installed — $why and no vendor copy at $vendor"
     # A held clone is never something to install by hand.
     if [ "$rc" -ne 1 ]; then
-        log "          Manual install: git clone $url $dir && cd $dir && ./setup"
+        log "          Retry later, through the vet gate: ./setup --upgrade-third-party"
     fi
     return 1
 }

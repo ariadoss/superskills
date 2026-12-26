@@ -8,7 +8,7 @@ setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
   export SS_VETTED_DIR="$HOME/.superskills/vetted" SS_VET_STATE_DIR="$HOME/.superskills"
-  unset SS_VET_ACCEPT VET_GATE_TEST_ROOT SS_PACKS_CONF
+  unset SS_VET_ACCEPT VET_GATE_TEST_ROOT SS_PACKS_CONF GSTACK_STATE_DIR
   export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig"
   source "$REPO_ROOT/scripts/lib/gstack-install-lib.sh"
 
@@ -378,4 +378,306 @@ ran_upstream() { find "$BATS_TEST_TMPDIR" \( -name .setup-ran -o -name .config-r
   /bin/bash "$REPO_ROOT/setup" -q --no-knowledge --upgrade-third-party --accept "$NEW" </dev/null
   [ -d "$G/.git" ] || false
   [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ]
+}
+
+# ── owned upgrade ──
+
+upgrade() { run gstack_upgrade "$DEST" "$VENDOR" "$URL"; }
+# A vetted install from a first run; setup's own marker files are ignored so the
+# tree counts as clean, as gstack's build output does.
+installed() {
+  printf '.setup-ran\n.config-ran\n.includes\n' > "$WORK/.gitignore"; OLD="$(ci ignore)"; publish
+  gstack_ensure "$DEST" "$VENDOR" "$URL" >/dev/null
+  rm -f "$DEST/.setup-ran"
+}
+snapshot() { ( cd "$DEST" && find . -type f -print0 | sort -z | xargs -0 shasum ); }
+parked() { ls -A "$SS_VET_STATE_DIR/prev" 2>/dev/null; }
+commit_in() { git -C "$1" -c user.name=t -c user.email=t@t commit -qam "$2"; }
+untouched() {
+  [ "$(head_of)" = "$OLD" ] || return 1
+  [ "$(snapshot)" = "$BEFORE" ] || return 1
+  [ "$(record)" = "$OLD" ] || return 1
+  [ -z "$(parked)" ] || return 1
+}
+
+@test "upgrade: a clean upstream commit upgrades, records, runs setup and drops the old tree" {
+  installed; publish_clean
+  upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  [ "$(record)" = "$NEW" ] || false
+  [ -f "$DEST/.setup-ran" ] || false
+  [ -z "$(parked)" ] || false
+  [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ] || false
+  [[ "$output" != *"local changes"* ]] || false
+  [[ "$output" != *"adopting"* ]] || false
+}
+
+@test "upgrade: a steering commit is held and the install is byte-identical" {
+  installed; publish_steering; BEFORE="$(snapshot)"
+  upgrade; ok
+  untouched || false
+  [ "$(holdmark)" = "$NEW" ] || false
+  [[ "$output" == *"[hold] gstack:"*"$(report)"* ]] || false
+  [[ "$output" == *"--upgrade-third-party --accept $NEW"* ]] || false
+}
+
+@test "upgrade: an accept installs exactly the reviewed commit and clears the hold" {
+  installed; publish_steering; held="$NEW"
+  upgrade; ok
+  publish_clean
+  SS_VET_ACCEPT="$held" upgrade; ok
+  [ "$(head_of)" = "$held" ] || false
+  [ "$(record)" = "$held" ] || false
+  [ ! -e "$SS_VET_STATE_DIR/holds/gstack" ]
+}
+
+@test "upgrade: a failed clone changes nothing and never falls back to the vendor copy" {
+  installed; BEFORE="$(snapshot)"
+  URL="file://$BATS_TEST_TMPDIR/no-such.git"
+  upgrade; ok
+  untouched || false
+  [[ "$output" == *"[warn] gstack"*"kept the installed"* ]] || false
+}
+
+@test "upgrade: a failed gstack setup restores the old tree and keeps the old record" {
+  installed; BEFORE="$(snapshot)"
+  printf '#!/bin/sh\ntouch "$(dirname "$0")/half-built"\nexit 1\n' > "$WORK/setup"; NEW="$(ci broken)"; publish
+  upgrade; ok
+  untouched || false
+  [[ "$output" == *"[hold] gstack:"*"kept the previous install"* ]] || false
+}
+
+@test "upgrade: a failed move-in restores the old tree and keeps the old record" {
+  installed; publish_clean; BEFORE="$(snapshot)"
+  mv() { [ "$1" != "$VET_GATE_STAGED" ] && command mv "$@"; }
+  upgrade; unset -f mv; ok
+  untouched || false
+  [[ "$output" == *"[hold] gstack:"*"kept the previous install"* ]] || false
+}
+
+@test "upgrade: a signal during gstack's setup restores the old tree" {
+  installed; BEFORE="$(snapshot)"; publish_clean
+  export REACHED="$BATS_TEST_TMPDIR/reached"
+  # sh's parent is the shell doing the swap. A 0 return means only the trap,
+  # not the failed-setup path, can bring the old tree back.
+  run /bin/bash -c '. "$1"
+    _gstack_own_setup() { touch "$REACHED"; sh -c "kill -TERM \$PPID"; return 0; }
+    gstack_upgrade "$2" "$3" "$4"' _ "$REPO_ROOT/scripts/lib/gstack-install-lib.sh" "$DEST" "$VENDOR" "$URL"
+  [ -f "$REACHED" ] || false
+  untouched
+}
+
+@test "upgrade: with no record, a HEAD equal to the vendor pin is adopted" {
+  installed; rm "$SS_VETTED_DIR/gstack"
+  echo "$OLD" > "$VENDOR/VETTED"
+  publish_clean
+  upgrade; ok
+  [[ "$output" == *"[warn] gstack had no vetted record; adopting the installed $OLD as the baseline"* ]] || false
+  [ "$(record)" = "$NEW" ]
+}
+
+@test "upgrade: with no record, a full clone descending from the pin is adopted" {
+  installed; publish_clean; mid="$NEW"
+  rm -rf "$DEST"; git clone -q "$URL" "$DEST"; rm "$SS_VETTED_DIR/gstack"
+  echo "$OLD" > "$VENDOR/VETTED"
+  publish_clean
+  upgrade; ok
+  [[ "$output" == *"adopting the installed $mid"* ]] || false
+  [ "$(record)" = "$NEW" ]
+}
+
+@test "upgrade: a commit made in the install is never adopted as vetted" {
+  installed; rm "$SS_VETTED_DIR/gstack"; echo "$OLD" > "$VENDOR/VETTED"
+  git -C "$DEST" config user.name t; git -C "$DEST" config user.email t@t
+  echo mine >> "$DEST/SKILL.md"; commit_in "$DEST" mine
+  publish_clean
+  upgrade; ok
+  [[ "$output" != *"adopting"* ]] || false
+  [ "$(record)" = "$NEW" ]
+}
+
+@test "upgrade: with no record and a HEAD off the pin, the pin is the base" {
+  installed; rm "$SS_VETTED_DIR/gstack"
+  publish_steering; pin="$NEW"; echo "$pin" > "$VENDOR/VETTED"
+  publish_clean
+  upgrade; ok
+  # The pin already holds the steering text, so the delta from it passes.
+  [ "$(head_of)" = "$NEW" ] || false
+  [[ "$output" != *"adopting"* ]] || false
+}
+
+@test "upgrade: with no record and no pin the whole tree is checked" {
+  installed; publish_steering; held="$NEW"
+  upgrade; ok
+  rm -f "$SS_VETTED_DIR/gstack" "$SS_VET_STATE_DIR/holds/gstack"
+  publish_clean
+  upgrade; ok
+  [ "$(head_of)" = "$OLD" ] || false
+  [[ "$output" != *"adopting"* ]] || false
+  [ ! -e "$SS_VETTED_DIR/gstack" ]
+}
+
+@test "upgrade: a busy lock warns, skips and touches nothing" {
+  installed; publish_clean; BEFORE="$(snapshot)"
+  echo "$$" > "$SS_VET_STATE_DIR/locks/gstack.lock"
+  # A child shell: run shares this shell's pid, which would own the lock.
+  run /bin/bash -c '. "$1"; gstack_upgrade "$2" "$3" "$4"' _ \
+    "$REPO_ROOT/scripts/lib/gstack-install-lib.sh" "$DEST" "$VENDOR" "$URL"
+  ok
+  [[ "$output" == *"[warn] gstack: another run holds the lock"* ]] || false
+  rm "$SS_VET_STATE_DIR/locks/gstack.lock"
+  untouched
+}
+
+@test "upgrade: the lock is still held while gstack's own setup runs" {
+  installed
+  printf '#!/bin/sh\ncp "$SS_VET_STATE_DIR/locks/gstack.lock" "$(dirname "$0")/.config-ran"\n' > "$WORK/setup"; ci locked >/dev/null; publish
+  upgrade; ok
+  [ -s "$DEST/.config-ran" ]
+}
+
+@test "upgrade: local edits are replaced, and the kept copy is named" {
+  installed; publish_clean
+  echo mine >> "$DEST/SKILL.md"; echo notes > "$DEST/notes.txt"
+  upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  [ ! -e "$DEST/notes.txt" ] || false
+  kept="$SS_VET_STATE_DIR/prev/$(parked)"
+  [ -f "$kept/notes.txt" ] || false
+  [[ "$output" == *"[warn] gstack: the replaced install had local changes; kept at $kept"* ]] || false
+}
+
+@test "upgrade: an unpushed local commit keeps the old tree too" {
+  installed; publish_clean
+  git -C "$DEST" config user.name t; git -C "$DEST" config user.email t@t
+  echo mine >> "$DEST/SKILL.md"; commit_in "$DEST" mine
+  upgrade; ok
+  [ -n "$(parked)" ]
+}
+
+@test "upgrade: works from the detached HEAD an accept-install leaves" {
+  publish_steering; held="$NEW"
+  SS_VET_ACCEPT="" ensure; ok
+  SS_VET_ACCEPT="$held" ensure; ok
+  run git -C "$DEST" symbolic-ref -q HEAD
+  [ "$status" -ne 0 ] || false
+  run gstack_drift_warn "$DEST"
+  [ -z "$output" ] || false
+  git -C "$DEST" -c user.name=t -c user.email=t@t commit -q --allow-empty -m drift
+  run gstack_drift_warn "$DEST"
+  [[ "$output" == *"changed outside superskills"* ]] || false
+  git -C "$DEST" reset -q --hard "$held"
+  publish_clean
+  upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  [ "$(record)" = "$NEW" ]
+}
+
+@test "upgrade: anything but a real install is left alone" {
+  upgrade; ok
+  [ ! -e "$DEST" ]
+}
+
+@test "ensure: the no-vendor hint sends the user back through the gate" {
+  run gstack_ensure "$DEST" "$BATS_TEST_TMPDIR/no-vendor" "$BATS_TEST_TMPDIR/does-not-exist.git"
+  [[ "$output" == *"./setup --upgrade-third-party"* ]] || false
+}
+
+# ── drift ──
+
+DRIFT="gstack changed outside superskills since the last vet (likely its own auto-upgrade); run /superskills-upgrade to vet it"
+drift() { run gstack_drift_warn "$DEST"; }
+drift_commit() { git -C "$DEST" -c user.name=t -c user.email=t@t commit -q --allow-empty -m drift; }
+
+@test "drift: warns only when the HEAD differs from the vetted record" {
+  installed
+  drift; ok
+  [ -z "$output" ] || false
+  drift_commit
+  drift; ok
+  [ "$output" = "  [warn] $DRIFT" ] || false
+}
+
+@test "drift: silent without a record, and for a vendor copy" {
+  installed; drift_commit; rm "$SS_VETTED_DIR/gstack"
+  drift; ok
+  [ -z "$output" ] || false
+  printf '%040d\n' 1 > "$SS_VETTED_DIR/gstack"
+  rm -rf "$DEST/.git"; touch "$DEST/.superskills-vendor-copy"
+  drift; ok
+  [ -z "$output" ]
+}
+
+@test "drift: auto_upgrade true warns, anything else is silent, and the file is never written" {
+  installed
+  cfg="$HOME/.gstack/config.yaml"; mkdir -p "$HOME/.gstack"
+  for quiet in 'auto_upgrade: false' '# auto_upgrade: true' 'auto_upgrade: false  # true = upgrade' \
+      "$(printf 'auto_upgrade: true\nauto_upgrade: false')"; do
+    echo "$quiet" > "$cfg"; drift; ok
+    [ -z "$output" ] || { echo "$quiet: $output"; return 1; }
+  done
+  printf 'telemetry: off\nauto_upgrade: true\n$(touch %s)\n' "$BATS_TEST_TMPDIR/sourced" > "$cfg"
+  cp "$cfg" "$BATS_TEST_TMPDIR/cfg.copy"
+  drift; ok
+  [[ "$output" == *"[warn]"*"auto_upgrade"*"~/.claude/skills/gstack/bin/gstack-config set auto_upgrade false"* ]] || false
+  cmp "$cfg" "$BATS_TEST_TMPDIR/cfg.copy" || false
+  [ ! -e "$BATS_TEST_TMPDIR/sourced" ]
+}
+
+@test "drift: GSTACK_STATE_DIR names the config" {
+  installed; mkdir -p "$BATS_TEST_TMPDIR/state-dir"
+  echo 'auto_upgrade: true' > "$BATS_TEST_TMPDIR/state-dir/config.yaml"
+  GSTACK_STATE_DIR="$BATS_TEST_TMPDIR/state-dir" drift; ok
+  [[ "$output" == *"auto_upgrade"* ]] || false
+}
+
+# ── setup wiring ──
+
+# A real install with packs, under the temp HOME, whose gstack-config leaves a
+# marker whenever it runs.
+setup_install() {
+  G="$HOME/.claude/skills/gstack"; mkdir -p "$(dirname "$G")"
+  mkdir -p "$WORK/bin" "$WORK/packs"
+  printf '#!/bin/sh\ntouch "$(dirname "$0")/../.config-ran"\n' > "$WORK/bin/gstack-config"
+  chmod +x "$WORK/bin/gstack-config"
+  printf '{"skills": [{"name": "browse"}]}\n' > "$WORK/packs/opt-in-manifest.json"
+  mkdir -p "$WORK/browse"
+  printf -- '---\nname: browse\ndescription: d\n---\nbody\n' > "$WORK/browse/SKILL.md"
+  DEST="$G"; installed; rm -f "$G/.config-ran"
+  git config -f "$GIT_CONFIG_GLOBAL" "url.$URL.insteadOf" https://github.com/garrytan/gstack.git
+  git -C "$G" remote set-url origin https://github.com/garrytan/gstack.git
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/bun"; chmod +x "$BATS_TEST_TMPDIR/bin/bun"
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+  ERR="$BATS_TEST_TMPDIR/err"
+}
+run_setup() { /bin/bash "$REPO_ROOT/setup" -q --no-knowledge "$@" </dev/null 2>"$ERR"; }
+
+@test "setup: a matching install runs gstack-config (control), a drifted one never does" {
+  setup_install
+  run_setup --packs coding
+  [ -f "$G/.config-ran" ] || false
+  run grep -c "changed outside" "$ERR"
+  [ "$output" = 0 ] || false
+  rm "$G/.config-ran" "$HOME/.claude/skills/browse/SKILL.md"; drift_commit
+  run_setup
+  [ ! -e "$G/.config-ran" ] || { cat "$ERR"; return 1; }
+  [ "$(grep -c "\[warn\] $DRIFT" "$ERR")" -eq 1 ] || { cat "$ERR"; return 1; }
+  # Still linked, so gstack keeps working.
+  [ "$(readlink "$HOME/.claude/skills/browse/SKILL.md")" = "$G/browse/SKILL.md" ]
+}
+
+@test "setup: --upgrade-third-party upgrades a real install; a plain run does not" {
+  setup_install; publish_clean
+  run_setup --packs coding,gstack
+  [ "$(git -C "$G" rev-parse HEAD)" = "$OLD" ] || false
+  run_setup --upgrade-third-party
+  [ "$(git -C "$G" rev-parse HEAD)" = "$NEW" ] || { cat "$ERR"; return 1; }
+  [ "$(record)" = "$NEW" ]
+}
+
+@test "setup: without the gstack pack the flag leaves gstack alone" {
+  setup_install; publish_clean
+  run_setup --packs coding --upgrade-third-party
+  [ "$(git -C "$G" rev-parse HEAD)" = "$OLD" ]
 }

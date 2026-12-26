@@ -28,7 +28,7 @@ Usage: ./setup [options]
                          (MengTo's skills, vetted and kept outside every tool;
                          `all` leaves it out). Persisted for upgrades.
   --upgrade-third-party  re-vet and update the selected third-party clones
-                         (mengto, and gstack while its clone is held)
+                         (mengto and gstack); a hold leaves the install as is
   --accept <sha>         accept a reviewed [hold] of exactly that commit
   --list-skills          print the resolved source paths of the selected skills
                          and exit (read-only: installs nothing, saves nothing)
@@ -69,9 +69,9 @@ done
 # Only the flag accepts a hold, never a value left in the environment.
 export SS_VET_ACCEPT="$ACCEPT"
 
-# A [hold] is printed even under -q: something was not installed or updated.
+# A [hold] or [warn] is printed even under -q, to stderr.
 log() {
-  case "$*" in *'[hold]'*) echo "$@" >&2; return 0 ;; esac
+  case "$*" in *'[hold]'*|*'[warn]'*) echo "$@" >&2; return 0 ;; esac
   [ "$QUIET" -eq 0 ] && echo "$@" || true
 }
 
@@ -267,11 +267,18 @@ if [ "$(gstack_pack_action)" = "ensure" ]; then
   # State machine (scripts/lib/gstack-install-lib.sh): a real clone is the goal;
   # the vendor snapshot is a stopgap that every later run tries to promote.
   # `|| true`: a failed install is logged, never aborts setup under `set -e`.
-  gstack_ensure "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || true
+  # A real install changes only through the gated upgrade.
+  if [ "$UPGRADE_THIRD_PARTY" -eq 1 ] && [ "$(gstack_install_state "$GSTACK_DIR")" = real ]; then
+    gstack_upgrade "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" || true
+  else
+    gstack_ensure "$GSTACK_DIR" "$GSTACK_VENDOR_DIR" ${UPGRADE_ARGS[@]+"${UPGRADE_ARGS[@]}"} || true
+  fi
 else
   log "  [skip] gstack pack not selected — gstack left as-is"
   log "         (add gstack to --packs to install or update it)"
 fi
+# Whatever the packs: the coding pack links a real install too.
+gstack_drift_warn "$GSTACK_DIR"
 log ""
 
 # ── MengTo skills (opt-in) ────────────────────────────────────────────────────
@@ -378,8 +385,9 @@ walk_flat_claude "$SKILLS_SRC_DIR" core
 # gstack names (the PACK_CODING_GSTACK closure in skills-lib.sh) always
 # link; every other gstack skill links only under the gstack pack. The slice
 # is also saved in gstack's own skill_includes, so gstack's upgrades keep it.
+# A drifted install is linked, but its unvetted bin/gstack-config never runs.
 case "$(gstack_install_state "$GSTACK_DIR")" in
-  real|vendor) gstack_keep_skills "$GSTACK_DIR"; walk_flat_claude "$GSTACK_DIR" gstack ;;
+  real|vendor) gstack_drifted "$GSTACK_DIR" || gstack_keep_skills "$GSTACK_DIR"; walk_flat_claude "$GSTACK_DIR" gstack ;;
 esac
 
 log "  linked: ${#LINKED[@]} skills"
