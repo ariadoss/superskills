@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # qa-triggers.sh <db|ui> [base-ref]
 #
-# Decides whether /db-optimize (db) or /qa (ui) is owed for the current branch,
+# Decides whether /db-optimize (db) or the /qa-full browser test (ui) is owed for the current branch,
 # so /qa-full and /daily-qa never mark them NOT-TRIGGERED on a folder-name miss.
 # Looks at file names AND at what the diff adds, in any language or framework.
 #

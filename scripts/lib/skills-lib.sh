@@ -34,17 +34,17 @@
 PACK_CODING_REPO="superskills deep-interview write-plan skillify debrief prune-skills plan-eng-review worktrees tdd debug verify eval quota-resilience handoff test-coverage qa-full finish-branch daily-qa superskills-doctor superskills-upgrade clean-code basic-review humanize copyedit cli-for-agent executing-plans subagent-driven-development diff-walkthrough defense iac-scan pentest fuzz vet-skill dbmap dbmap-auto-off db-optimize cache-strategy web-perf perf-profile a11y playwright"
 PACK_CONTENT="tapestry youtube article kb-advisor content-writer"
 PACK_STARTUP="validate-idea pricing minimalist-review"
-# The gstack slice is the /qa-full closure, not every gstack skill: its three
-# gstack checks (review, qa, design-review; cso was deleted upstream in gstack
-# 1.104.0.0), the /ship hand-off the gate names as its successor, and the
-# browse toolchain /qa and /design-review execute through (their script
+# The gstack slice is the /qa-full closure, not every gstack skill: its gstack
+# check (review; cso, qa and design-review were deleted upstream), the /ship
+# hand-off the gate names as its successor, and the browse toolchain Steps 7
+# and 8 drive the browser through (its script
 # cookbook and command reference live IN browse/SKILL.md — a hard, file-level
 # dependency; setup-browser-cookies is its authenticated-page path). Anything
 # else a roster skill executes resolves inside the clone itself (absolute
 # clone paths) or degrades to a designed skip; no other gstack skill needs a
 # link. Entries are the frontmatter names setup selects on (skill_name_from),
 # not directory names: gstack's ship/ directory declares `name: gstack-ship`.
-PACK_CODING_GSTACK="review qa design-review gstack-ship browse setup-browser-cookies"
+PACK_CODING_GSTACK="review gstack-ship browse setup-browser-cookies"
 # shellcheck disable=SC2034  # consumed by tests/profiles.bats (sources this file)
 PACK_CODING="$PACK_CODING_REPO $PACK_CODING_GSTACK"
 
@@ -135,7 +135,6 @@ skill_selected() {
   pack="$(packs_category_of "$name" 2>/dev/null)" || pack=""
   if [ -n "$pack" ]; then
     case "$category" in
-      design) [ "$name" = "design-review" ] && return 0 ;;
       gstack)
         for word in $PACK_CODING_GSTACK; do
           [ "$word" = "$name" ] && return 0

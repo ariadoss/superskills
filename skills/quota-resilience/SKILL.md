@@ -8,7 +8,7 @@ description: |
   can schedule one. Use when the agent's own usage limit, quota, or rate
   budget is exhausted mid-task, or when picking up work a session left when
   it died that way. Not for HTTP 429s / rate limits the user's application
-  receives — that is application behavior (/debug, /qa), not agent state.
+  receives — that is application behavior (/debug), not agent state.
 triggers:
   - hit my usage limit
   - usage limit hit
@@ -142,6 +142,6 @@ Hard rules, in order:
 
 - This skill is about the **agent's own** compute budget (usage limit,
   quota exhaustion, hard stop). HTTP 429 / rate limiting **received by the
-  user's application** is application behavior: `/debug` or `/qa`, not this
+  user's application** is application behavior: `/debug`, not this
   skill.
 - Beyond the salvage commits above it mutates nothing, and it never pushes.

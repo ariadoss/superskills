@@ -55,7 +55,7 @@ gstack_install_state() {
 # clone's opt-in manifest lists to gstack's saved skill_includes. gstack 1.109
 # installs only its core pack by default, and every later run of its own setup
 # (/gstack-upgrade, its auto-update) prunes the other skill links it owns, so
-# without this the coding pack's design-review, browse and
+# without this the coding pack's browse and
 # setup-browser-cookies vanish at the first gstack upgrade. Only adds, never
 # removes; core names are skipped (gstack refuses them as includes); a gstack
 # without packs has neither file and is left alone. Never fatal.
@@ -421,13 +421,13 @@ _gstack_ensure_locked() {
         _gstack_note_hold
     fi
     if [ "$state" = "vendor" ]; then
-        log "  [warn] gstack $why — still on the vendor copy; browser skills (/qa, /browse) need the real clone."
+        log "  [warn] gstack $why — still on the vendor copy; browser skills (like /browse) need the real clone."
         return 0
     fi
     if gstack_install_from_vendor "$vendor" "$dir"; then
         run_setup=1
         log "  [warn] gstack $why — installed the vendor copy ($(cat "$dir/VERSION" 2>/dev/null)) as a stopgap."
-        log "         Browser skills (/qa, /browse) need the real clone."
+        log "         Browser skills (like /browse) need the real clone."
         return 0
     fi
     log "  [error] gstack not installed — $why and no vendor copy at $vendor"

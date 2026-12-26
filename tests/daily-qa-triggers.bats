@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# /daily-qa must not silently skip a triggered step. Pins: /qa-only auto-runs on
+# /daily-qa must not silently skip a triggered step. Pins: the report-only browser pass auto-runs on
 # frontend changes, /db-optimize stays auto-run on migrations, every §7 step lands in a
 # ledger, and the drift script is resolved from the superskills install, not the repo.
 
@@ -8,9 +8,9 @@ setup() {
 }
 
 @test "frontend changes auto-run the browser pass (report-only), never just a recommendation" {
-  run grep -c '^### 7d. `/qa` — auto-run if frontend changed' "$SKILL"
+  run grep -c '^### 7d. Browser pass — auto-run if frontend changed' "$SKILL"
   [ "$output" -eq 1 ]
-  run grep -c 'invoke `/qa-only`' "$SKILL"
+  run grep -c "like a user would. Report what you saw happen; don't fix anything yet." "$SKILL"
   [ "$output" -ge 1 ]
 }
 

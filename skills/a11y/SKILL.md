@@ -128,12 +128,11 @@ A pure copy/spacing CSS change with none of the above does **not** need `/a11y`.
 - Adding ARIA to "fix" something a native element already does correctly.
 - Flagging style-only diffs with no interactive/semantic/contrast change.
 - Reporting "low contrast" without the measured ratio (use the dynamic pass).
-- Applying fixes — this audits and drafts; the user (or `/design-review`) applies.
+- Applying fixes — this audits and drafts; the user (or `/qa-full`) applies.
 
 ## Related commands
 
 - `/design-polish` — broader visual pass; `/a11y` is the deeper accessibility
   layer. Run them together on UI changes.
 - `/web-perf` — the performance counterpart for frontend changes.
-- `/design-review` — *fixes and commits* visual + a11y issues this audit finds.
-- `/qa-only` — functional browser QA; pairs with `/a11y` (works + accessible).
+- `/qa-full` — *fixes and commits* what this audit finds, after its own browser test.

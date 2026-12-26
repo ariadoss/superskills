@@ -101,7 +101,7 @@ setup() {
   run grep -c 'prune_dangling_links "\$ZCODE_SKILLS_DIR" "\$GSTACK_DIR"' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
   # The gstack-closure walk is what distinguishes this target from the Codex
-  # block: without it setup silently stops linking /qa's toolchain into ZCode.
+  # block: without it setup silently stops linking the browse toolchain into ZCode.
   run grep -c 'link_zcode_filtered "\$skill_md" "\$dir_name" gstack' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
 }
@@ -268,7 +268,7 @@ setup() {
   [ "$output" -eq 1 ] || false
   run grep -c 'prune_dangling_links "\$DSH_SKILLS_DIR" "\$GSTACK_DIR"' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
-  # The gstack-closure walk is what keeps /qa's toolchain linked into DSH.
+  # The gstack-closure walk is what keeps the browse toolchain linked into DSH.
   run grep -c 'link_dsh_filtered "\$skill_md" "\$dir_name" gstack' "$REPO_ROOT/setup"
   [ "$output" -eq 1 ] || false
 }
@@ -299,7 +299,7 @@ setup() {
   printf '{"skills": [\n {"name": "browse"},\n {"name": "design-review"},\n {"name": "setup-browser-cookies"},\n {"name": "browse-extra"}\n]}\n' > "$G/packs/opt-in-manifest.json"
   run bash "$REPO_ROOT/setup" -q --no-knowledge < /dev/null
   [ "$status" -eq 0 ] || false
-  [ "$(cat "$G/.includes")" = "design-review,browse,setup-browser-cookies" ] || false
+  [ "$(cat "$G/.includes")" = "browse,setup-browser-cookies" ] || false
 }
 
 @test "setup without ~/.dsh never creates the DSH skills dir" {

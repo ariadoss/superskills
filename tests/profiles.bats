@@ -39,7 +39,7 @@ setup() {
   skill_selected handoff core
 }
 
-@test "coding selects exactly the requested names including external design-review" {
+@test "coding selects exactly the requested names" {
   local name count=0
   # Iterate the rosters themselves so the test cannot drift from the constants:
   # every name must select from the coding pack, and every gstack-slice name
@@ -51,8 +51,7 @@ setup() {
   for name in $PACK_CODING_GSTACK; do
     skill_selected "$name" gstack || false
   done
-  skill_selected design-review design
-  [ "$count" -eq 47 ] || false
+  [ "$count" -eq 45 ] || false
   run skill_selected tapestry core
   [ "$status" -eq 1 ] || false
   run skill_selected retro gstack

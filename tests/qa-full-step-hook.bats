@@ -52,6 +52,12 @@ call() { # <skill> [agent_id]
   [[ "$body" == *"steps/05-database.md"* ]] || false
 }
 
+@test "the browser step file arrives before /browse" {
+  tool_use Skill '{"skill":"qa-full"}'
+  run call browse
+  [[ "$output" == *"steps/07-browser-qa.md"* ]] || false
+}
+
 @test "a main session that only read qa-full/SKILL.md gets nothing" {
   tool_use Read '{"file_path":"/x/skills/qa-full/SKILL.md"}'
   run call review

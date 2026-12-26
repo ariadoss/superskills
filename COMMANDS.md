@@ -22,10 +22,10 @@ Core skills live in the default `coding` pack; `content` and `startup` are the o
 | `/debug` | Systematic debugging: 4-phase root cause analysis before proposing fixes |
 | `/code-review` | Review the current diff for **correctness bugs** + reuse/simplification/efficiency cleanups. Tiers: `low`/`medium` (fewer, high-confidence), `high`→`max` (broader), `ultra` (deep multi-agent cloud review). `--fix` applies findings; `--comment` posts inline PR comments. The DRY/reuse axis catches duplicated logic. |
 | `/simplify` | Apply reuse, simplification, efficiency, and **altitude** (right abstraction level) cleanups to the changed code, and apply the fixes. **Quality only, does not hunt for bugs** (use `/code-review` for that). The reuse axis is DRY enforcement; altitude is the nearest proxy for SOLID-style abstraction. |
-| `/daily-qa` | Daily repo health check: scans recent commits, CI failures, dep/SDK drift, perf regressions, and untested paths. Commit bug scan is powered by `/code-review` (local tier); always auto-runs `/defense` (basic OWASP) on changed files; auto-runs `/db-optimize` when DB code changed; recommends `/code-review ultra`, `/pentest`, `/qa`, `/web-perf`, `/humanize` (when user-facing docs changed), and `/eval` (when AI-behavior files changed) for heavier follow-up. Evidence-only (no speculation). |
+| `/daily-qa` | Daily repo health check: scans recent commits, CI failures, dep/SDK drift, perf regressions, and untested paths. Commit bug scan is powered by `/code-review` (local tier); always auto-runs `/defense` (basic OWASP) on changed files; auto-runs `/db-optimize` when DB code changed; recommends `/code-review ultra`, `/pentest`, `/qa-full`, `/web-perf`, `/humanize` (when user-facing docs changed), and `/eval` (when AI-behavior files changed) for heavier follow-up. Evidence-only (no speculation). |
 | `/clean-code` | Audit → fix → verify the branch diff against **KISS, DRY, SOLID, YAGNI** (per `ENGINEERING_STANDARDS.md`: duplicated logic, mixed responsibilities, needless abstraction, dead code), applying the smallest safe refactor per finding under a green suite, one atomic commit each. Quality only, no bug hunting. In-tree counterpart to the built-in `/simplify`, invocable from any session or tool; `/qa-full` Step 3 runs it. |
 | `/basic-review` | Read-only correctness review of pending changes: correctness, security, reliability/performance and contract risk, each finding cited as `file:line` with why it is wrong and a fix. Needs no external install; `/qa-full` and `/daily-qa` run it when gstack's `/review` is unavailable. |
-| `/qa-full` | Per-feature QA **pipeline**: audit → fix → verify. Runs the full multi-dimensional fan-out (tests, `/review` + `/clean-code`, `/defense`, `/iac-scan`, `/fuzz`, `/db-optimize`, `/web-perf`, `/qa`, `/design-review`, `/a11y`, `/test-coverage` + `/playwright`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) scoped to the branch diff, **fixes what each check finds** (atomic commits, no push), re-runs each check to prove the fix, then emits a **pass/fail ship-readiness verdict** on the repaired branch. Same trigger matrix as `/daily-qa` but branch-scoped, present-human, and fixing instead of recommending. Run it when a feature is done, before `/finish-branch` and `/ship`. |
+| `/qa-full` | Per-feature QA **pipeline**: audit → fix → verify. Runs the full multi-dimensional fan-out (tests, `/review` + `/clean-code`, `/defense`, `/iac-scan`, `/fuzz`, `/db-optimize`, `/web-perf`, a browser test, a visual check, `/a11y`, `/test-coverage` + `/playwright`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) scoped to the branch diff, **fixes what each check finds** (atomic commits, no push), re-runs each check to prove the fix, then emits a **pass/fail ship-readiness verdict** on the repaired branch. Same trigger matrix as `/daily-qa` but branch-scoped, present-human, and fixing instead of recommending. Run it when a feature is done, before `/finish-branch` and `/ship`. |
 | `/worktrees` | Creates isolated git worktrees for parallel feature development |
 | `/cli-for-agent` | Design or review CLIs so coding agents can run them reliably: non-interactive flags first, layered --help with copy-pasteable examples, fail-fast errors carrying a correct invocation, idempotency, --dry-run/--yes |
 | `/copyedit` | Mechanical copyedit of markdown prose: doubled words, a/an for known-safe words, space before punctuation, never-valid forms like "could of", and a dash pass. Writes a corrected copy plus a ledger; the model then confirms or reverts each fix. Voice and structure are out of scope |
@@ -102,7 +102,7 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 ## gstack (by Garry Tan)
 
 > **Prerequisites:** `bun` v1.0+, Claude Code. Installed automatically by `./setup`.
-> **Commands install with short names** (e.g. `/review`, `/investigate`, `/qa`); superskills runs gstack's setup with `--no-prefix`. A few names overlap with superskills' own skills (notably `/dbmap`); where they collide, superskills' version is symlinked last and wins. To keep the `gstack-` prefix instead (avoiding all collisions), re-run `~/.claude/skills/gstack/setup --prefix`.
+> **Commands install with short names** (e.g. `/review`, `/investigate`, `/browse`); superskills runs gstack's setup with `--no-prefix`. A few names overlap with superskills' own skills (notably `/dbmap`); where they collide, superskills' version is symlinked last and wins. To keep the `gstack-` prefix instead (avoiding all collisions), re-run `~/.claude/skills/gstack/setup --prefix`.
 > **Vendor copy:** `vendor/gstack/` in this repo backs up all skill definitions (SKILL.md plus the sections/specialists/checklist markdown they load) in case the upstream repo is removed. Refresh it with `./scripts/sync-gstack.sh` whenever the live install moves ahead. `./setup` installs it only as a stopgap, when the real clone fails or the vet gate holds it, and marks it. A failed clone is retried on every later run; a held one waits for `--upgrade-third-party` or `--accept <sha>` (`scripts/lib/gstack-install-lib.sh`).
 
 ### Planning & Strategy
@@ -134,16 +134,14 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 
 | Command | Description | Overlaps with |
 |---------|-------------|---------------|
-| `/qa` | Browser-based QA: tests a web app with headless Chromium and auto-fixes bugs found | `/playwright` (**complementary**: playwright is test scripting; gstack-qa is exploratory QA with auto-fix) |
-| `/qa-only` | Same as `/qa` but report-only, no automatic fixes | `/verify` (both report before declaring done; gstack-qa-only is browser-based, verify is command-output-based) |
 | `/browse` | Fast headless Chromium control (~100ms/command): navigate, click, screenshot, assert | — |
 | `/open-gstack-browser` | Launch GStack Browser: a visible, AI-controlled Chromium with a live activity sidebar, sidebar chat and anti-bot stealth, so you watch every action. Also available as `/connect-chrome` (gstack's backwards-compatible alias) | `/browse` (same engine, headless) |
 | `/setup-browser-cookies` | Import real browser cookies into the headless session for authenticated testing | — |
 | `/benchmark` | Performance regression detection: establishes baselines and detects regressions | — |
 | `/benchmark-models` | Cross-model benchmark: runs the same prompt through Claude, OpenAI, and others | — |
-| `/ios-qa` | Live-device iOS QA for SwiftUI apps | `/qa` (web counterpart) |
+| `/ios-qa` | Live-device iOS QA for SwiftUI apps | `/qa-full` (its browser test is the web counterpart) |
 | `/ios-fix` | Autonomous iOS bug fixer: the fix loop behind `/ios-qa` | — |
-| `/ios-design-review` | Visual design audit for iOS apps on real hardware | `/design-review` (web counterpart) |
+| `/ios-design-review` | Visual design audit for iOS apps on real hardware | `/design-polish` (web counterpart) |
 | `/ios-sync` | Regenerate the iOS debug bridge against the latest upstream gstack templates | — |
 | `/ios-clean` | Remove the DebugBridge SPM package and all `#if DEBUG` wiring from an iOS app before shipping | — |
 
@@ -151,7 +149,6 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 
 | Command | Description | Overlaps with |
 |---------|-------------|---------------|
-| `/design-review` | Designer's eye QA of the running app: finds visual inconsistency, spacing and hierarchy problems, AI slop patterns and slow interactions, then fixes them | `/design-polish` (design-skills) |
 | `/design-consultation` | Understands your product, researches the landscape, proposes a complete design system (type, color, layout, spacing, motion) with previews | `/design-direction` (design-skills) |
 | `/design-shotgun` | Generate several AI design variants, open a comparison board, collect structured feedback, and iterate | — |
 | `/design-html` | Design finalization: production-quality HTML/CSS from an approved design | — |
@@ -233,7 +230,7 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 | `/design-slop-check` | Detect and fix AI-template tropes: rainbow gradients, emoji, left-border cards, default fonts, off-scale spacing |
 | `/design-hierarchy` | Review and fix visual hierarchy and rhythm: what reads first, type and spacing scales, repetition |
 | `/design-states` | Add and check hover, focus, active, disabled, loading, error and empty states |
-| `/design-polish` | Final pre-ship design gate: runs slop check, hierarchy and states, then points to /a11y and /design-review |
+| `/design-polish` | Final pre-ship design gate: runs slop check, hierarchy and states, then points to /a11y and a live-browser check |
 | `/design-sprint` | Run a structured 5-day GV design sprint to prototype, test, and validate product ideas |
 | `/emil-design-eng` | UI polish, animation decisions, and invisible details that make software feel great (Emil Kowalski's philosophy) |
 | `/full-output-enforcement` | Override LLM truncation behavior to enforce complete code generation |

@@ -1,11 +1,13 @@
-## Step 8: Design + accessibility pipeline — `/design-review`, `/a11y`
+## Step 8: Design + accessibility pipeline — visual check, `/a11y`
 
-**`/design-review` (when the diff includes UI changes, unless `CLAUDE.md` opts
-out).** Run `/design-review` against the changed screens — it audits visual
-consistency, hierarchy, spacing, AI-slop tells and slow interactions, then
-**fixes them with atomic commits and before/after screenshots**. Let it complete.
-Visual findings it can't fix are warnings, not blockers. If the project opted
-out in `CLAUDE.md`, record SKIPPED("project opt-out") and move on.
+**Visual check (when the diff includes UI changes, unless `CLAUDE.md` opts
+out).** Open each changed screen in the browser (as in Step 7) at desktop and
+phone width and take a before screenshot. Fix what looks wrong: visual
+consistency, hierarchy, spacing, slow interactions, a generic AI look. Commit
+each fix atomically, then take the after screenshots and cite both in the
+ledger. Like Step 7, it counts as run only with browser calls against the running
+app. Visual findings you can't fix are warnings, not blockers. If the project
+opted out in `CLAUDE.md`, record SKIPPED("project opt-out") and move on.
 
 **`/a11y` (when the UI change is heavy and likely to affect assistive tech —
 new/changed interactive components, forms, ARIA/`role`/`tabindex`,
@@ -18,6 +20,6 @@ section).**
    ratio, missing reduced-motion guard. Commit atomically.
 3. **Verify:** re-run the same pass; CRITICAL that survive ⇒ UNFIXED blocker.
 
-Scope split: `/design-review` owns *visual* quality; `/a11y` owns WCAG /
+Scope split: the visual check owns *visual* quality; `/a11y` owns WCAG /
 assistive-tech correctness. They overlap on contrast — `/a11y`'s measured
 contrast finding is authoritative.

@@ -90,6 +90,9 @@ qfl_ran_rows() {
       # Exact template labels only: a prefix match let "Final pass review step 3"
       # claim RAN-CLEAN unchecked.
       if (tolower(label) ~ /^(tests & build|final pass)( \(step (2|10)\))?$/) next
+      # Steps 7 and 8 drive the browser themselves: a browser call is their
+      # evidence, not a skill (qfl_missing).
+      if (tolower(label) ~ /^(browser test|visual check)( \(step (7|8)\))?$/) { print "browser:L" NR; next }
       # Emit ONE token outside the skill-name alphabet ([a-z0-9-]), so it can
       # never word-split into, or match, an invoked skill such as "review". It
       # names the row by LINE, never by its text: the hook relays this to the
@@ -97,6 +100,17 @@ qfl_ran_rows() {
       # session did not write (/cso 575717a8, prompt injection).
       print "unnamed:L" NR
     }' "$1"
+}
+
+# qfl_used_browser <transcript...> — exit 0 when the session made a browser
+# call: a browser tool (MCP or built-in, matched by name) or a Bash command that
+# runs a driver (Aside, gstack's $B, Playwright). Loading /browse is not a call.
+qfl_used_browser() {
+  _qfl_tool_uses "$@" | jq -r 'select(
+      (.name != "Bash" and (.name | test("browser|chrome|playwright|devtools|computer"; "i")))
+      or (.name == "Bash" and ((.input.command // "")
+        | test("aside (repl|exec)|gstack-aside-repl|\\$\\{?B\\}?\"? |playwright|browse/dist/browse|agent-browser")))
+    ) | .name' | grep . >/dev/null
 }
 
 # qfl_format_missing — reads qfl_missing output on stdin, prints one bullet per
@@ -107,6 +121,7 @@ qfl_format_missing() {
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     case "$row" in
+      browser:L*) printf '  - the row on line %s claims a browser check ran but this session made no browser call\n' "${row#browser:L}" ;;
       unnamed:L*) printf '  - the row on line %s claims a check ran but names no /skill\n' "${row#unnamed:L}" ;;
       *) printf '  - /%s\n' "${row// / or /}" ;;
     esac
@@ -114,7 +129,8 @@ qfl_format_missing() {
 }
 
 # qfl_missing <report.md> <transcript...> — ledger rows claimed as run where no
-# named skill was invoked; prints each such row's names.
+# named skill was invoked (or, for a browser row, no browser call was made);
+# prints each such row's names.
 qfl_missing() {
   local report="$1"; shift
   local invoked row name hit
@@ -122,6 +138,7 @@ qfl_missing() {
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     hit=""
+    case "$row" in browser:L*) qfl_used_browser "$@" && hit=1 ;; esac
     for name in $row; do
       printf '%s\n' "$invoked" | grep -x -- "$name" >/dev/null && { hit=1; break; }
     done

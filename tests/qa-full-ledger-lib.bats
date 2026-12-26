@@ -1019,3 +1019,49 @@ stamped_write() {
   run qfl_run_start "$T"
   [ "$output" = "$(date -u -j -f '%Y-%m-%dT%H:%M:%S' '2023-01-01T00:00:00' +%s 2>/dev/null || date -u -d '2023-01-01T00:00:00' +%s)" ] || { echo "got: [$output]"; return 1; }
 }
+
+# --- Step 7 and 8 browser rows: no skill to call, so a browser call counts ---
+browser_report() {
+  cat > "$PROJ/qa-full-reports/feature-2026-09-24.md" <<'R'
+# QA-Full
+
+## VERDICT: NOT READY ⛔
+
+| Check | Status | Evidence / fixes / reason |
+|-------|--------|---------------------------|
+| Browser test (Step 7) | FIXED(1) | /signup screenshot |
+| Visual check (Step 8) | RAN-CLEAN | before/after screenshots |
+R
+}
+
+@test "missing: browser rows with no browser call in the session are reported" {
+  browser_report
+  skill_call "qa-full"; skill_call "browse"; bash_call "npm test"
+  run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
+  [ "$output" = "$(printf 'browser:L7\nbrowser:L8')" ]
+  run bash -c 'source "$1"; printf "browser:L7\n" | qfl_format_missing' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
+  [[ "$output" == *"line 7"*"no browser call"* ]] || false
+}
+
+@test "missing: a browser row without its step suffix is still a browser row" {
+  browser_report
+  sed -i.bak 's/ (Step [78])//' "$PROJ/qa-full-reports/feature-2026-09-24.md"
+  run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
+  [ "$output" = "$(printf 'browser:L7\nbrowser:L8')" ]
+}
+
+@test "missing: a browser driver run from Bash satisfies the browser rows" {
+  local cmd
+  for cmd in 'aside repl flow.js' '$B goto http://localhost:3000' '\"$B\" console' 'npx playwright test'; do
+    : > "$T"; browser_report; bash_call "$cmd"
+    run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
+    [ -z "$output" ] || { echo "not counted: $cmd"; false; }
+  done
+}
+
+@test "missing: a browser MCP tool call satisfies the browser rows" {
+  browser_report
+  printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"mcp__chrome-devtools__navigate_page","input":{}}]}}\n' >> "$T"
+  run qfl_missing "$PROJ/qa-full-reports/feature-2026-09-24.md" "$T"
+  [ -z "$output" ]
+}

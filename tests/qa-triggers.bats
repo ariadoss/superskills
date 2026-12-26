@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# scripts/qa-triggers.sh decides whether /db-optimize and /qa are owed for a diff.
+# scripts/qa-triggers.sh decides whether /db-optimize and the browser test are owed for a diff.
 # Regression: a Python repo (schema.py, statements.py, Jinja templates) matched none
 # of the old folder globs, so /qa-full and /daily-qa marked both NOT-TRIGGERED.
 # Hermetic: builds a throwaway git repo under BATS_TEST_TMPDIR.

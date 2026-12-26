@@ -25,7 +25,7 @@ Setup will:
 ### Packs: choose what gets installed
 
 Every skill belongs to exactly one pack. `./setup` installs the **coding pack
-by default** (47 skills: 41 in-repo + 6 via gstack when a clone exists). It includes the
+by default** (45 skills: 41 in-repo + 4 via gstack when a clone exists). It includes the
 spec → plan → TDD → QA → ship spine **plus the security, database, and
 web/QA skills**, because most builds are web apps and a default install with
 `/qa-full`'s domain checks disarmed would be a trap, not a smaller install.
@@ -36,14 +36,14 @@ pack is always on: no pack list excludes it.
 
 | Pack | Contents |
 |------|----------|
-| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the six gstack skills the QA gate executes through (`/review`, `/qa`, `/design-review`, `/gstack-ship`, `/browse`, `/setup-browser-cookies`) |
+| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the four gstack skills the QA gate executes through (`/review`, `/gstack-ship`, `/browse`, `/setup-browser-cookies`) |
 | `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer` |
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
 | `design` | the 37 design skills (UX, typography, SwiftUI, Vercel) |
 | `marketing` | the 174 marketing skills (SEO, content, pages, ads) |
 | `media` | the video-editing subtree |
-| `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the six coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/qa`, `/design-review`, `/gstack-ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
+| `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the four coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/gstack-ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
 | `mengto` | [MengTo's skills](https://github.com/MengTo/Skills) (MIT), opt-in and not part of `all`. Setup puts the clone through the vet gate and keeps it in `~/.superskills/third-party/mengto-skills`, outside every tool, so nothing is linked. If the clone fails or is held, the vendored text-only snapshot goes there instead |
 | `mengto-web`, `mengto-3d`, `mengto-games`, `mengto-film`, `mengto-illustration`, `mengto-dev` | `/superskills` packs, not `--packs` names: MengTo's skills by theme. They work without the `mengto` pack, from the vendored snapshot |
 | `all` | everything except `mengto` (pre-packs behavior) |
@@ -308,7 +308,7 @@ cd ~/.claude/skills/superskills && git pull && ./setup
 
 ### Idle QA browser reaper
 
-gstack's `/qa`, `/browse`, and `/benchmark` skills launch a persistent per-project
+gstack's `/browse` and `/benchmark` skills launch a persistent per-project
 "Chrome for Testing" browser under `~/.gstack/chromium-profile-<name>`. The profile
 dir is meant to persist (it keeps logins/cookies between runs), but the browser
 *process* has no idle teardown: when a skill or Claude session ends via SIGTERM,

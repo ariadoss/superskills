@@ -19,8 +19,8 @@ qfs_step_for_skill() {
     defense | iac-scan | pentest | fuzz | cso) echo "04-security.md" ;;
     db-optimize) echo "05-database.md" ;;
     web-perf | perf-profile) echo "06-frontend-perf.md" ;;
-    qa) echo "07-browser-qa.md" ;;
-    design-review | a11y) echo "08-design-a11y.md" ;;
+    browse) echo "07-browser-qa.md" ;;
+    a11y) echo "08-design-a11y.md" ;;
     test-coverage | playwright) echo "09-coverage.md" ;;
     humanize) echo "09b-prose.md" ;;
     eval) echo "09c-ai-behavior.md" ;;
@@ -31,7 +31,7 @@ qfs_step_for_skill() {
 # qfs_all_skills — every skill qfs_step_for_skill maps (for the drift test).
 qfs_all_skills() {
   echo review basic-review clean-code defense iac-scan pentest fuzz cso \
-    db-optimize web-perf perf-profile qa design-review a11y test-coverage \
+    db-optimize web-perf perf-profile browse a11y test-coverage \
     playwright humanize eval
 }
 

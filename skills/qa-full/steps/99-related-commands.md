@@ -18,8 +18,7 @@ Auto-run (diff-scoped; audit → fix → verify):
 - `/db-optimize` — when DB/ORM/SQL changed; N+1/index fixes applied (Step 5).
 - `/web-perf` — when frontend changed; dev server started if needed; regressions fixed (Step 6).
 - `/perf-profile` — when hot server paths changed / pre-launch; bottleneck fixed (Step 6).
-- `/qa` — when anything user-facing changed; full test → fix → re-verify loop (Step 7).
-- `/design-review` — when UI changed; fixes + commits visual issues (Step 8).
+- `/browse` — drives the browser test (Step 7: anything user-facing changed; test → fix → re-test) and the visual check (Step 8: UI changed).
 - `/a11y` — static + dynamic pass when heavy UI changed; findings fixed (Step 8).
 - `/test-coverage` + `/playwright` — write and apply the missing tests (Step 9).
 - `/tdd`, `/debug`, `/verify` — the discipline every fix in the pipeline follows.
