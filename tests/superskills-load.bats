@@ -384,3 +384,29 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
   grep -q -- '--accept <sha>' "$f"
   grep -q '/vet-skill' "$f"
 }
+
+# Step 4's exec-file listing in skills/superskills-upgrade/SKILL.md is run as
+# written. `* -diff` is what the gate's clone puts in .git/info/attributes.
+@test "the upgrade skill's listing finds nested executables and changed hooks blocks" {
+  local t="$BATS_TEST_TMPDIR/tree" f base head
+  git init -q "$t"
+  echo '* -text -diff' > "$t/.git/info/attributes"
+  c() { git -C "$t" add -A && git -C "$t" -c user.name=t -c user.email=t@t commit -qm x; }
+  mkdir -p "$t/careful" "$t/plain"
+  printf -- '---\nname: careful\nhooks:\n  PreToolUse:\n    - matcher: "Bash"\n      command: |\n        echo one\nversion: 1\n---\nbody\n' > "$t/careful/SKILL.md"
+  printf -- '---\nname: plain\n---\nbody\n' > "$t/plain/SKILL.md"
+  c; base="$(git -C "$t" rev-parse HEAD)"
+  for f in setup bin/a careful/bin/check.sh browse/bin/b x/setup up/migrations/v1.sh pkg/package.json docs/note.md; do
+    mkdir -p "$t/$(dirname "$f")"; echo x > "$t/$f"
+  done
+  sed -i.bak 's/echo one/echo two/' "$t/careful/SKILL.md"; rm "$t/careful/SKILL.md.bak"
+  echo more >> "$t/plain/SKILL.md"
+  c; head="$(git -C "$t" rev-parse HEAD)"
+  awk '/^TREE=/{f=1} f && /^```$/{exit} f' "$REPO_ROOT/skills/superskills-upgrade/SKILL.md" \
+    | grep -v "'<path>'" \
+    | sed "s#<tree>#$t#;s#<base>#$base#;s#<head>#$head#" > "$BATS_TEST_TMPDIR/list.sh"
+  run bash "$BATS_TEST_TMPDIR/list.sh"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | LC_ALL=C sort)" = "$(printf '%s\n' bin/a browse/bin/b careful/bin/check.sh 'hooks changed: careful/SKILL.md' pkg/package.json setup up/migrations/v1.sh x/setup | LC_ALL=C sort)" ]
+}

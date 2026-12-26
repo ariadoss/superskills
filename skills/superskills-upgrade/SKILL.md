@@ -178,15 +178,21 @@ the report's file name without `.json`. After a pass: the install,
 
 1. Read **every** new finding at its cited line, at any severity (the `show`
    command below), and give a one-line call for each.
-2. Read **every** changed file that can execute (`setup`, `bin/**`,
-   `package.json`, hook configs), and give a one-line call for each.
+2. Read **every** changed file that can execute (`setup` and `bin/**` at any
+   depth, `*.sh`, `package.json`, hook configs), and every changed `hooks:`
+   block in a `SKILL.md` (it runs on the user's tool calls), and give a
+   one-line call for each.
 
 Each Bash call sets these again; variables do not carry over:
 
 ```bash
 TREE='<tree>' BASE='<base>' HEAD='<head>'
 G=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$TREE")
-"${G[@]}" diff --name-only --no-renames "$BASE" "$HEAD" -- setup bin '*package.json' '*hooks*' '*settings*.json'
+"${G[@]}" diff --name-only --no-renames "$BASE" "$HEAD" -- ':(glob)**/setup' ':(glob)**/bin/**' '*.sh' '*package.json' '*hooks*' '*settings*.json'
+hooks() { "${G[@]}" show "$1" 2>/dev/null | awk '/^---/{n++; next} n==1 && /^[^ \t#-]/{h = /^["\047]?hooks/} n==1 && h'; }
+"${G[@]}" diff --name-only --no-renames -z "$BASE" "$HEAD" -- '*SKILL.md' | while IFS= read -r -d '' f; do
+  [ "$(hooks "$BASE:$f")" = "$(hooks "$HEAD:$f")" ] || printf 'hooks changed: %s\n' "$f"
+done
 "${G[@]}" show "$HEAD":'<path>'   # a finding's file
 "${G[@]}" diff --no-ext-diff --no-textconv --text "$BASE" "$HEAD" -- '<path>'
 ```
