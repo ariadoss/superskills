@@ -213,6 +213,7 @@ _gstack_upgrade_locked() {
         0) ;;
         1) log "  [hold] gstack: the upgrade's move-in failed; kept the previous install"; return 0 ;;
         2) log "  [hold] gstack: the new version's setup failed; kept the previous install; see $(_gstack_setup_log)"; return 0 ;;
+        3) log "  [hold] gstack: the upgrade failed and the previous install is not back in place"; return 0 ;;
         *) log "  [hold] gstack: the upgrade was interrupted; kept the previous install"; return 0 ;;
     esac
     log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
@@ -221,11 +222,12 @@ _gstack_upgrade_locked() {
 # Its own subshell, so the traps that restore the old tree on an interrupt never
 # replace the caller's. The traps' names are not local anywhere: bash 3.2 drops
 # the callers' locals before an EXIT trap runs.
-# → 0, 1 the move-in failed, 2 gstack's setup failed.
+# → 0, 1 the move-in failed, 2 gstack's setup failed, 3 the old tree could not
+# be put back, 130/143 interrupted.
 _gstack_swap() (
     _swap_dir="$1" _swap_keep="$2"
     VET_GATE_PREV="" VET_GATE_PARKED=0
-    trap 'vet_gate_rollback "$GSTACK_RECORD" "$_swap_dir"' EXIT
+    trap 'vet_gate_rollback "$GSTACK_RECORD" "$_swap_dir" || exit 3' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
     vet_gate_swap_in "$GSTACK_RECORD" "$_swap_dir" || exit 1

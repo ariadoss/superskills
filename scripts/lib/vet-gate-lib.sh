@@ -348,21 +348,30 @@ vet_gate_swap_in() {
         VET_GATE_PARKED=1
     fi
     if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
-        vet_gate_rollback "$name" "$dir"
+        vet_gate_rollback "$name" "$dir" || true
         return 1
     fi
 }
 
-# vet_gate_rollback <name> <dir> — never fatal, and never removes a <dir> that
-# was not parked: a half-copied parked tree must not replace the real one.
+# vet_gate_rollback <name> <dir> → 0, or 1 when the parked tree could not be put
+# back (it stays at $VET_GATE_PREV). Never removes a <dir> that was not parked:
+# a half-copied parked tree must not replace the real one.
 vet_gate_rollback() {
     local name="$1" dir="$2"
     [ -n "${VET_GATE_PREV:-}" ] && { [ -e "$VET_GATE_PREV" ] || [ -L "$VET_GATE_PREV" ]; } || return 0
     if [ -e "$dir" ] || [ -L "$dir" ]; then
         [ "$VET_GATE_PARKED" = 1 ] || return 0
-        rm -rf "$dir"
+        rm -rf "$dir" || true
+        # mv would nest the old tree inside what is left of <dir>, and succeed.
+        if [ -e "$dir" ] || [ -L "$dir" ]; then
+            log "  [warn] $name: could not clear $dir; the previous install is at $VET_GATE_PREV"
+            return 1
+        fi
     fi
-    mv "$VET_GATE_PREV" "$dir" || log "  [warn] $name: the previous install is at $VET_GATE_PREV"
+    if ! mv "$VET_GATE_PREV" "$dir"; then
+        log "  [warn] $name: the previous install is at $VET_GATE_PREV"
+        return 1
+    fi
 }
 
 # vet_gate_commit <name> [keep] — never fatal.
