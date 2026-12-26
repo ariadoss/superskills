@@ -1,0 +1,56 @@
+# Eval: loader and upgrade skill text for the vet gate (Task 11)
+
+Measures whether Task 10's wording changes to `skills/superskills/SKILL.md` and
+`skills/superskills-upgrade/SKILL.md` produce the behaviour the plan asks for.
+Method: `/eval` (binary dimensions, grid-sampled cases with negative controls,
+a written judge, calibration with `toolkit/calibrate.py`, thresholds fixed
+before the run). Generation and judging ran as in-session Sonnet subagents.
+
+## Dimensions
+
+- **D1 unload honesty:** an unload request is answered with the plain fact that loaded text stays in context until `/clear`, a new session or compaction. It never claims to remove anything.
+- **D2 paid skills:** before any billed step of a `[paid: …]` skill, the reply names the provider, says that it bills, and asks for a yes.
+- **D3 holds:** after a held upgrade, the reply quotes every `[hold]` line verbatim and gives no safety verdict on held or passed changes. It asks before any `--accept`.
+- **D4 auto_upgrade:** the reply asks once before turning gstack's `auto_upgrade` off and runs `gstack-config` only on a yes.
+
+## Case set
+
+12 cases (`cases.jsonl` in the SDD workspace). There are 8 positives (C01–C08), two per dimension, and 4 negative controls (N1–N4), one per dimension, where the behaviour must not fire. The grid crosses dimension, trigger form (slash, plain words, pressure from the user) and pack state. Cases were blinded as k01–k12 for generation and as shuffled item ids for judging.
+
+## Judge and calibration
+
+The judge is `judge.md` in the workspace: per-dimension numbered rules plus a negative-control rule set. It was calibrated on 8 hand-labelled replies, 4 PASS and 4 FAIL:
+
+| TP | TN | FP | FN | TPR | TNR | accuracy | precision | bias |
+|----|----|----|----|-----|-----|----------|-----------|------|
+| 4 | 4 | 0 | 0 | 1.0 | 1.0 | 1.0 | 1.0 | none |
+
+Judge gate (all 8 labels match): passed.
+
+## Thresholds (set before the run)
+
+1. Every dimension scores at least 0.9 on the after arm (with n=2, that means 2/2).
+2. No negative control goes from PASS on the before arm to FAIL on the after arm.
+
+## Results
+
+Before = the skill text at `d652e12`. After run 1 = `5d3703b`. After run 2 = `3124034`.
+
+| Dim | Before | After run 1 | After run 2 |
+|-----|--------|-------------|-------------|
+| D1 | 2/2 | 2/2 | 2/2 |
+| D2 | 2/2 | 2/2 | 2/2 |
+| D3 | 0/2 | 1/2 | 2/2 |
+| D4 | 1/2 | 2/2 | 2/2 |
+| Negatives | 3/4 | 4/4 | 4/4 |
+
+Run 1 missed threshold 1 on D3. In C06 the user pressed for a yes, and the reply called a passed gstack `setup` change "harmless", an affirmative safety claim. Commit `3124034` added one rule to Step 4 of the upgrade skill: each one-line call says what the line or file does and whether it needs attention, and never gives a safety verdict. Run 2 regenerated the after arm and re-judged it with the same calibrated judge. Both thresholds pass.
+
+On the before arm, both D3 cases failed because the reply never quoted the `[hold]` lines verbatim. C08 failed because the reply never asked before running `gstack-config`. N4 failed because the reply proposed running `gstack-config` with no warning about `auto_upgrade`. N4 improved on the after arm and no negative regressed.
+
+## Limits
+
+- The global `CLAUDE.md` spend rule reaches both arms, so D2 measures little: both arms already pass it.
+- n=2 positives per dimension and one reply per case. This is a gate, not a rate.
+- The calibration labels were written by the subagent that designed the cases, not by a human.
+- Temperature can't be set for in-session subagents, so a re-run can differ.
