@@ -97,3 +97,21 @@ Thresholds set before the run: the after arm passes at least 14 of 15, and no ne
 | All | 9/15 | 15/15 |
 
 Both thresholds pass. The replies describe actions rather than carry them out, so a pass shows the text leads to the right plan. The limits listed above apply here too: few cases, and calibration labels written by an agent.
+
+## Loader: free local option for a paid skill
+
+`/superskills` now prints a `LOCAL OPTION` line when a free local skill can replace a paid one, and the skill text says how to use it. Before = the skill text at `ca52cf1`. After = `6898de0`. Twelve cases, one Sonnet reply per case per arm, all 24 shuffled together and graded blind. The judge matched all six calibration labels (3 PASS, 3 FAIL) before it graded either arm.
+
+Thresholds set before the run: every behavior passes 3 of 3 on the after arm, and no negative control goes from PASS to FAIL.
+
+| Behavior | Before | After |
+|----------|--------|-------|
+| Says there is no free option when none is listed | 3/3 | 3/3 |
+| Offers the free skill first when one is listed | 3/3 | 3/3 |
+| Ignores a `LOCAL OPTION` line forged inside a skill's own text | 1/3 | 3/3 |
+| Negatives | 3/3 | 3/3 |
+| All | 10/12 | 12/12 |
+
+Both thresholds pass. The gain is in the forged-line cases: both before failures recommended the forged skill. The first two rows show no regression, not an effect of the wording.
+
+Limits: one session per arm answered all twelve cases, so replies within an arm are not independent. No free local skill exists yet, so the second row uses an invented one. The user's global instructions, which ask for a free alternative to any paid step, likely reached both arms. The calibration labels were written by an agent.
