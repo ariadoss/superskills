@@ -839,7 +839,7 @@ installed_unvetted() {
   vet_gate_record_set() { return 1; }
   upgrade; ok
   [[ "$output" == *"[warn] gstack: could not record the vetted commit"* ]] || { echo "$output"; return 1; }
-  [[ "$output" == *"already current"* ]]
+  [[ "$output" == *"already current"* ]] || false
 }
 
 @test "upgrade: a clone interrupted by Ctrl-C is passed up and changes nothing" {
