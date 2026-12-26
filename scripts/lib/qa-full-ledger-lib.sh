@@ -106,24 +106,41 @@ qfl_ran_rows() {
 }
 
 # qfl_used_browser <any|picture> <transcript...>: exit 0 when the session made a
-# call that yields evidence of a page (any), or a picture of one (picture). Tool
-# calls: screenshot, snapshot, console read, computer. Bash: Aside, gstack's $B
-# with a driving verb, or a Playwright/Puppeteer driver visible in the command.
-# Loading /browse, probing for a browser, navigating and tracing do not count.
+# call that tests a page (any), or yields a picture of one (picture). Tool calls,
+# a browser_batch's actions included: screenshot, computer, console read, click,
+# fill, type and other interactions. Bash: Aside, gstack's $B with a verb that
+# drives or reads the page, or a Playwright/Puppeteer driver visible in the
+# command. Loading /browse, probing for a browser, navigating, tracing and MCP
+# snapshots (/web-perf takes one) do not count.
 qfl_used_browser() {
   local need="$1"; shift
   _qfl_tool_uses "$@" | jq -r --arg need "$need" '
     # Command position: start, a new line or a separator, then any wrapper words.
-    def cmd: "(^|[\\n;&|(])[ \\t]*((then|do|time|exec|timeout [0-9]+|[A-Za-z_][A-Za-z0-9_]*=[^ \\t\\n]*)[ \\t]+)*";
+    def cmd: "(^|[\\n;&|(])[ \\t]*((then|do|time|exec|\\{|uv run|timeout [0-9.]+[smhd]?|[A-Za-z_][A-Za-z0-9_]*=[^ \\t\\n]*)[ \\t]+)*";
     def path: "\"?([^ \\t\\n\"\u0027;&|]*/)?";
     def b: "(\"?\\$\\{?B\\}?\"?|" + path + "browse/dist/browse\"?)[ \\t]+";
     def pictures: "(screenshot|prettyscreenshot|responsive|snapshot([ \\t]+[^ \\t\\n;&|]+)*[ \\t]+-[a-z]*a)\\b";
-    def reads: "(goto|back|forward|reload|load-html|click|fill|type|press|select|hover|tap|scroll|upload|snapshot|console|text|html|accessibility|forms|chain|run-code)\\b";
+    # The /browse commands that drive or read a page, not the ones that set up,
+    # export or manage the browser.
+    def verbs: ["goto", "back", "forward", "reload", "load-html", "newtab", "frame", "tab-each",
+      "click", "dialog-accept", "dialog-dismiss", "device", "fill", "hover", "pinch", "press",
+      "scroll", "select", "swipe", "tap", "touch", "type", "upload", "viewport", "wait",
+      "accessibility", "data", "forms", "html", "links", "media", "text", "snapshot",
+      "attrs", "cdp", "console", "css", "dialog", "eval", "inspect", "is", "js", "network",
+      "perf", "storage", "ux-audit", "diff", "pdf", "chain", "run-code"];
+    def reads: "(" + (verbs | join("|")) + ")(?![A-Za-z0-9_-])";
+    # A chain gets its commands as JSON, so a picture verb is a quoted first item.
+    def chain_picture:
+      test(cmd + b + "chain\\b")
+      and (test("\\[\\s*\\\\?\"(screenshot|prettyscreenshot|responsive)\\\\?\"")
+           or test("\\[\\s*\\\\?\"snapshot\\\\?\"[^\\]]*\"-[a-z]*a\\\\?\""));
     def bash_picture:
       test(cmd + b + pictures)
+      or chain_picture
       or ((test(cmd + path + "gstack-aside-repl\\b") or test(cmd + path + "aside\"?[ \\t]+(repl|exec)\\b"))
           and test("screenshot"; "i"))
-      or test(cmd + "((npx|bunx|yarn|pnpm( exec)?)[ \\t]+)?playwright[ \\t]+screenshot\\b")
+      or test(cmd + "((npx|bunx|yarn|pnpm( exec| dlx)?)([ \\t]+(-y|--yes))?[ \\t]+)?" + path
+              + "playwright(@[^ \\t\\n]+)?[ \\t]+screenshot\\b")
       or (test(cmd + path + "(node|python3?|bun|deno)\\b[^\\n]*( -e| -c| -p|<<| - )")
           and test("playwright|puppeteer") and test("\\.screenshot\\("));
     def bash_any:
@@ -136,11 +153,25 @@ qfl_used_browser() {
     def tool_picture:
       (test("(^|__)computer$"))
       or (test("browser|chrome|playwright|devtools|puppeteer|preview_|computer"; "i") and test("screenshot"; "i"));
+    # Exact names, server and browser_/puppeteer_/preview_ prefix stripped, so
+    # select_page and select_browser are not "select".
+    def tests_page: sub("^.*__"; "") | sub("^(browser|puppeteer|preview)_"; "")
+      | IN("console_messages", "console_logs", "list_console_messages", "get_console_message",
+           "read_console_messages", "click", "fill", "fill_form", "form_input", "type", "type_text",
+           "press_key", "hover", "drag", "select", "select_option", "upload_file", "file_upload",
+           "upload_image", "handle_dialog");
     def tool_any:
       tool_picture
-      or (test("browser|chrome|playwright|devtools|puppeteer|preview_"; "i")
-          and test("snapshot|console"; "i") and (test("heapsnapshot"; "i") | not));
-    select(
+      or (test("browser|chrome|playwright|devtools|puppeteer|preview_"; "i") and tests_page);
+    # A browser_batch is the calls inside it.
+    def calls:
+      if .name | test("(^|__)browser_batch$") then
+        (.name | sub("browser_batch$"; "")) as $server
+        | .input.actions? | arrays | .[] | objects | select(.name | type == "string")
+        | {name: ($server + .name), input}
+      else . end;
+    calls
+    | select(
       if .name == "Bash" then
         (.input.command // "") | if $need == "picture" then bash_picture else bash_any end
       else
@@ -157,7 +188,7 @@ qfl_format_missing() {
   while IFS= read -r row; do
     [ -n "$row" ] || continue
     case "$row" in
-      browser:L*) printf '  - the row on line %s claims a browser test ran but this session made no browser call\n' "${row#browser:L}" ;;
+      browser:L*) printf '  - the row on line %s claims a browser test ran but this session made no browser call that tests the page\n' "${row#browser:L}" ;;
       visual:L*) printf '  - the row on line %s claims a visual check ran but this session took no screenshot\n' "${row#visual:L}" ;;
       unnamed:L*) printf '  - the row on line %s claims a check ran but names no /skill\n' "${row#unnamed:L}" ;;
       *) printf '  - /%s\n' "${row// / or /}" ;;

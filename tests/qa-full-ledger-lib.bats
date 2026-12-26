@@ -1081,7 +1081,28 @@ expect() {
     'grep -n "aside repl" SKILL.md' \
     'ls ~/.claude/skills/gstack/bin/gstack-aside-repl' \
     'which agent-browser' \
-    '$B status'
+    'npx -y playwright test' \
+    'npx -y playwright install chromium' \
+    './node_modules/.bin/playwright test' \
+    'timeout 30s npx playwright test' \
+    '$B status' \
+    '$B url' \
+    '$B tabs' \
+    '$B cookies' \
+    '$B cookie-import-browser chrome --domain x' \
+    '$B useragent bot' \
+    '$B state load x' \
+    '$B stop'
+}
+
+@test "missing: every page-driving or page-reading browse verb counts" {
+  local verb
+  for verb in goto back forward reload load-html accessibility data forms html links media text \
+    click dialog-accept dialog-dismiss device fill hover pinch press scroll select swipe tap touch \
+    type upload viewport wait attrs cdp console css dialog eval inspect is js network perf storage \
+    ux-audit diff pdf snapshot chain run-code frame tab-each newtab; do
+    expect json_bash "visual:L8" "\$B $verb x"
+  done
 }
 
 @test "missing: navigate, list and trace tool calls are not evidence" {
@@ -1091,6 +1112,11 @@ expect() {
     mcp__chrome-devtools__list_pages \
     mcp__chrome-devtools__take_heapsnapshot \
     mcp__claude-in-chrome__list_connected_browsers \
+    mcp__claude-in-chrome__select_browser \
+    mcp__chrome-devtools__select_page \
+    mcp__chrome-devtools__take_snapshot \
+    mcp__playwright__browser_snapshot \
+    mcp__Claude_Preview__preview_snapshot \
     mcp__puppeteer__puppeteer_navigate
 }
 
@@ -1105,7 +1131,20 @@ expect() {
 await annotatedScreenshot(pg)
 EOF' \
     'npx playwright screenshot http://localhost:3000 a.png' \
-    'node -e "require(\"puppeteer\"); await page.screenshot()"'
+    'node -e "require(\"puppeteer\"); await page.screenshot()"' \
+    'npx -y playwright screenshot http://localhost:3000 a.png' \
+    'npx --yes playwright@latest screenshot http://localhost:3000 a.png' \
+    'pnpm dlx playwright screenshot http://localhost:3000 a.png' \
+    './node_modules/.bin/playwright screenshot http://localhost:3000 a.png' \
+    'uv run python -c "from playwright.sync_api import sync_playwright; page.screenshot()"' \
+    '{ $B screenshot a.png; }' \
+    'timeout 30s $B screenshot a.png' \
+    "echo '[[\"goto\",\"http://x\"],[\"screenshot\",\"/tmp/a.png\"]]' | \$B chain" \
+    'echo "[[\"responsive\",\"/tmp/a\"]]" | "$B" chain' \
+    'echo "[[\"snapshot\",\"-i\",\"-a\"]]" | $B chain' \
+    '$B chain <<EOF
+[["prettyscreenshot","/tmp/a.png"]]
+EOF'
 }
 
 @test "missing: a driver with no picture satisfies only the browser test row" {
@@ -1115,6 +1154,7 @@ EOF' \
     'cat flow.js | gstack-aside-repl' \
     '$B goto http://localhost:3000' \
     'cd app; "$B" console --errors' \
+    "echo '[[\"goto\",\"http://x\"],[\"text\",\"screenshot\"]]' | \$B chain" \
     'python3 - <<EOF
 from playwright.sync_api import sync_playwright
 page.goto("http://localhost")
@@ -1131,10 +1171,61 @@ EOF'
     computer
 }
 
-@test "missing: a snapshot or console read satisfies only the browser test row" {
+@test "missing: a console read or a page interaction satisfies only the browser test row" {
   expect tool_call "visual:L8" \
-    mcp__chrome-devtools__take_snapshot \
     mcp__chrome-devtools__list_console_messages \
+    mcp__chrome-devtools__get_console_message \
     mcp__claude-in-chrome__read_console_messages \
-    mcp__Claude_Preview__preview_snapshot
+    mcp__Claude_Preview__preview_console_logs \
+    mcp__chrome-devtools__click \
+    mcp__chrome-devtools__fill \
+    mcp__chrome-devtools__fill_form \
+    mcp__chrome-devtools__type_text \
+    mcp__chrome-devtools__press_key \
+    mcp__chrome-devtools__hover \
+    mcp__chrome-devtools__drag \
+    mcp__chrome-devtools__upload_file \
+    mcp__chrome-devtools__handle_dialog \
+    mcp__claude-in-chrome__form_input \
+    mcp__claude-in-chrome__file_upload \
+    mcp__playwright__browser_click \
+    mcp__playwright__browser_type \
+    mcp__playwright__browser_select_option \
+    mcp__puppeteer__puppeteer_fill \
+    mcp__Claude_Preview__preview_click
+}
+
+@test "missing: the calls /web-perf makes in Phases 1-4 are not a browser test" {
+  browser_report
+  local call
+  for call in navigate_page performance_start_trace performance_analyze_insight \
+    list_network_requests get_network_request take_snapshot; do
+    tool_call "mcp__chrome-devtools__$call"
+  done
+  run qfl_missing "$R" "$T"
+  [ "$output" = "$BOTH_UNBACKED" ]
+}
+
+batch_call() { # <actions json>
+  jq -nc --argjson a "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:"mcp__claude-in-chrome__browser_batch",input:{actions:$a}}]}}' >> "$T"
+}
+
+@test "missing: a browser_batch counts by the actions inside it" {
+  expect batch_call "" \
+    '[{"name":"navigate","input":{}},{"name":"computer","input":{"action":"screenshot"}}]'
+  expect batch_call "visual:L8" \
+    '[{"name":"navigate","input":{}},{"name":"read_console_messages","input":{}}]' \
+    '[{"name":"form_input","input":{}}]'
+  expect batch_call "$BOTH_UNBACKED" \
+    '[{"name":"navigate","input":{}},{"name":"read_page","input":{}}]' \
+    '[]' \
+    '"computer"' \
+    '[7,{"input":{}}]'
+}
+
+@test "missing: an odd browser_batch does not hide a later screenshot" {
+  browser_report
+  batch_call '"computer"'; batch_call '[7,null]'; tool_call mcp__chrome-devtools__take_screenshot
+  run qfl_missing "$R" "$T"
+  [ "$output" = "" ]
 }
