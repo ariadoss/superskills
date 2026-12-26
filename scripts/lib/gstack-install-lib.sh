@@ -81,18 +81,24 @@ gstack_keep_skills() {
     return 0
 }
 
+# gstack prints why its setup failed, and the fix, so its output is kept.
+_gstack_setup_log() { printf '%s/logs/%s-setup.log' "$(_vet_state)" "$GSTACK_RECORD"; }
+
 # Run gstack's bundled setup, if present, and return its status.
 _gstack_own_setup() {
     local dir="$1"
     [ -x "$dir/setup" ] || return 0
     gstack_keep_skills "$dir"
-    (cd "$dir" && ./setup -q --no-prefix >/dev/null 2>&1)
+    local out
+    out="$(_gstack_setup_log)"
+    mkdir -p "$(dirname "$out")" || return 1
+    (cd "$dir" && ./setup -q --no-prefix >"$out" 2>&1)
 }
 
 # gstack_run_own_setup <dir> — the same, never fatal.
 gstack_run_own_setup() {
     _gstack_own_setup "$1" || {
-        log "  [warn] gstack's own setup failed — skills may need manual activation"
+        log "  [warn] gstack's own setup failed — skills may need manual activation; see $(_gstack_setup_log)"
     }
     return 0
 }
@@ -201,16 +207,21 @@ _gstack_upgrade_locked() {
     esac
 
     if _gstack_has_local_work "$dir" "$base"; then keep=keep; fi
-    if ! _gstack_swap "$dir" "$keep"; then
-        log "  [hold] gstack: the upgrade's move-in or gstack setup failed; kept the previous install"
-        return 0
-    fi
+    rc=0
+    _gstack_swap "$dir" "$keep" || rc=$?
+    case "$rc" in
+        0) ;;
+        1) log "  [hold] gstack: the upgrade's move-in failed; kept the previous install"; return 0 ;;
+        2) log "  [hold] gstack: the new version's setup failed; kept the previous install; see $(_gstack_setup_log)"; return 0 ;;
+        *) log "  [hold] gstack: the upgrade was interrupted; kept the previous install"; return 0 ;;
+    esac
     log "  [ok] gstack upgraded ($(cat "$dir/VERSION" 2>/dev/null))"
 }
 
 # Its own subshell, so the traps that restore the old tree on an interrupt never
 # replace the caller's. The traps' names are not local anywhere: bash 3.2 drops
 # the callers' locals before an EXIT trap runs.
+# → 0, 1 the move-in failed, 2 gstack's setup failed.
 _gstack_swap() (
     _swap_dir="$1" _swap_keep="$2"
     VET_GATE_PREV="" VET_GATE_PARKED=0
@@ -218,7 +229,10 @@ _gstack_swap() (
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
     vet_gate_swap_in "$GSTACK_RECORD" "$_swap_dir" || exit 1
-    _gstack_own_setup "$_swap_dir" || exit 1
+    # A shell without bun on PATH (an agent's, a non-login one) would fail
+    # gstack's setup. ./setup installs bun only for a non-real install.
+    if [ -d "$HOME/.bun/bin" ]; then PATH="$HOME/.bun/bin:$PATH"; fi
+    _gstack_own_setup "$_swap_dir" || exit 2
     trap - EXIT
     vet_gate_commit "$GSTACK_RECORD" "$_swap_keep"
     if [ -n "$_swap_keep" ]; then

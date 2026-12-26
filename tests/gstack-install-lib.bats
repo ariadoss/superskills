@@ -447,12 +447,40 @@ untouched() {
   [[ "$output" == *"[hold] gstack:"*"kept the previous install"* ]] || false
 }
 
+@test "upgrade: a failed gstack setup is reported as such and names its log" {
+  installed
+  printf '#!/bin/sh\necho out-line\necho "fix: install bun" >&2\nexit 1\n' > "$WORK/setup"; ci broken >/dev/null; publish
+  upgrade; ok
+  LOG="$SS_VET_STATE_DIR/logs/gstack-setup.log"
+  [[ "$output" == *"[hold] gstack:"*"setup failed"*"$LOG"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"move-in"* ]] || false
+  grep -qx 'out-line' "$LOG" || false
+  grep -qx 'fix: install bun' "$LOG"
+}
+
+@test "upgrade: gstack's setup finds bun in ~/.bun/bin when PATH lacks it" {
+  installed
+  mkdir -p "$HOME/.bun/bin"; printf '#!/bin/sh\n' > "$HOME/.bun/bin/bun"; chmod +x "$HOME/.bun/bin/bun"
+  printf '#!/bin/sh\ncommand -v bun > "$(dirname "$0")/.setup-ran"\n' > "$WORK/setup"; ci bun >/dev/null; publish
+  before="$PATH"
+  upgrade; ok
+  [ "$(cat "$DEST/.setup-ran")" = "$HOME/.bun/bin/bun" ] || { echo "$output"; cat "$DEST/.setup-ran"; return 1; }
+  [ "$PATH" = "$before" ]
+}
+
+@test "ensure: a fresh install whose setup fails names the log" {
+  printf '#!/bin/sh\necho why >&2\nexit 1\n' > "$WORK/setup"; ci broken >/dev/null; publish
+  run gstack_ensure "$DEST" "$VENDOR" "$URL"; ok
+  [[ "$output" == *"own setup failed"*"$SS_VET_STATE_DIR/logs/gstack-setup.log"* ]] || { echo "$output"; return 1; }
+  grep -qx why "$SS_VET_STATE_DIR/logs/gstack-setup.log"
+}
+
 @test "upgrade: a failed move-in restores the old tree and keeps the old record" {
   installed; publish_clean; BEFORE="$(snapshot)"
   mv() { [ "$1" != "$VET_GATE_STAGED" ] && command mv "$@"; }
   upgrade; unset -f mv; ok
   untouched || false
-  [[ "$output" == *"[hold] gstack:"*"kept the previous install"* ]] || false
+  [[ "$output" == *"[hold] gstack:"*"move-in failed; kept the previous install"* ]] || false
 }
 
 @test "upgrade: a signal during gstack's setup restores the old tree" {
