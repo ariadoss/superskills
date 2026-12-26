@@ -774,6 +774,19 @@ dropped() { ! vet_gate_has_local_work "$TREE" "" "$@" || { echo "not dropped $*"
   [[ "$output" == *"[warn] demo: could not mark $VET_GATE_PREV to be kept"* ]] || { echo "$output"; return 1; }
 }
 
+@test "local work: a pathspec setting in the environment hides no ignored file" {
+  ignoring_tree; put .env
+  local v
+  for v in GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS; do
+    export "$v=1"; kept; kept all-ignored; unset "$v"
+  done
+  # And none of them turns the .DS_Store exclusion off.
+  rm "$TREE/.env"; put .DS_Store
+  for v in GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS; do
+    export "$v=1"; dropped; dropped all-ignored; unset "$v"
+  done
+}
+
 # --- leftovers ---
 
 @test "a swap from another device leaves no staging dir beside the install" {

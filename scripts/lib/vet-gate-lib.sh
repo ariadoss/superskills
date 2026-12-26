@@ -41,11 +41,14 @@ _vet_state() { printf '%s' "${SS_VET_STATE_DIR:-$HOME/.superskills}"; }
 _vet_is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
 
 # git that runs nothing from a third-party tree and ignores the GIT_DIR and
-# friends a hook (post-merge runs ./setup) may have exported. LFS stays off: a
-# smudge would install content the gate never saw.
+# friends a hook (post-merge runs ./setup) may have exported. Pathspec settings
+# go too: they are not local-env vars, and would turn ':(top)' into a file name
+# that matches nothing. LFS stays off: a smudge would install content the gate
+# never saw.
 _vet_git() (
     # shellcheck disable=SC2046  # one variable name per word
-    unset $(git rev-parse --local-env-vars)
+    unset $(git rev-parse --local-env-vars) GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS \
+        GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
     export GIT_LFS_SKIP_SMUDGE=1
     exec git -c core.hooksPath=/dev/null -c filter.lfs.smudge=cat -c filter.lfs.process= \
         -c filter.lfs.required=false "$@"
