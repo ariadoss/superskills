@@ -155,8 +155,9 @@ _mengto_ensure_locked() {
     case "$rc" in
         0)
             vet_gate_hold_clear "$MENGTO_RECORD"
-            # A vendor copy is always dropped. A clone may hold the user's work.
-            if [ "$state" = real ] && vet_gate_has_local_work "$dir" "$base"; then keep=keep; fi
+            # A vendor copy is always dropped. A clone may hold the user's work,
+            # and nothing is built in it, so ignored files are the user's too.
+            if [ "$state" = real ] && vet_gate_has_local_work "$dir" "$base" all-ignored; then keep=keep; fi
             vet_gate_install "$MENGTO_RECORD" "$dir" "$keep" || rc=$?
             case "$rc" in
                 0) log "  [ok] mengto skills vetted and installed at $dir" ;;

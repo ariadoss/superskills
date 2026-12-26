@@ -239,6 +239,18 @@ kept_and_named() {
   [ "$(git -C "$KEPT" rev-parse HEAD)" = "$mine" ]
 }
 
+@test "upgrade: a clone with a file upstream ignores is kept through later upgrades" {
+  printf 'notes/\n' > "$W/.gitignore"; ci ignore >/dev/null; publish
+  ensure "$URL"; ok
+  mkdir "$D/notes"; echo mine > "$D/notes/n"
+  publish_clean
+  ensure "$URL" --upgrade; ok
+  kept_and_named
+  publish_clean; ensure "$URL" --upgrade; ok
+  publish_clean; ensure "$URL" --upgrade; ok
+  [ "$(cat "$KEPT/notes/n")" = mine ]
+}
+
 @test "upgrade: a clone at an accepted commit that is not the tip is no local work" {
   publish_steering; reviewed="$NEW"
   ensure "$URL"; ok

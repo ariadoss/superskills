@@ -688,6 +688,81 @@ stage() {
   [ "${VET_GATE_PREV##*/}" = "demo-20260101000000-000008-$$" ] || { echo "$VET_GATE_PREV"; return 1; }
 }
 
+# --- ignored files: which ones are the user's ---
+
+# A clone whose upstream .gitignore names build output and more, at $TREE.
+ignoring_tree() {
+  printf 'build/\nnode_modules/\n.env\n.env.*\nnotes/\n.DS_Store\n' > "$W/.gitignore"
+  mkdir -p "$W/sub"; echo ok > "$W/sub/file"; ci ignore >/dev/null; publish
+  TREE="$BATS_TEST_TMPDIR/tree"; git clone -q "$URL" "$TREE"
+}
+# put <path>: a file in $TREE, which git status must not report.
+put() {
+  mkdir -p "$(dirname "$TREE/$1")"; echo mine > "$TREE/$1"
+  [ -z "$(git -C "$TREE" status --porcelain)" ] || { git -C "$TREE" status --porcelain; return 1; }
+}
+kept() { vet_gate_has_local_work "$TREE" "" "$@" || { echo "not kept $*"; return 1; }; }
+dropped() { ! vet_gate_has_local_work "$TREE" "" "$@" || { echo "not dropped $*"; return 1; }; }
+
+@test "local work: build output named by the tree counts only where nothing is built" {
+  ignoring_tree; dropped; dropped all-ignored
+  put build/out.bin; put node_modules/pkg/index.js; put node_modules/pkg/.env
+  dropped; kept all-ignored
+}
+
+@test "local work: .DS_Store never counts" {
+  ignoring_tree; put .DS_Store; put sub/.DS_Store
+  dropped; dropped all-ignored
+  rm "$TREE/.DS_Store" "$TREE/sub/.DS_Store"
+  printf '.DS_Store\n' > "$BATS_TEST_TMPDIR/excludes"
+  git config --global core.excludesFile "$BATS_TEST_TMPDIR/excludes"
+  put other/.DS_Store; dropped
+}
+
+@test "local work: .env files count even when upstream ignores them" {
+  ignoring_tree
+  for f in .env .env.local sub/.env build/deep/.env.production; do
+    put "$f"; kept; kept all-ignored; rm "$TREE/$f"
+  done
+}
+
+@test "local work: a file hidden only by the user's global excludes counts" {
+  ignoring_tree
+  echo notes.md > "$BATS_TEST_TMPDIR/excludes"
+  git config --global core.excludesFile "$BATS_TEST_TMPDIR/excludes"
+  put notes.md; kept; kept all-ignored
+}
+
+@test "local work: a file hidden only by .git/info/exclude counts, whatever its name" {
+  ignoring_tree; echo '*' >> "$TREE/.git/info/exclude"
+  for f in mine -n 'a b' $'\n' 'q"uote'; do
+    put "$f"; kept; kept all-ignored; rm "$TREE/$f"
+  done
+  dropped
+}
+
+@test "local work: the answer is the same from a directory inside the tree" {
+  ignoring_tree; put .env
+  cd "$TREE/sub"; kept; kept all-ignored
+}
+
+@test "local work: a tree whose ignored files git cannot list is kept" {
+  ignoring_tree
+  vet_gate_git() { case " $* " in *" ls-files "*) return 1 ;; esac; _vet_git "$@"; }
+  kept; kept all-ignored
+}
+
+@test "prune: an older tree holding only ignored files is kept" {
+  swap_ready
+  park 20200101000000-1; echo '*.log' >> "$TREE/.git/info/exclude"; echo mine > "$TREE/a.log"
+  printf 'notes/\n' > "$W/.gitignore"; ci ignore >/dev/null; publish
+  park 20200102000000-2; mkdir "$TREE/notes"; echo mine > "$TREE/notes/n"
+  park 20200103000000-3
+  upgrade_over; vet_gate_promote demo "$URL" "$D" "$BASE" >/dev/null; upgrade_over
+  [ -f "$PREV_DIR/demo-20200101000000-1/a.log" ] || false
+  [ -f "$PREV_DIR/demo-20200102000000-2/notes/n" ]
+}
+
 # --- leftovers ---
 
 @test "a swap from another device leaves no staging dir beside the install" {

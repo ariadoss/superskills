@@ -84,18 +84,32 @@ vet_gate_clone() {
 # vet_gate_git <args...> — the hardened git, for reading a cloned tree.
 vet_gate_git() { _vet_git "$@"; }
 
-# vet_gate_has_local_work <tree> [base] → 0 when deleting <tree> would lose
-# something: a changed or untracked file, a commit that is on no remote and is
-# not <base>, or a tree git cannot read. Ignored files do not count: in these
-# trees they are build output (node_modules, binaries).
+# vet_gate_has_local_work <tree> [base] [all-ignored] → 0 when deleting <tree>
+# would lose something: a changed or untracked file, a commit that is on no remote
+# and is not <base>, or a tree git cannot read.
+# An ignored file is build output, and does not count, only when a .gitignore in
+# the tree names it: the user's global excludes and .git/info/exclude hide nothing
+# here. .env files outside node_modules count even then. all-ignored, for a tree
+# where nothing is built, counts every ignored file but .DS_Store.
 # Git is pointed at <tree>'s own repository. Left to search, it would answer for
 # one further up when <tree>'s is damaged.
 vet_gate_has_local_work() {
-    local tree="$1" base="${2:-}" out
-    local own=(--git-dir="$tree/.git" --work-tree="$tree")
+    local tree="$1" base="${2:-}" ignored="${3:-}" out
+    local own=(--git-dir="$tree/.git" --work-tree="$tree" -c core.fsmonitor=false --no-optional-locks)
+    local all=':(top)' finder=':(top,exclude,glob)**/.DS_Store'
     [ -e "$tree/.git" ] || return 0
-    out="$(vet_gate_git "${own[@]}" -c core.fsmonitor=false --no-optional-locks \
-        status --porcelain --untracked-files=normal --ignore-submodules=none 2>/dev/null)" || return 0
+    out="$(vet_gate_git "${own[@]}" status --porcelain --untracked-files=normal \
+        --ignore-submodules=none 2>/dev/null)" || return 0
+    [ -z "$out" ] || return 0
+    if [ "$ignored" = all-ignored ]; then
+        out="$(vet_gate_git "${own[@]}" ls-files --others -- "$all" "$finder" 2>/dev/null)" || return 0
+    else
+        out="$(vet_gate_git "${own[@]}" ls-files --others --exclude-per-directory=.gitignore \
+            -- "$all" "$finder" 2>/dev/null)" || return 0
+        [ -z "$out" ] || return 0
+        out="$(vet_gate_git "${own[@]}" ls-files --others -- ':(top,glob)**/.env' ':(top,glob)**/.env.*' \
+            ':(top,exclude,glob)**/node_modules/**' 2>/dev/null)" || return 0
+    fi
     [ -z "$out" ] || return 0
     vet_gate_git "${own[@]}" cat-file -e "$base^{commit}" 2>/dev/null || base=""
     out="$(vet_gate_git "${own[@]}" rev-list -n 1 --all --not --remotes ${base:+"$base"} 2>/dev/null)" || return 0
@@ -466,8 +480,10 @@ vet_gate_rollback() {
 _vet_mark_stranded() { : > "$VET_GATE_PREV.stranded" || true; }
 
 # Drop <name>'s parked trees that nothing would miss: all but the newest, unless
-# one holds local work or was stranded by a failed rollback. The pattern is
-# exact, as in _vet_drop_held: its timestamps sort by age.
+# one holds local work or was stranded by a failed rollback. Which source parked
+# a tree is not known here, so every ignored file counts as work: one left behind
+# costs disk, one deleted is gone. The pattern is exact, as in _vet_drop_held:
+# its timestamps sort by age.
 _vet_prune_prev() {
     local d9='[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' tree older=""
     # shellcheck disable=SC2231  # the pattern must glob
@@ -477,7 +493,7 @@ _vet_prune_prev() {
             *.part) rm -rf "$tree"; continue ;;  # a copy that never finished
             *.stranded) [ -e "${tree%.stranded}" ] || rm -f "$tree"; continue ;;
         esac
-        if [ -n "$older" ] && [ ! -e "$older.stranded" ] && ! vet_gate_has_local_work "$older"; then
+        if [ -n "$older" ] && [ ! -e "$older.stranded" ] && ! vet_gate_has_local_work "$older" "" all-ignored; then
             rm -rf "$older"
         fi
         older="$tree"

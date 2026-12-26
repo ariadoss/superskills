@@ -904,6 +904,15 @@ SH
   [ ! -e "$SS_VET_STATE_DIR/locks/gstack.lock" ]
 }
 
+@test "upgrade: an install holding a .env is kept" {
+  installed; echo SECRET=1 > "$DEST/.env"
+  echo .env >> "$DEST/.git/info/exclude"
+  publish_clean
+  upgrade; ok
+  [ "$(head_of)" = "$NEW" ] || false
+  [ "$(cat "$SS_VET_STATE_DIR/prev/$(parked)/.env")" = SECRET=1 ]
+}
+
 # --- the prefix choice ---
 
 # A gstack setup that notes its arguments and names its links as gstack's does:
