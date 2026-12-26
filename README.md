@@ -84,7 +84,7 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | All of gstack | `./setup --packs gstack` | checkout only |
 | MengTo's skills | `./setup --packs mengto` | checkout only |
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
-| Everything | `./setup --packs all,mengto` (`all` alone leaves out MengTo) | install all three plugins |
+| Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all three plugins |
 
 To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that calls third-party services that bill you.
 
