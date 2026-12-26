@@ -54,7 +54,7 @@ snapshot() { ( cd "$D" && find . -type f -print0 | sort -z | xargs -0 shasum ); 
 ensure() { run mengto_ensure "$D" "$VENDOR" "$@"; }
 TOOL_DIRS=".claude/skills .codex/skills .config/opencode/skills .zcode/skills
   .dsh/skills .continue/prompts .codeium/windsurf/memories .augment/commands"
-# Nothing under any tool dir is MengTo's: not by name, by link, or by content.
+# No tool dir has an entry named after MengTo, or a link into third-party.
 no_tool_entry() {
   local d
   for d in $TOOL_DIRS; do
@@ -210,7 +210,9 @@ no_tool_entry() {
 @test "upgrade: a clone failure keeps the clone and never falls back to vendor" {
   ensure "$URL"; ok
   before="$(snapshot)"
-  ensure "$GONE" --upgrade; ok
+  rm -rf "$UP"
+  ensure "$URL" --upgrade; ok
+  [[ "$output" == *"keeping the real install"* ]] || false
   [ "$(snapshot)" = "$before" ]
 }
 
@@ -258,6 +260,73 @@ no_tool_entry() {
   ensure "$URL" --upgrade; ok
   [ "$(names_in "$D")" = "file " ] || false
   [[ "$output" == *"[warn]"* ]]
+}
+
+# A git repo at $D that was cloned from somewhere else.
+foreign_clone() { git clone -q --bare "$W" "$BATS_TEST_TMPDIR/foreign.git"; git clone -q "file://$BATS_TEST_TMPDIR/foreign.git" "$D"; }
+
+@test "a clone of another origin survives setup --upgrade-third-party byte-for-byte" {
+  offline; vet_gate_record_set mengto-skills "$BASE"
+  foreign_clone
+  before="$(snapshot)"
+  run_setup --packs coding,mengto --upgrade-third-party; ok
+  [ "$(snapshot)" = "$before" ] || false
+  no_leftovers
+}
+
+@test "a git repo without the upstream origin is left alone with a warning" {
+  git init -q "$D"; echo mine > "$D/file"
+  ensure "$URL" --upgrade; ok
+  [[ "$output" == *"[warn]"*"left alone"* ]] || false
+  [ "$(names_in "$D")" = ".git file " ] || false
+  rm -rf "$D"; mkdir -p "$D/.git"
+  ensure "$URL" --upgrade; ok
+  [[ "$output" == *"[warn]"*"left alone"* ]] || false
+  [ "$(names_in "$D")" = ".git " ] || false
+  [ -z "$(names_in "$HOME/.superskills/locks")" ]
+}
+
+@test "the state is read under the lock: a dir that appears while locking is left alone" {
+  eval "$(declare -f vet_gate_lock | sed '1s/vet_gate_lock/real_lock/')"
+  vet_gate_lock() {
+    if [ ! -e "$D" ]; then mkdir -p "$D"; echo mine > "$D/file"; fi
+    real_lock "$@"
+  }
+  ensure "$URL"; ok
+  [ "$(names_in "$D")" = "file " ] || false
+  [ -z "$(names_in "$HOME/.superskills/locks")" ]
+}
+
+@test "absent: a stale hold is dropped, so a later clone failure retries every run" {
+  publish_steering
+  ensure "$URL"; ok
+  [ "$(holdmark)" = "$NEW" ] || false
+  rm -rf "$D"
+  ensure "$GONE"; ok
+  is_vendor || false
+  forget_report
+  ensure "$URL"; ok
+  downloaded
+}
+
+@test "accept: installs exactly the reviewed commit though upstream moved on" {
+  publish_steering; reviewed="$NEW"
+  publish_clean
+  SS_VET_ACCEPT="$reviewed" ensure "$URL"; ok
+  is_clone || false
+  [ "$(head_of)" = "$reviewed" ] || false
+  [ "$(record)" = "$reviewed" ]
+}
+
+@test "accept: a plain run retries a held vendor copy" {
+  publish_steering
+  ensure "$URL"; ok
+  is_vendor || false
+  SS_VET_ACCEPT="$NEW" ensure "$URL"; ok
+  is_clone || false
+  [ "$(record)" = "$NEW" ] || false
+  run holdmark
+  [ "$status" -ne 0 ]
 }
 
 @test "a dir inside a tool's config is refused" {

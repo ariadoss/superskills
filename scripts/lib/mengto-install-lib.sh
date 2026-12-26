@@ -7,8 +7,11 @@
 #   absent    nothing there                         vetted clone; else vendor copy
 #   vendor    copy of vendor/mengto-skills (marker) retry the vetted clone, unless
 #                                                   held: then only on --upgrade
-#   real      .git present                          leave it; --upgrade re-vets
-#   other     anything else                         leave it alone
+#   real      .git whose origin is the upstream     leave it; --upgrade re-vets
+#   other     anything else, other git repos too    leave it alone
+#
+# SS_VET_ACCEPT (setup --accept) ignores the hold and vets exactly that commit,
+# even after upstream has moved on.
 #
 # The clone is third-party data: nothing in it is run, sourced or installed, and
 # nothing is linked into any tool. It lives outside every tool's directory so
@@ -26,9 +29,14 @@ if ! declare -F log >/dev/null 2>&1; then
     log() { echo "$@"; }
 fi
 
-# mengto_install_state <dir> → real | vendor | absent | other
+# mengto_install_state <dir> [url] → real | vendor | absent | other
 mengto_install_state() {
-    if [ -d "$1/.git" ]; then echo real
+    local url="${2:-$MENGTO_UPSTREAM_URL_DEFAULT}"
+    if [ -d "$1/.git" ]; then
+        # The config file alone, so an insteadOf rewrite never changes the answer.
+        if [ "$(vet_gate_git config --file "$1/.git/config" --get remote.origin.url 2>/dev/null)" = "$url" ]
+        then echo real
+        else echo other; fi
     elif [ -f "$1/$MENGTO_VENDOR_MARKER" ]; then echo vendor
     elif [ -e "$1" ] || [ -L "$1" ]; then echo other
     else echo absent; fi
@@ -99,7 +107,6 @@ _mengto_move_in() {
 # usable (or the run was skipped), 1 when nothing could be installed.
 mengto_ensure() {
     local dir="$1" vendor="$2" url="$MENGTO_UPSTREAM_URL_DEFAULT" upgrade=0 rc=0
-    local state base held
     shift 2
     while [ $# -gt 0 ]; do
         case "$1" in --upgrade) upgrade=1 ;; ?*) url="$1" ;; esac
@@ -110,8 +117,25 @@ mengto_ensure() {
         log "  [error] mengto: $dir must be an absolute path outside every tool's directory"
         return 1
     fi
-    state="$(mengto_install_state "$dir")"
+    if ! vet_gate_lock "$MENGTO_RECORD"; then
+        log "  [warn] mengto: another run holds the lock; skipped"
+        return 0
+    fi
+    _mengto_ensure_locked "$dir" "$vendor" "$url" "$upgrade" || rc=$?
+    vet_gate_unlock "$MENGTO_RECORD"
+    return "$rc"
+}
+
+# The state is read here, under the lock, so no other run changes it underneath.
+_mengto_ensure_locked() {
+    local dir="$1" vendor="$2" url="$3" upgrade="$4" rc=0
+    local state base held accept="" rev=HEAD
+    if _vet_is_sha "${SS_VET_ACCEPT:-}"; then accept="$SS_VET_ACCEPT" rev="$SS_VET_ACCEPT"; fi
+    state="$(mengto_install_state "$dir" "$url")"
     case "$state" in
+        absent)
+            # A hold describes an install that is gone.
+            rm -f "$(_mengto_hold_file)" ;;
         other)
             log "  [warn] mengto: $dir is not a superskills install; left alone"
             return 0 ;;
@@ -121,19 +145,16 @@ mengto_ensure() {
                 return 0
             fi ;;
         vendor)
-            if [ "$upgrade" -eq 0 ] && held="$(head -n 1 "$(_mengto_hold_file)" 2>/dev/null)"; then
+            if [ "$upgrade" -eq 0 ] && [ -z "$accept" ] \
+                && held="$(head -n 1 "$(_mengto_hold_file)" 2>/dev/null)"; then
                 log "  [info] mengto: the clone is held at $held; $(_mengto_review_hint "$held")"
                 return 0
             fi ;;
     esac
 
-    if ! vet_gate_lock "$MENGTO_RECORD"; then
-        log "  [warn] mengto: another run holds the lock; skipped"
-        return 0
-    fi
     base="$(vet_gate_record_get "$MENGTO_RECORD")" || base="-"
     # Called directly: VET_GATE_STAGED is lost in $(...).
-    vet_gate_promote "$MENGTO_RECORD" "$url" "$dir" "$base" || rc=$?
+    vet_gate_promote "$MENGTO_RECORD" "$url" "$dir" "$base" "$rev" || rc=$?
     case "$rc" in
         0)
             rm -f "$(_mengto_hold_file)"
@@ -163,6 +184,5 @@ mengto_ensure() {
                 rc=1
             fi ;;
     esac
-    vet_gate_unlock "$MENGTO_RECORD"
     return "$rc"
 }
