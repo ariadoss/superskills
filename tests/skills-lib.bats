@@ -244,6 +244,19 @@ MD
 }
 
 
+@test "marketing_skill_files names an unreadable directory, fails, and still lists the rest" {
+  M="$BATS_TEST_TMPDIR/locked-mk"
+  mkdir -p "$M/seo/local" "$M/seo/locked"
+  printf -- '---\nname: n\n---\n' > "$M/seo/local/SKILL.md"
+  chmod 000 "$M/seo/locked"
+  run marketing_skill_files "$M"
+  chmod 755 "$M/seo/locked"
+  [ "$status" -eq 1 ] || false
+  [[ "$output" == *"seo/locked: Permission denied"* ]] || false
+  [[ "$output" == *"cannot read all of $M"* ]] || false
+  [[ "$output" == *"$M/seo/local/SKILL.md"* ]] || false
+}
+
 # ── skill_names_from_files (batch form of skill_name_from) ──
 
 @test "skill_names_from_files matches skill_name_from on edge cases" {

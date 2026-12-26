@@ -112,7 +112,7 @@ source_files() {
   case "$1" in
     skills)    one_level "$ROOT/skills" 2 ;;
     design)    one_level "$ROOT/design-skills" 2 ;;
-    marketing) marketing_skill_files "$ROOT/marketing-skills" ;;
+    marketing) marketing_skill_files "$ROOT/marketing-skills" || true ;;
     gstack)    one_level "$GSTACK_DIR" 2 ;;
     mengto)    one_level "$MENGTO_TREE" 3 ;;
   esac

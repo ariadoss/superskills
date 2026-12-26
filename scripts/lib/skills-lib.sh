@@ -550,13 +550,19 @@ link_skill_cursor() {
 # generated plugin-skills/ shim tree and vendored project environments
 # (.venv, node_modules), which a skill's own tooling may create in-tree.
 marketing_skill_files() {
-  local root="${1%/}"
+  local root="${1%/}" found rc=0
   case "$root" in *$'\n'*) echo "marketing_skill_files: path contains a newline: $root" >&2; return 1 ;; esac
   [ -d "$root" ] || return 0
   # Run from inside the root so the plugin-skills prune is the literal "./plugin-skills";
   # a root path containing [ ] * ? would otherwise be read as a -path glob.
-  (cd "$root" && find . \( -name .venv -o -name node_modules -o -path ./plugin-skills \) -prune -o \
-    -name SKILL.md -type f -print 2>/dev/null) | sed "s|^\.|$(printf '%s' "$root" | sed 's/[&|\\]/\\&/g')|" | LC_ALL=C sort
+  found="$(cd "$root" && find . \( -name .venv -o -name node_modules -o -path ./plugin-skills \) -prune -o \
+    -name SKILL.md -type f -print)" || rc=1
+  if [ -n "$found" ]; then
+    printf '%s\n' "$found" | sed "s|^\.|$(printf '%s' "$root" | sed 's/[&|\\]/\\&/g')|" | LC_ALL=C sort
+  fi
+  # find has already named what it could not read.
+  if [ "$rc" -ne 0 ]; then echo "marketing_skill_files: cannot read all of $root; the list is incomplete" >&2; fi
+  return "$rc"
 }
 
 # prune_dangling_links <base_dir> <source_dir>

@@ -374,6 +374,15 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
   [ "$(printf '%s\n' "$output" | grep '^typography')" = "typography"$'\t'"Type scale rules." ]
 }
 
+@test "an unreadable marketing directory is reported and the rest of the pack still lists" {
+  mkdir -p "$FX/marketing-skills/seo/locked"; chmod 000 "$FX/marketing-skills/seo/locked"
+  run bash "$SCRIPT" --root "$FX" marketing
+  chmod 755 "$FX/marketing-skills/seo/locked"
+  [ "$status" -eq 0 ] || { echo "$output"; false; }
+  [[ "$output" == *"locked: Permission denied"* ]] || false
+  [[ "$output" == *"seo-audit"$'\t'"Audit a site for SEO."* ]] || false
+}
+
 @test "the loader skill handles unload" {
   grep -q 'unload <pack|skill>' "$REPO_ROOT/skills/superskills/SKILL.md"
 }
