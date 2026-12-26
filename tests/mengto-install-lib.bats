@@ -161,7 +161,7 @@ no_tool_entry() {
   ensure "$GONE"
   [ "$status" -eq 1 ] || false
   [ ! -e "$D" ] || false
-  [[ "$output" == *"[error]"* ]]
+  [[ "$output" == *"[error]"* ]] || false
 }
 
 @test "vendor: a later run promotes it to a vetted clone" {
@@ -259,7 +259,7 @@ no_tool_entry() {
   mkdir -p "$D"; echo mine > "$D/file"
   ensure "$URL" --upgrade; ok
   [ "$(names_in "$D")" = "file " ] || false
-  [[ "$output" == *"[warn]"* ]]
+  [[ "$output" == *"[warn]"* ]] || false
 }
 
 # A git repo at $D that was cloned from somewhere else.
