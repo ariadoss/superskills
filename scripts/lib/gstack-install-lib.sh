@@ -208,6 +208,13 @@ _gstack_upgrade_locked() {
     esac
 
     if _gstack_has_local_work "$dir" "$base"; then keep=keep; fi
+    # Nothing to swap: upstream, the record and a clean install are one commit.
+    if [ -z "$keep" ] && ! gstack_drifted "$dir" \
+        && [ "$(vet_gate_report_head "$(vet_gate_report_path "$GSTACK_RECORD")")" = "$(_gstack_head "$dir")" ]; then
+        rm -rf "$VET_GATE_STAGED"
+        log "  [ok] gstack is already current ($(cat "$dir/VERSION" 2>/dev/null))"
+        return 0
+    fi
     rc=0
     _gstack_swap "$dir" "$keep" || rc=$?
     case "$rc" in

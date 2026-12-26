@@ -779,3 +779,17 @@ SH
   [ "$(git -C "$G" rev-parse HEAD)" = "$OLD" ] || false
   [ ! -e "$HOME/.claude/skills/browse" ]
 }
+
+@test "upgrade: nothing new upstream leaves the install in place" {
+  installed; BEFORE="$(snapshot)"
+  upgrade; ok
+  untouched || false
+  [ ! -e "$DEST/.setup-ran" ]
+}
+
+@test "upgrade: a drifted install is replaced even when upstream has not moved" {
+  installed
+  git -C "$DEST" -c user.name=t -c user.email=t@t commit -q --allow-empty -m drift
+  upgrade; ok
+  [ "$(head_of)" = "$OLD" ]
+}
