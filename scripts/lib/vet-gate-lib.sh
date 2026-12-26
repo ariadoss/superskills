@@ -256,6 +256,22 @@ _vet_drop_held() {
     rm -rf "$1/held/$2-"$hex40 "$1/held/$2-unknown"
 }
 
+# vet_gate_keep_held <name> <tree> <sha> — move a held tree to
+# <state>/held/<name>-<sha>, replacing this name's older ones. Never fatal.
+vet_gate_keep_held() {
+    local state
+    state="$(_vet_state)"
+    mkdir -p "$state/held" && _vet_drop_held "$state" "$1"
+    if mv "$2" "$state/held/$1-$3" 2>/dev/null; then
+        log "  [hold] $1: held tree kept at $state/held/$1-$3"
+    else
+        log "  [warn] $1: could not keep the held tree at $state/held/$1-$3"
+    fi
+}
+
+# vet_gate_drop_held <name> — after a pass: the unvetted tree has no reason to stay.
+vet_gate_drop_held() { _vet_drop_held "$(_vet_state)" "$1"; }
+
 # vet_gate_promote <name> <url> <dir> <base|-> [rev]
 # [rev] (a commit or tag) is vetted instead of the branch tip.
 #   0  the vetted tree is at $VET_GATE_STAGED; the caller moves it to <dir>.
@@ -326,12 +342,7 @@ _vet_promote() {
         exit 0
     fi
 
-    _vet_drop_held "$state" "$name"
-    if mv "$tree" "$state/held/$name-$sha" 2>/dev/null; then
-        log "  [hold] $name: held tree kept at $state/held/$name-$sha"
-    else
-        log "  [warn] $name: could not keep the held tree at $state/held/$name-$sha"
-    fi
+    vet_gate_keep_held "$name" "$tree" "$sha"
     exit 1
 }
 

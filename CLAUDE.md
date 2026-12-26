@@ -101,7 +101,7 @@ scan or copy one any other way, and never add a second gate path.
   when there is none. Anything short of a pass is a hold, and a hold leaves the
   install or snapshot as it was. A first install falls back to the vendored
   snapshot.
-- Review a hold with `/vet-skill`. Installers and the MengTo sync keep the held
+- Review a hold with `/vet-skill`. Installers and the MengTo and Strix syncs keep the held
   tree under `~/.superskills/held/`. Every run writes a report under
   `~/.superskills/vetted/reports/`.
 - Accepting a hold means recording that exact commit. Only the user decides it.
@@ -190,9 +190,9 @@ are intentionally dropped. Refresh deliberately (never automatically):
 ```
 
 The sync puts `strix/skills/` and `LICENSE` through the vet gate, diffed against
-the commit pinned in `UPSTREAM`. A hold changes nothing and keeps no held tree:
-read the report it names with `/vet-skill`, and only after that review rerun
-with `--accept-findings <sha>`. It refuses a `--tag` that is not a tag, and a
+the commit pinned in `UPSTREAM`. A hold changes nothing and keeps the tree under
+`~/.superskills/held/`: review it with `/vet-skill`, and only after that review
+rerun with `--accept-findings <sha>`. It refuses a `--tag` that is not a tag, and a
 tag that moved off the pin unless `--force` is passed.
 
 It copies only `strix/skills/**.md` and `LICENSE`, leaving everything else out,

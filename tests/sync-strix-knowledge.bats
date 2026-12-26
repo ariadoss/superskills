@@ -86,7 +86,11 @@ steer() {
   says "[hold] strix-knowledge: new block-floor finding"
   says "report at $SS_VETTED_DIR/reports/strix-knowledge.json"
   says "held at $REV2; vendor/strix-knowledge is unchanged"
+  says "held tree kept at $SS_VET_STATE_DIR/held/strix-knowledge-$REV2" || false
+  [ -f "$SS_VET_STATE_DIR/held/strix-knowledge-$REV2/strix/skills/vulnerabilities/bad.md" ] || false
   unchanged
+  sync --tag v2 --accept-findings "$REV2"; ok
+  [ ! -e "$SS_VET_STATE_DIR/held/strix-knowledge-$REV2" ]
 }
 
 @test "a steering LICENSE holds the sync" {

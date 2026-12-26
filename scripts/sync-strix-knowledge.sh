@@ -21,7 +21,8 @@
 #      uncommitted changes under vendor/strix-knowledge (nothing is lost).
 #   2. Shallow-clone that tag and put strix/skills/ and LICENSE through the vet
 #      gate (scripts/lib/vet-gate-lib.sh), diffed against the commit pinned in
-#      UPSTREAM. A hold changes nothing here.
+#      UPSTREAM. A hold changes nothing here and keeps the tree under
+#      ~/.superskills/held/.
 #   3. Copy ONLY strix/skills/**.md into skills/ here (dropping __init__.py and
 #      .gitkeep) and LICENSE, by blob from the scanned commit, and regenerate
 #      UPSTREAM and INDEX.md.
@@ -211,6 +212,11 @@ REPORT="$(vet_gate_report_path "$NAME")"
 rc=0
 vet_gate_check "$NAME" "$CLONE" "$BASE" "$REPORT" strix/skills/ LICENSE || rc=$?
 HEAD_SHA="$(vet_gate_report_head "$REPORT")" || die "the gate reported no commit; see $REPORT"
+if [ "$rc" -eq 0 ]; then
+  vet_gate_drop_held "$NAME"
+else
+  vet_gate_keep_held "$NAME" "$CLONE" "$HEAD_SHA"
+fi
 vendor_sync_accept_ok "$ACCEPT" "$HEAD_SHA" \
   || die "--accept-findings $ACCEPT is not the scanned commit $HEAD_SHA"
 [ "$rc" -eq 0 ] || die "held at $HEAD_SHA; vendor/strix-knowledge is unchanged"
