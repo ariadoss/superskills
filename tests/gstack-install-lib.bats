@@ -299,6 +299,17 @@ ran_upstream() { find "$BATS_TEST_TMPDIR" \( -name .setup-ran -o -name .config-r
   [ ! -e "$SS_VET_STATE_DIR/holds/gstack" ]
 }
 
+@test "gate: the sha gstack just accepted and installed never becomes mengto's rev" {
+  publish_steering
+  ensure; ok
+  held="$NEW"
+  SS_VET_ACCEPT="$held" ensure; ok
+  [ "$(head_of)" = "$held" ] || false
+  source "$REPO_ROOT/scripts/lib/mengto-install-lib.sh"
+  SS_VET_ACCEPT="$held" run _mengto_accept
+  [ "$status" -ne 0 ]
+}
+
 @test "gate: an accept still reaches the reviewed commit through the report once the install is gone" {
   publish_steering
   ensure; ok
