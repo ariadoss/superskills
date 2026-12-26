@@ -303,7 +303,7 @@ vet_gate_promote() {
 # Runs in its own subshell, so its traps never replace the caller's.
 _vet_promote() {
     name="$1" url="$2" dir="$3" base="$4" rev="${5:-HEAD}"
-    state="$(_vet_state)" owned="" staging=""
+    state="$(_vet_state)" owned="" staging="" partial=""
     out="$state/staging/$name.vetted" copy="$(_vet_copy_dir "$name" "$dir")"
     report="$(vet_gate_report_path "$name")"
 
@@ -314,7 +314,7 @@ _vet_promote() {
         fi
         owned="$name"
     fi
-    trap 'rm -rf ${staging:+"$staging"}; if [ -n "$owned" ]; then vet_gate_unlock "$owned"; fi' EXIT
+    trap 'rm -rf ${staging:+"$staging"} ${partial:+"$partial"}; if [ -n "$owned" ]; then vet_gate_unlock "$owned"; fi' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
 
@@ -336,7 +336,9 @@ _vet_promote() {
             # The one tree allowed beside <dir>: it has passed, and one level
             # down it cannot load as a skill.
             log "  [warn] $name: $state is on another device than $dir; copying the vetted tree across"
-            mkdir -p "$copy" && cp -Rp "$tree" "$copy/tree" || { rm -rf "$copy"; exit 2; }
+            partial="$copy"
+            mkdir -p "$copy" && cp -Rp "$tree" "$copy/tree" || exit 2
+            partial=""
         fi
         _vet_drop_held "$state" "$name"  # unvetted, no reason to stay
         exit 0
@@ -359,12 +361,28 @@ vet_gate_swap_in() {
     VET_GATE_PREV="" VET_GATE_PARKED=0
     if [ -e "$dir" ]; then
         VET_GATE_PREV="$(_vet_state)/prev/$name-$(date +%Y%m%d%H%M%S)-$$"
-        mkdir -p "$(dirname "$VET_GATE_PREV")" && mv "$dir" "$VET_GATE_PREV" || return 1
-        VET_GATE_PARKED=1
+        _vet_park "$dir" "$VET_GATE_PREV" || return 1
     fi
     if ! { mkdir -p "$(dirname "$dir")" && mv "$VET_GATE_STAGED" "$dir"; }; then
         vet_gate_rollback "$name" "$dir" || true
         return 1
+    fi
+    # The staging dir beside <dir>, when the tree came across devices.
+    rmdir "$(_vet_copy_dir "$name" "$dir")" 2>/dev/null || true
+}
+
+# Move <dir> to <prev>. Across devices mv would copy, and an interrupted copy
+# would sit at <prev> looking whole, so copy under .part and rename.
+_vet_park() {
+    mkdir -p "$(dirname "$2")" || return 1
+    if _vet_same_device "$(dirname "$1")" "$(dirname "$2")"; then
+        mv "$1" "$2" || return 1
+        VET_GATE_PARKED=1
+    else
+        cp -Rp "$1" "$2.part" && mv "$2.part" "$2" || { rm -rf "$2.part"; return 1; }
+        # Set first: rollback restores <dir> if removing it stops part way.
+        VET_GATE_PARKED=1
+        rm -rf "$1" || { vet_gate_rollback "" "$1" || true; return 1; }
     fi
 }
 
@@ -373,6 +391,7 @@ vet_gate_swap_in() {
 # a half-copied parked tree must not replace the real one.
 vet_gate_rollback() {
     local name="$1" dir="$2"
+    if [ -n "${VET_GATE_PREV:-}" ]; then rm -rf "$VET_GATE_PREV.part"; fi
     [ -n "${VET_GATE_PREV:-}" ] && { [ -e "$VET_GATE_PREV" ] || [ -L "$VET_GATE_PREV" ]; } || return 0
     if [ -e "$dir" ] || [ -L "$dir" ]; then
         [ "$VET_GATE_PARKED" = 1 ] || return 0

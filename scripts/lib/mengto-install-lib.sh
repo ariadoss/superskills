@@ -86,17 +86,16 @@ _mengto_review_hint() {
 }
 
 # Copied beside <dir> and renamed, so an interrupted copy is never taken for one.
-_mengto_from_vendor() {
-    local dir="$1" vendor="$2" tmp="$1.copy-$$"
-    [ -d "$vendor" ] || return 1
+_mengto_from_vendor() (
+    dir="$1" vendor="$2" tmp="$1.copy-$$"
+    [ -d "$vendor" ] || exit 1
     rm -rf "$tmp"
-    if mkdir -p "$(dirname "$dir")" && cp -R "$vendor" "$tmp" \
-        && touch "$tmp/$MENGTO_VENDOR_MARKER" && mv "$tmp" "$dir"; then
-        return 0
-    fi
-    rm -rf "$tmp"
-    return 1
-}
+    trap 'rm -rf "$tmp"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    mkdir -p "$(dirname "$dir")" && cp -R "$vendor" "$tmp" \
+        && touch "$tmp/$MENGTO_VENDOR_MARKER" && mv "$tmp" "$dir" || exit 1
+)
 
 # mengto_ensure <dir> <vendor_dir> [url] [--upgrade] → 0 when <dir> was left
 # usable (or the run was skipped), 1 when nothing could be installed.

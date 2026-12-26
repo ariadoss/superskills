@@ -570,3 +570,42 @@ swap_ready() {
   vet_gate_swap_in demo "$D"; vet_gate_commit demo
   [ "$(names_in "$PREV_DIR" | wc -w | tr -d ' ')" = 2 ]
 }
+
+# --- leftovers ---
+
+@test "a swap from another device leaves no staging dir beside the install" {
+  publish_clean
+  _vet_same_device() { return 1; }
+  vet_gate_promote demo "$URL" "$D" "$BASE" >/dev/null
+  vet_gate_swap_in demo "$D"
+  [ ! -e "$(dirname "$D")/.vet-copy-demo" ]
+}
+
+@test "an interrupted copy across devices leaves no staging dir beside the install" {
+  publish_clean
+  _vet_same_device() { return 1; }
+  cp() { mkdir -p "$3"; exit 130; }
+  run vet_gate_promote demo "$URL" "$D" "$BASE"
+  [ "$status" -eq 130 ] || false
+  [ -z "$(siblings)" ]
+}
+
+@test "an interrupted park across devices keeps the install and drops the partial copy" {
+  swap_ready
+  _vet_same_device() { return 1; }
+  # Either way of copying stops part way, as under Ctrl-C.
+  cp() { mkdir -p "$3"; exit 130; }
+  mv() { mkdir -p "$2"; exit 130; }
+  ( trap 'vet_gate_rollback demo "$D"' EXIT; vet_gate_swap_in demo "$D" ) || true
+  [ -f "$D/old.txt" ] || false
+  [ -z "$(names_in "$PREV_DIR")" ]
+}
+
+@test "a park across devices moves the install to prev and the new tree in" {
+  swap_ready
+  _vet_same_device() { return 1; }
+  vet_gate_swap_in demo "$D"
+  [ -f "$VET_GATE_PREV/old.txt" ] || false
+  [ -f "$D/SKILL.md" ] || false
+  [ ! -e "$VET_GATE_PREV.part" ]
+}

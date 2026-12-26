@@ -496,3 +496,11 @@ run_setup() {
   run downloaded
   [ "$status" -ne 0 ]
 }
+
+@test "an interrupted vendor copy leaves nothing beside the install" {
+  dest="$BATS_TEST_TMPDIR/leftover/mengto"
+  cp() { command cp "$@"; exit 130; }
+  run _mengto_from_vendor "$dest" "$VENDOR"
+  [ "$status" -eq 130 ] || { echo "$status $output"; return 1; }
+  [ -z "$(ls -A "$(dirname "$dest")")" ]
+}
