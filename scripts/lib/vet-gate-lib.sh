@@ -203,11 +203,10 @@ _vet_lock_mine() { [ "$(cat "$(_vet_lock_path "$1")" 2>/dev/null)" = "$$" ]; }
 # _vet_older <path> <minutes>
 _vet_older() { [ -n "$(find "$1" -prune -mmin +"$2" 2>/dev/null)" ]; }
 
-# Stale: its process is gone, it is over an hour old (a reused PID would hold it
-# forever), or it is still empty after a minute (killed before writing).
+# Stale: its process is gone, or it is still empty after a minute (killed before
+# writing). A live holder keeps it however long its run takes.
 _vet_lock_stale() {
     local holder
-    _vet_older "$1" 60 && return 0
     holder="$(cat "$1" 2>/dev/null)" || return 1
     if [ -z "$holder" ]; then _vet_older "$1" 1; else ! kill -0 "$holder" 2>/dev/null; fi
 }

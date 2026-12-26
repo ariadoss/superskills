@@ -43,6 +43,8 @@ held() { names_in "$HELD"; }
 hold_lock_elsewhere() {
   mkdir -p "$(dirname "$LOCK")"; sleep 60 3>&- & OTHER=$!; echo "$OTHER" > "$LOCK"
 }
+# age <path> <seconds>: set its mtime that far back.
+age() { python3 -c 'import os,sys,time; t=time.time()-int(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$1" "$2"; }
 # A stand-in superskills tree whose gate prints $1 and exits $2.
 fake_root() {
   FAKE="$BATS_TEST_TMPDIR/fake-root"; mkdir -p "$FAKE/scripts"
@@ -310,18 +312,33 @@ env_accept() { SS_VET_ACCEPT="$1" vet_gate_accept_for demo; }
   [ ! -e "$LOCK" ]
 }
 
-@test "a lock or guard left too long is taken over, a fresh one is not" {
-  mkdir -p "$(dirname "$LOCK")"
-  : > "$LOCK"
+@test "a live holder keeps its lock however old it is" {
+  hold_lock_elsewhere; age "$LOCK" 7200
+  run vet_gate_lock demo
+  kill "$OTHER"; wait "$OTHER" 2>/dev/null || true
+  [ "$status" -eq 1 ] || false
+  [ "$(cat "$LOCK")" = "$OTHER" ]
+}
+
+@test "an empty lock is taken over after a minute, not before" {
+  mkdir -p "$(dirname "$LOCK")"; : > "$LOCK"
+  age "$LOCK" 30
   run vet_gate_lock demo
   [ "$status" -eq 1 ] || false
-  touch -t 202001010000 "$LOCK"
+  age "$LOCK" 130
   vet_gate_lock demo
-  vet_gate_unlock demo
-  hold_lock_elsewhere; mkdir "$LOCK.break"
-  touch -t 202001010000 "$LOCK" "$LOCK.break"
+  [ "$(cat "$LOCK")" = "$$" ]
+}
+
+@test "a fresh break guard is left alone, an hour-old one is cleared" {
+  mkdir -p "$(dirname "$LOCK")"; sh -c 'echo $$' > "$LOCK"; dead="$(cat "$LOCK")"
+  mkdir "$LOCK.break"
+  run vet_gate_lock demo
+  [ "$status" -eq 1 ] || false
+  [ -d "$LOCK.break" ] || false
+  [ "$(cat "$LOCK")" = "$dead" ] || false
+  age "$LOCK.break" 7200
   vet_gate_lock demo
-  kill "$OTHER"; wait "$OTHER" 2>/dev/null || true
   [ "$(cat "$LOCK")" = "$$" ] || false
   [ ! -e "$LOCK.break" ]
 }
