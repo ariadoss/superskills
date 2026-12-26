@@ -379,7 +379,8 @@ gstack_drift_warn() {
 
 # gstack_ensure <dir> <vendor_dir> [url] [--upgrade] — drive the state machine.
 # Exit 0 when gstack is usable (real or vendor) or the run was skipped, 1 when
-# nothing could be installed, 130/143 when interrupted in the clone.
+# nothing could be installed, 130/143 when interrupted in the clone, the move-in
+# or the vendor copy.
 gstack_ensure() {
     local dir="$1" vendor="$2" url="$GSTACK_UPSTREAM_URL_DEFAULT" upgrade=0 rc=0 run_setup=0
     shift 2
@@ -420,7 +421,8 @@ _gstack_ensure_locked() {
             return 0 ;;
         partial)
             aside="$(_vet_stamped_path "${dir}.broken")"
-            # Going on would delete it: both the move-in and the vendor copy remove $dir.
+            # Going on would be wrong: the move-in replaces $dir, and the vendor copy
+            # refuses a taken one.
             if ! mv "$dir" "$aside"; then
                 log "  [warn] gstack dir $dir has no VERSION and could not be moved to $aside; left as it is. Move it somewhere safe, then run ./setup again"
                 return 1
