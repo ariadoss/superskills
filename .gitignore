@@ -3,6 +3,8 @@
 .daily-qa-last-run
 daily-qa-reports/
 .superpowers/
+# a killed sync-mengto-skills.sh build, beside the snapshot
+vendor/.mengto-sync.*/
 qa-full-reports/
 evals/results/
 dist/

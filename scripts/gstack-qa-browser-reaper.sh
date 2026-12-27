@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # gstack-qa-browser-reaper.sh — reap idle gstack QA browsers.
 #
-# gstack's /qa, /browse, and /benchmark skills launch a persistent per-project
+# gstack's /browse and /benchmark skills launch a persistent per-project
 # "Chrome for Testing" browser under ~/.gstack/chromium-profile-<name>. The
 # profile dir is meant to persist (keeps logins/cookies between runs), but the
 # browser *process* has no idle teardown: when a skill or Claude session ends

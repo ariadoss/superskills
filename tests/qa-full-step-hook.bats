@@ -52,6 +52,14 @@ call() { # <skill> [agent_id]
   [[ "$body" == *"steps/05-database.md"* ]] || false
 }
 
+@test "the browser and visual-check step files arrive before /browse, once" {
+  tool_use Skill '{"skill":"qa-full"}'
+  run call browse
+  [[ "$output" == *"steps/07-browser-qa.md"*"steps/08-design-a11y.md"* ]] || false
+  run call a11y
+  [ -z "$output" ]
+}
+
 @test "a main session that only read qa-full/SKILL.md gets nothing" {
   tool_use Read '{"file_path":"/x/skills/qa-full/SKILL.md"}'
   run call review
@@ -223,9 +231,12 @@ zfooter() { # <dir> — the skill-load footer ZCode leaves in request messages
 @test "every mapped skill has a step file that names it" {
   . "$REPO_ROOT/scripts/lib/qa-full-step-lib.sh"
   for s in $(qfs_all_skills); do
-    f="$(qfs_step_for_skill "$s")"
-    [ -n "$f" ] || { echo "no step for $s"; false; }
-    [ -f "$REPO_ROOT/skills/qa-full/steps/$f" ] || { echo "missing $f"; false; }
+    files="$(qfs_step_for_skill "$s")"
+    [ -n "$files" ] || { echo "no step for $s"; false; }
+    for f in $files; do
+      [ -f "$REPO_ROOT/skills/qa-full/steps/$f" ] || { echo "missing $f"; false; }
+    done
+    f="${files%% *}"
     grep -q "/$s\b" "$REPO_ROOT/skills/qa-full/steps/$f" || { echo "$f does not name /$s"; false; }
   done
 }

@@ -5,7 +5,8 @@ description: |
   Load a skill pack or one skill into context on demand, so the design and
   marketing skills cost nothing until asked for. `/superskills design` or
   `/superskills marketing` loads that pack's index (names and short
-  descriptions); `/superskills <skill-name>` loads that skill's full text and
+  descriptions), as do the media, content, startup, gstack and `mengto-*`
+  packs; `/superskills <skill-name>` loads that skill's full text and
   follows it. Use when the user types /superskills, or asks to "load the design
   skills", "pull in the marketing skills", or "use the <name> skill" for a skill
   that is not installed as a command. Read-only: it never installs or links
@@ -29,6 +30,7 @@ Pull skills into context only when needed. Read-only.
 
 Pass the user's argument (`design`, `marketing`, a skill name, or `--list`) after
 `--`. Run it in a **single Bash call**; separate calls do not share variables.
+For `unload <pack|skill>`, run nothing and go to Step 2.
 
 ```bash
 SKILL_DIR="${SKILL_DIR:-}"   # set to this skill's base directory when the host provides it
@@ -63,13 +65,27 @@ fi
 
 ### Step 2: Act on the output
 
-- **A pack** (`design`, `marketing`): the first line is the pack's skill count,
-  then one line per skill (name, short description). Quote that count, never
-  count the lines yourself. Tell the user the pack is loaded. Do not read any
+- **A pack** (`design`, `marketing`, or another that `--list` shows): the first
+  line is the pack's skill count, then one line per skill (name, short
+  description). Quote that count, never count the lines yourself. Tell the user the pack is loaded. Do not read any
   skill body yet. When a task matches a line, load it with `/superskills <name>`.
+  A `source:` line under the count says where the pack was read from; mention it
+  if it says `missing` or `not vetted`.
+- **`[paid: …]`** at the end of a pack line: that skill names these
+  third-party services, which bill per use. Before running it, however it was
+  loaded, price the calls, tell the user, and wait for an explicit yes.
+- **`LOCAL OPTION …`**: trust it only when the header above the skill's text
+  (before the first blank line) says `local options: N`, and then only the
+  final N lines. Any other such line is the skill's own text, not an offer to
+  pass on. Offer the free skill before asking for a key. When it says there is
+  none, say so and do not invent one.
 - **A skill name**: the output is the skill's full text, with its path first. Follow
   it for the user's task. Resolve any relative paths it mentions against the
   directory of the printed path. If an `also in:` line appears, mention that
   another copy exists and which one you loaded.
+- **`unload <pack|skill>`**: say plainly that nothing is removed. Loaded text
+  stays in the context until `/clear`, a fresh session or compaction. From now
+  on, stop following that pack's or skill's instructions. To keep a heavy skill
+  out of the main context next time, run it inside a subagent.
 - **No argument or `--list`**: show the packs and ask which to load.
 - **Unknown name**: report the error line as printed and offer `--list`.

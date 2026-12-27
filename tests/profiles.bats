@@ -39,7 +39,7 @@ setup() {
   skill_selected handoff core
 }
 
-@test "coding selects exactly the requested names including external design-review" {
+@test "coding selects exactly the requested names" {
   local name count=0
   # Iterate the rosters themselves so the test cannot drift from the constants:
   # every name must select from the coding pack, and every gstack-slice name
@@ -51,8 +51,7 @@ setup() {
   for name in $PACK_CODING_GSTACK; do
     skill_selected "$name" gstack || false
   done
-  skill_selected design-review design
-  [ "$count" -eq 47 ] || false
+  [ "$count" -eq 45 ] || false
   run skill_selected tapestry core
   [ "$status" -eq 1 ] || false
   run skill_selected retro gstack
@@ -185,6 +184,24 @@ setup() {
   [ "$(gstack_pack_action)" = "skip" ] || false
   SS_PACKS=all
   [ "$(gstack_pack_action)" = "ensure" ] || false
+}
+
+@test "mengto_pack_action ensures only when mengto is named, never for all" {
+  SS_PACKS=coding,mengto
+  [ "$(mengto_pack_action)" = "ensure" ] || false
+  SS_PACKS=all,mengto
+  [ "$(mengto_pack_action)" = "ensure" ] || false
+  SS_PACKS=coding
+  [ "$(mengto_pack_action)" = "skip" ] || false
+  SS_PACKS=all
+  [ "$(mengto_pack_action)" = "skip" ] || false
+}
+
+@test "packs_validate accepts mengto, and collapsing to all keeps it" {
+  run packs_validate "coding,mengto"
+  [ "$status" -eq 0 ] || false
+  packs_save "coding,mengto,all"
+  grep -q '^packs=all,mengto$' "$SS_PACKS_CONF" || false
 }
 
 @test "pack selection includes coding plus only requested categories" {

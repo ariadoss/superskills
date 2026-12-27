@@ -55,8 +55,9 @@ changed) with three deliberate differences:
   rules), **verify** (re-run the same check plus the test
   suite and prove the fix holds). The final verdict is on the *repaired* branch.
 - **Interactive checks actually run.** Because a human is present, the checks
-  `/daily-qa` only *recommends* — `/qa`, `/web-perf`, `/design-review`, the
-  dynamic `/a11y` pass — run here when their triggers fire.
+  `/daily-qa` leaves at report-only or only recommends (the browser test with
+  its fixes, `/web-perf`, the visual check, the dynamic `/a11y` pass) run here
+  when their triggers fire.
 
 This is not an audit skill. It is a full security pipeline, a full performance
 pipeline, a full correctness/test pipeline, and a full browser/design pipeline,
@@ -68,11 +69,10 @@ Each `/name` in the steps below is a skill. Run it by invoking it with the
 Skill tool (for example `Skill(defense)`), then follow the instructions it
 loads. A check counts as run only when that call is in the session; doing the
 check's work by hand from memory is not running it. If a skill cannot be
-invoked here, the check is SKIPPED with the reason. For a triggered `/qa` that
-cannot be loaded, inspect the installed gstack/superskills setup, run its
-available setup step, and retry the Skill call. Ask the user for any setup
-detail only they can provide. If `/qa` remains unavailable, record SKIPPED
-with that evidence and NOT READY.
+invoked here, the check is SKIPPED with the reason. The browser test (Step 7)
+and the visual check (Step 8) are not skills: you do them yourself, and they
+count as run only when browser calls against the running app are in the
+session.
 
 ## Where the steps live, and how to resume
 
@@ -170,8 +170,8 @@ before writing NOT-TRIGGERED.
   `run_in_background`), and poll a detached test run with a Bash loop until it
   finishes. A hand-back or stop-hook message arriving later means you already
   stopped: resume at the next step.
-- **Every check is a foreground Skill call.** Invoke each sub-skill with the
-  Skill tool, in this session, one after another. Do not hand a pipeline check
+- **Every check that is a skill is a foreground Skill call.** Invoke each
+  sub-skill with the Skill tool, in this session, one after another. Do not hand a pipeline check
   to a background agent and wait for its notification, and do not reproduce a
   check by hand: neither counts as running it (the ledger hook looks for the
   Skill call). Independent sub-skills that dispatch their own reviewers are
@@ -183,10 +183,10 @@ before writing NOT-TRIGGERED.
   checks that ran, what they found, what was fixed (with commits), what was
   re-verified, and what was skipped (and why).
 - **An unknown dev URL is a question, not a reason to refuse browser QA.**
-  When `/qa` is triggered, invoke it even if no URL is known. Follow the
+  When the browser test is triggered and no URL is known, follow the
   target-resolution flow in `steps/00-config-and-dev-target.md`, including local setup or a question to the
   user, and resume the same run when the target is available. A triggered
-  `/qa` check that cannot run is NOT READY, never SHIP-READY.
+  browser test that cannot run is NOT READY, never SHIP-READY.
 - **No silent skips — mandatory accounting.** Every check must resolve to
   exactly one of: **RAN-CLEAN** (ran, nothing to fix), **FIXED(n)** (ran, n
   findings fixed and re-verified — list commits), **UNFIXED** (ran, at least one
@@ -197,7 +197,8 @@ before writing NOT-TRIGGERED.
   trigger fired but that neither ran nor was explicitly skipped-with-reason is an
   **unaccounted check ⇒ NOT READY**. "Recommend-only" is not an allowed resting
   state for a *triggered* check. A RAN-CLEAN, FIXED or UNFIXED row stands on
-  the Skill call that ran it; a row with no such call is unaccounted too. The
+  the Skill call that ran it (browser calls for the browser test and visual
+  check rows); a row with no such call is unaccounted too. The
   superskills ledger hook (`hooks/hooks.json` for plugin installs,
   `scripts/install-qa-full-ledger-hook.sh` otherwise) checks this when the
   session stops and sends you back to invoke any check it can't find. Projects may mark specific checks **MANDATORY**
@@ -251,14 +252,14 @@ Read `steps/05-database.md` and follow it in full.
 Trigger: frontend code, new images/fonts/assets, bundler config; server-rendered templates and static JS/CSS count. The `ui` trigger helper decides. Not triggered ⇒ NOT-TRIGGERED, with its "searched ..." line. Triggered ⇒ Read the file.
 Read `steps/06-frontend-perf.md` and follow it in full.
 
-## Step 7: Browser QA pipeline — `/qa` (auto-run if triggered)
+## Step 7: Browser test pipeline (auto-run if triggered)
 
-Trigger: anything a human would QA in a browser: UI/frontend code, pages/routes, forms, HTML-serving handlers, API endpoints the UI consumes, auth/session flows, user-facing config; server-rendered templates and static JS/CSS count. The `ui` trigger helper decides. Not triggered ⇒ NOT-TRIGGERED, with its "searched ..." line. Triggered ⇒ Read the file and invoke `/qa` (not `/qa-only`), even with no dev URL known.
+Trigger: anything a human would QA in a browser: UI/frontend code, pages/routes, forms, HTML-serving handlers, API endpoints the UI consumes, auth/session flows, user-facing config; server-rendered templates and static JS/CSS count. The `ui` trigger helper decides. Not triggered ⇒ NOT-TRIGGERED, with its "searched ..." line. Triggered ⇒ Read the file and test the app in a real browser yourself, even with no dev URL known.
 Read `steps/07-browser-qa.md` and follow it in full.
 
-## Step 8: Design + accessibility pipeline — `/design-review`, `/a11y`
+## Step 8: Design + accessibility pipeline — visual check, `/a11y`
 
-Trigger: `/design-review` when the diff includes UI changes (unless `CLAUDE.md` opts out); `/a11y` when the UI change is heavy and likely to affect assistive tech. Neither ⇒ NOT-TRIGGERED. Otherwise Read the file.
+Trigger: the visual check (desktop and phone width, before/after screenshots) when the diff includes UI changes (unless `CLAUDE.md` opts out); `/a11y` when the UI change is heavy and likely to affect assistive tech. Neither ⇒ NOT-TRIGGERED. Otherwise Read the file.
 Read `steps/08-design-a11y.md` and follow it in full.
 
 ## Step 9: Coverage pipeline — `/test-coverage` + `/playwright`
@@ -286,8 +287,8 @@ Read `steps/10-final-verdict-report.md` and follow it in full.
 - Ending a turn while steps remain, or writing an interim report to dodge the hook.
 - Stopping at the report. A triggered check that found something and did not
   attempt a fix has not run `/qa-full`.
-- Running `/qa-only` where `/qa` / `/design-review` are
-  specified. Report-only is for discovery inside a step, never the step's end.
+- Ending the browser test or visual check at a report. Report-only is for
+  discovery inside a step, never the step's end.
 - Claiming a finding is fixed without re-running the check that found it and
   the fast test tier (fresh evidence, not assertion).
 - Pushing, opening PRs, or merging — that's `/finish-branch` / `/ship`.

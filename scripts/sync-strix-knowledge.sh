@@ -19,10 +19,14 @@
 # What it does:
 #   1. Refuse unless --tag is given, and unless the working tree has no
 #      uncommitted changes under vendor/strix-knowledge (nothing is lost).
-#   2. Shallow-clone that tag, copy ONLY strix/skills/**.md into skills/ here
-#      (dropping __init__.py and .gitkeep), copy LICENSE, regenerate UPSTREAM
-#      and INDEX.md.
-#   3. Remind — never run — ./tests/run.sh (tests/strix-knowledge-vendor.bats
+#   2. Shallow-clone that tag and put strix/skills/ and LICENSE through the vet
+#      gate (scripts/lib/vet-gate-lib.sh), diffed against the commit pinned in
+#      UPSTREAM. A hold changes nothing here and keeps the tree under
+#      ~/.superskills/held/.
+#   3. Copy ONLY strix/skills/**.md into skills/ here (dropping __init__.py and
+#      .gitkeep) and LICENSE, by blob from the scanned commit, and regenerate
+#      UPSTREAM and INDEX.md.
+#   4. Remind — never run — ./tests/run.sh (tests/strix-knowledge-vendor.bats
 #      pins the facts skills/pentest Mode 1 relies on).
 #
 # --regenerate skips the clone and copy: it rewrites only UPSTREAM and
@@ -32,13 +36,16 @@
 # files are exactly its output.
 #
 # Usage: scripts/sync-strix-knowledge.sh --tag v1.9.0 [--repo-url <url>] [--force]
+#        [--accept-findings <sha>]   accept a reviewed hold of exactly that commit
 #        scripts/sync-strix-knowledge.sh --regenerate
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 VENDOR="$REPO_ROOT/vendor/strix-knowledge"
 REPO_URL="https://github.com/usestrix/strix"
 TAG=""
+ACCEPT=""
+NAME="strix-knowledge"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -48,7 +55,10 @@ while [ $# -gt 0 ]; do
     --repo-url) REPO_URL="${2:?}"; shift 2 ;;
     --force) FORCE=1; shift ;;
     --regenerate) REGENERATE=1; shift ;;
-    *) die "unknown flag: $1 (usage: sync-strix-knowledge.sh --tag <tag> [--repo-url <url>] [--force] | --regenerate)" ;;
+    --accept-findings)
+      [[ "${2:-}" =~ ^[0-9a-f]{40}$ ]] || die "--accept-findings takes the 40-hex commit that was reviewed"
+      ACCEPT="$2"; shift 2 ;;
+    *) die "unknown flag: $1 (usage: sync-strix-knowledge.sh --tag <tag> [--repo-url <url>] [--force] [--accept-findings <sha>] | --regenerate)" ;;
   esac
 done
 
@@ -159,45 +169,82 @@ if [ -n "$(git -C "$REPO_ROOT" status --porcelain -- vendor/strix-knowledge 2>/d
   die "vendor/strix-knowledge has uncommitted changes; commit or stash them first"
 fi
 
+{ [ "$TAG" != HEAD ] && [[ ! "$TAG" =~ ^[0-9a-f]{40}$ ]]; } || die "--tag $TAG is not a tag"
+
+# Sourced only past --regenerate, which clones and copies nothing.
+# shellcheck source=lib/vendor-sync-lib.sh
+source "$REPO_ROOT/scripts/lib/vendor-sync-lib.sh"
+# Only the flag accepts a hold, never a value left in the environment.
+export SS_VET_ACCEPT="$ACCEPT"
+
+vendor_sync_begin "$NAME" || die "${VET_GATE_LOCK_ERROR:-another sync is running}; nothing changed"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/strix-sync.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT
+vendor_sync_cleanup_add "$TMP"
+CLONE="$TMP/strix"
+tree_git() { vet_gate_git -C "$CLONE" "$@"; }
 
 echo "==> cloning $REPO_URL at $TAG"
-# '--' keeps a dash-prefixed --repo-url value a positional URL, never a git option.
-git -c core.hooksPath=/dev/null clone --quiet --depth 1 --branch "$TAG" --no-tags -- "$REPO_URL" "$TMP/strix" \
+vet_gate_clone "$REPO_URL" "$CLONE" && vet_gate_checkout "$CLONE" "$TAG" \
   || die "clone failed (does tag $TAG exist upstream?)"
-REV="$(git -C "$TMP/strix" rev-parse HEAD)"
-DATE="$(git -C "$TMP/strix" log -1 --format=%ad --date=short)"
+REV="$(tree_git rev-parse HEAD)"
 
-SRC="$TMP/strix/strix/skills"
-[ -d "$SRC" ] || die "upstream layout changed: no strix/skills/ at $TAG (expected the knowledge tree there)"
+# A tree, so a strix/skills that became a symlink is refused too.
+[ "$(tree_git cat-file -t "$REV:strix/skills" 2>/dev/null)" = tree ] \
+  || die "upstream layout changed: no strix/skills/ at $TAG (expected the knowledge tree there)"
+
+PRIOR_TAG=""
+PRIOR_REV=""
+if [ -f "$VENDOR/UPSTREAM" ]; then
+  PRIOR_TAG="$(sed -n 's/^Tag:[[:space:]]*//p' "$VENDOR/UPSTREAM" | head -1)"
+  PRIOR_REV="$(sed -n 's/^Commit:[[:space:]]*//p' "$VENDOR/UPSTREAM" | head -1 | cut -d' ' -f1)"
+fi
 
 # Tags are mutable upstream: the same tag resolving to a different commit than
 # the vendored pin means the label moved — a deliberate refresh must say so.
-if [ -z "${FORCE:-}" ] && [ -f "$VENDOR/UPSTREAM" ]; then
-  PRIOR_TAG="$(sed -n 's/^Tag:[[:space:]]*//p' "$VENDOR/UPSTREAM" | head -1)"
-  PRIOR_REV="$(sed -n 's/^Commit:[[:space:]]*//p' "$VENDOR/UPSTREAM" | head -1 | cut -d' ' -f1)"
-  if [ "$TAG" = "$PRIOR_TAG" ] && [ -n "$PRIOR_REV" ] && [ "$REV" != "$PRIOR_REV" ]; then
-    die "tag $TAG moved: vendored pin is $PRIOR_REV, upstream now resolves to $REV — pass --force to accept, or pin the new commit deliberately"
-  fi
+if [ -z "${FORCE:-}" ] && [ "$TAG" = "$PRIOR_TAG" ] && [ -n "$PRIOR_REV" ] && [ "$REV" != "$PRIOR_REV" ]; then
+  die "tag $TAG moved: vendored pin is $PRIOR_REV, upstream now resolves to $REV — pass --force to accept, or pin the new commit deliberately"
 fi
+
+# Only what is copied is scanned, against the pin; with no pin, all of it.
+BASE="${PRIOR_REV:--}"
+vet_gate_fetch_base "$CLONE" "$BASE"
+REPORT="$(vet_gate_report_path "$NAME")"
+rc=0
+vet_gate_check "$NAME" "$CLONE" "$BASE" "$REPORT" strix/skills/ LICENSE || rc=$?
+HEAD_SHA="$(vet_gate_report_head "$REPORT")" || die "the gate reported no commit; see $REPORT"
+if [ "$rc" -eq 0 ]; then
+  vet_gate_drop_held "$NAME"
+else
+  vet_gate_keep_held "$NAME" "$CLONE" "$HEAD_SHA"
+fi
+vendor_sync_accept_ok "$ACCEPT" "$HEAD_SHA" \
+  || die "--accept-findings $ACCEPT is not the scanned commit $HEAD_SHA"
+[ "$rc" -eq 0 ] || die "held at $HEAD_SHA; vendor/strix-knowledge is unchanged"
+
+is_selected() {
+  case "$1" in
+    LICENSE|strix/skills/*.md) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+vendor_sync_stage "$VENDOR" strix
+OUT="$VENDOR_SYNC_OUT"
+mkdir -p "$OUT/strix/skills"
+vendor_sync_copy "$CLONE" "$HEAD_SHA" "$OUT" is_selected skip
+mv "$OUT/strix/skills" "$OUT/skills"
+rmdir "$OUT/strix"
+[ -f "$OUT/LICENSE" ] || die "upstream LICENSE missing"
+
+# What UPSTREAM records is the commit the gate scanned.
+REV="$HEAD_SHA"
+DATE="$(tree_git log -1 --format=%ad --date=short "$HEAD_SHA")"
+VENDOR="$OUT" write_metadata
+[ "$PLAYBOOKS" -gt 0 ] || die "upstream layout changed: no .md playbooks under strix/skills/"
 
 echo "==> swapping knowledge tree (markdown only)"
 rm -rf "$VENDOR"
-mkdir -p "$VENDOR/skills"
-# Copy only the knowledge markdown, mirroring the upstream subdir layout.
-( cd "$SRC" && find . -name '*.md' -print0 | while IFS= read -r -d '' f; do
-    mkdir -p "$VENDOR/skills/$(dirname "$f")"
-    cp "$f" "$VENDOR/skills/$f"
-  done )
-cp "$TMP/strix/LICENSE" "$VENDOR/LICENSE" || die "upstream LICENSE missing"
-
-# Fail loudly if any non-knowledge file slipped in (e.g. upstream started
-# shipping .py beside the playbooks and the glob above let it through).
-LEAK="$(find "$VENDOR/skills" -type f ! -name '*.md' | head -1 || true)"
-[ -z "$LEAK" ] || die "non-markdown leaked into the snapshot: $LEAK"
-
-write_metadata
+mv "$OUT" "$VENDOR"
 
 echo "==> vendored $PLAYBOOKS playbooks from $TAG ($REV)"
 echo "next, deliberately:"

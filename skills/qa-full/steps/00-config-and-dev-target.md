@@ -9,8 +9,8 @@ for a `## qa-full` section and honor whatever it states. Example:
 
 - Mandatory checks (must RUN with evidence — a skip is a blocker): `/pentest`, `/defense`
 - Hard perf gate: LCP ≤ 2.5s and INP ≤ 200ms on `/` and `/checkout` (breach blocks)
-- Design: skip `/design-review` (design is owned by the design team, do not auto-fix visuals)
-- Dev URL: http://localhost:3000   (for `/web-perf`, `/qa`, `/a11y`, `/fuzz`)
+- Design: skip the visual check (design is owned by the design team, do not auto-fix visuals)
+- Dev URL: http://localhost:3000   (for `/web-perf`, the browser test, `/a11y`, `/fuzz`)
 - Test/build: `pnpm test` and `pnpm build`
 - Fast tests: `pnpm test:unit`   (unit-only fallback when no related tests are found; Step 2)
 - QA tier: exhaustive
@@ -21,10 +21,11 @@ Recognized settings (all optional; absence = the defaults in the steps below):
   ledger; SKIPPED is a blocker (any step; Step 10 enforces it). MANDATORY
   overrides the check's own diff trigger: run it on the diff even when the
   trigger didn't fire, so NOT-TRIGGERED is not an acceptable state either. Use
-  for compliance-critical surfaces (payments, auth, PII).
+  for compliance-critical surfaces (payments, auth, PII). An older file's `/qa`
+  and `/design-review` mean the Browser test and Visual check rows.
 - **Hard perf gate** — turns a `/web-perf` budget breach that survives the fix
   round from a warning into a blocker (Step 6).
-- **Design: skip `/design-review`** — opt *out* of the visual-fix pass (Step 8)
+- **Design: skip the visual check** (older files say "skip `/design-review`") — opt *out* of the visual-fix pass (Step 8)
   entirely; by default it runs on any UI change. This skips the check (ledger:
   SKIPPED("project opt-out")) — it does not turn it into a report-only run.
 - **Test/build commands** — feed Steps 2 and 10. **Fast tests** — the
@@ -37,7 +38,7 @@ is required.
 
 ## Resolve a dev target for browser checks
 
-Use this flow when a triggered `/fuzz`, `/web-perf`, `/qa`, `/design-review`, or
+Use this flow when a triggered `/fuzz`, `/web-perf`, browser test, visual check, or
 dynamic `/a11y` check needs a running app. Resolve the target once and reuse it;
 keep any server you start alive through the final browser check.
 
@@ -59,9 +60,7 @@ keep any server you start alive through the final browser check.
    the local setup. If it still cannot run, ask for the missing information or
    user action. Only record SKIPPED after documenting discovery and startup
    attempts and the user confirms there is no runnable target or declines the
-   needed setup. For a triggered `/qa`, that SKIPPED result is a NOT READY
+   needed setup. For a triggered browser test, that SKIPPED result is a NOT READY
    blocker: the feature has not been browser-tested.
 
-`/qa` has its own diff-aware target discovery and browser setup. Invoke it
-without a URL when this flow has not resolved one; follow its question or
-setup path rather than replacing browser testing with unit tests or `curl`.
+Never replace browser testing with unit tests or `curl`.

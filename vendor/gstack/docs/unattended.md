@@ -59,15 +59,6 @@ drives still sets `GSTACK_SESSION_KIND=unattended` itself.
   `timing: analytics skipped (...)` instead of writing to a disk that vanishes.
   Point `GSTACK_STATE_ROOT` at a durable directory when you want cross-run
   history (see [state-root.md](state-root.md)).
-- **The autoplan publication guard is named, not faked.** `gstack-skill-start`
-  prints one guard line for /autoplan, chosen by host, not by session kind. On
-  Claude Code with the hook declared in `autoplan/SKILL.md` it prints
-  `autoplan guard: enforced by Claude Code's /autoplan hook ... (GUARD_ENFORCED)`,
-  because the hook denies phase entry there in unattended sessions too. On hosts
-  that do not execute Claude Code hooks it prints `autoplan guard: not enforced
-  by this host; publication order is unverified (GUARD_NOT_INSTALLED)`.
-  `gstack-artifact validate` requires one of the two in an unattended run's
-  `review-record.md`. Claude Code's deny-on-absent behavior is unchanged.
 
 An unknown `GSTACK_SESSION_KIND` value coerces to `interactive` and says so:
 `SESSION_KIND: interactive (unknown kind '<x>')`.
@@ -86,7 +77,7 @@ ends `gate_pending` when it reaches the final gate with no owner reply, because
 the session never approves the gate on its own judgment; when the owner's own
 reply is relayed to it, the session records it with `gstack-autoplan answer
 --by agent:<id> --owner-reply-file <file>` (see the driver steps below).
-`/autoplan --ceo-only` ends `reviewed`: it runs the
+`gstack-autoplan next --ceo-only` ends `reviewed`: it runs the
 CEO phase alone, asks nothing, writes no gate and approves nothing (see
 [CEO-only runs](#ceo-only-runs)). Pure queries (`gstack-artifact schema`,
 `gstack-gate render`) print no result line.
@@ -102,23 +93,18 @@ Not every workflow writes this line or a run directory today:
   record), not a run directory.
 - **A refused launch.** Any skill whose install check refuses it at startup
   prints `GSTACK_RESULT: skill=<name> status=refused run=-` and stops.
-- **`/gstack-ship`** ends with `gstack-ship-receipt result --pr <n>` (or `--body
-  .gstack/tmp/ship-receipt.md` after the handoff section), which binds the
-  receipt to the branch head, writes the run record and prints
-  `GSTACK_RESULT: skill=ship status=complete head=<sha> run=<dir>`. That line and that
-  record are the machine-readable READY evidence; [What /gstack-ship leaves for a
-  parent](#ship-evidence) below is the whole contract (the refused and
-  incomplete lines, the one publication an unattended run may make, the
-  `review_loop` counters, the outside voice on Capy and the `CARRY:` lines).
-- **Every other workflow skill** (`/review`, `/qa`, `/design-review`,
+- **`/gstack-ship`** ends with
+  `GSTACK_RESULT: skill=ship status=complete head=<sha> run=-`. It writes no
+  run record: what a parent checks is on the pull request, and `gstack-land-check`
+  reads it ([What /gstack-ship leaves for a parent](#ship-evidence)).
+- **Every other workflow skill** (`/review`,
   `/spec`, `/land-and-deploy` and the rest) gets the session rules above (no
   prompts, approvals stay pending, nothing published), but has no step that
   writes a run directory or prints the line, so a parent should not wait for
   either. `/eval-plan` asks for a `gate_pending` line at its spend gate, but no
   helper writes its `gate.json` yet (`gstack-gate` renders and parses a gate
   list; it does not create one). Read each skill's own record instead:
-  the review-log rows (`gstack-review-read`) for `/review` and the
-  `qa-report-*.md` file for `/qa`. For `/canary` and `/land-and-deploy`, the
+  the review-log rows (`gstack-review-read`) for `/review`. For `/canary` and `/land-and-deploy`, the
   one line a controller can read is the one each prints as it finishes:
   `SKILL_END: recorded outcome=<outcome> duration_s=<seconds>`, from
   `gstack-skill-end`. Match the `SKILL_END:` prefix rather than the last line,
@@ -133,14 +119,7 @@ Not every workflow writes this line or a run directory today:
   `ERROR`). `/canary`'s report in `.gstack/canary-reports/<date>-canary.json`
   is written by the session itself, so read it for detail (its `status` is
   `HEALTHY`, `DEGRADED` or `BROKEN`, with the alerts behind it) rather than
-  as an independent check. For a `/gstack-ship` run from before the result
-  line, read the receipt instead: when the run did not push (an unattended run
-  must not), read the receipt file in the child's checkout with
-  `gstack-ship-receipt read --body .gstack/tmp/ship-receipt.md --json`;
-  use `gstack-ship-receipt read --pr <n> --json` only once a PR exists. In both
-  cases compare the receipt's `head` to the branch SHA (`git rev-parse HEAD` in
-  the child's checkout): `read` does not check that the receipt is current, so
-  an older PR's receipt reads as valid; `result` does.
+  as an independent check.
 
 Every workflow command shares one exit table: `0` ok, `1` fail, `2` usage,
 `3` refused or needs a flag. Error lines end with a result code in parentheses,
@@ -152,57 +131,49 @@ a `fix:` clause. Grep the code, not the prose.
 ## What /gstack-ship leaves for a parent
 
 One section for everything a parent (a Captain, a crew thread, a merge queue)
-reads after an unattended `/gstack-ship`: the READY evidence, the review loop's
-counters, the outside voice's record, and the carry across a base merge.
+reads after an unattended `/gstack-ship`: whether the pull request can merge, the
+push line, and what a stopped run leaves.
 
-### The READY evidence: `gstack-ship-receipt result`
+### Whether the pull request can merge: `gstack-land-check`
 
-`/gstack-ship` Step 22 runs `gstack-ship-receipt result --pr <n>` (or `--body
-.gstack/tmp/ship-receipt.md` after the handoff section). It binds the receipt
-in the PR body (or the handoff file) to HEAD, writes
-`<state root>/ship/runs/<utc>-<head12>/` and prints the terminal line:
+`/gstack-ship` Step 22 prints
 
 ```
-GSTACK_RESULT: skill=ship status=complete head=<sha> run=<dir>
+GSTACK_RESULT: skill=ship status=complete head=<sha> run=-
 ```
 
-The run directory holds `ship-receipt.md` (the block, copied) and
-`ship-run.json` with `head`, `pr`, `base`, `version` (`"none"` for a
-repository with no version source, [ship-policy.md](ship-policy.md#ship-receipt)),
-`queue_mode`, `session_kind`, `receipt` (the copied block's path) and
-`receipt_source`. It is a /gstack-ship record, not the `run` v1 manifest below, so
-read it directly; `gstack-artifact validate` does not apply. A parent's merge
-check is then mechanical: take `run=` from the last result line, read
-`ship-run.json`, compare its `head` to the PR head, and quote the
-`SHIP_RECEIPT: pr=<n> head=<head12> …` line in the READY block.
-`gstack-ship-queue ready`, `train build` and `verify --train` make the same
-comparison from the PR body ([ship-policy.md](ship-policy.md#ship-before-ready)).
+Compare that `head` to the pull request's head, then ask the check, which reads
+everything from GitHub and the repository and nothing from the child's machine
+([ship-policy.md](ship-policy.md#land-check)):
 
-The other endings, each greppable: when gh cannot read the PR,
-`GSTACK_RESULT: skill=ship status=incomplete run=-` (exit 1); a receipt that is
-missing or names another head, `GSTACK_RESULT: skill=ship status=refused run=-`
-with `QUEUE_RECEIPT_MISSING` or `QUEUE_RECEIPT_STALE` on stderr (exit 3), the
-line a run that stops before publication prints itself; `result --pr <n>`
-refuses `QUEUE_RECEIPT_STALE` when HEAD is not the PR's pushed head; and a
-receipt with a `base_red` block (Step 5 paused on a red base) prints
-`SHIP_PAUSED: base-red …` on stderr, writes the run record and ends
-`GSTACK_RESULT: skill=ship status=incomplete run=<dir>` (exit 1): the lane is
-waiting on the base, not failed ([base_red](ship-policy.md#base-red)).
+```
+gstack-land-check --pr <n> --sha <head>
+```
 
-The one publication the unattended rules allow: when an open PR for the branch
-exists and HEAD is its pushed head, Step 18 takes the pr-body section's
-existing-PR path and posts the body (receipt in its Agent notes section) and title through
+A run that stops earlier prints `status=incomplete` or `status=refused` with
+`run=-`. Step 5 paused on a red base prints `SHIP_PAUSED: base-red …` and ends
+`status=incomplete`: the lane is waiting on the base, not failed
+([base_red](ship-policy.md#base-red)).
+
+The one publication the unattended rules allow: when an open pull request for the
+branch exists and HEAD is its pushed head, Step 19 posts the body and title through
 `gstack-post`. It never runs `pr-create`, never pushes a commit and never runs
-`gh pr ready`; a branch with no open PR, or whose PR head is not HEAD, takes
+`gh pr ready`; a branch with no open pull request, or whose head is not HEAD, takes
 the handoff section. When the run committed anything (a CHANGELOG entry,
-generated tests), the parent pushes those commits itself, then reruns the
-receipt write, the body post and `result` at the pushed head: a receipt for an
-unpushed head is `QUEUE_RECEIPT_STALE` to the queue.
+generated tests), the parent pushes those commits itself. On Capy, sourcing
+`GSTACK_LAUNCH_FILE` exports `GSTACK_SESSION_KIND=unattended` only inside that
+shell, so unattended `/gstack-ship` commands stay fail-closed on `push`,
+`pr-create` and `greptile-early`; the parent pushes and opens the pull request in a
+fresh shell (where `GSTACK_SESSION_KIND` is unset) or with
+`env -u GSTACK_SESSION_KIND` while keeping `PATH`, `GSTACK_STATE_ROOT` and
+`GSTACK_CAPY=1`. The second look, for a change that can't be undone, starts once
+the pull request is open, so in that handoff the parent runs it
+([review/second-look.md](../review/second-look.md)).
 
 <a id="push-line"></a>
 ### The push line: `PUSH:`
 
-Step 17's `gstack-ship-release push` (early or final) always ends with exactly
+Step 17's `gstack-ship-release push` (early or final — run by an interactive session or the parent, never inside an unattended `GSTACK_SESSION_KIND=unattended` run, where it refuses with `PUSH_REFUSED`, exit 3, alongside `gstack-post pr-create` and `gstack-greptile-early`) always ends with exactly
 one line saying whether the branch reached the remote, so a parent, a report or
 an outside probe can tell that `/gstack-ship` pushed without looking for a
 `git push` call:
@@ -226,121 +197,26 @@ stdout (stderr for a usage error), and the exit status keeps its meaning: 0
 for `pushed` and `already_pushed`, 3 for a stop, 2 for a usage error. Match
 `^PUSH: (pushed|already_pushed) ` for "this run's branch is on the remote".
 
-### The review loop's counters
-
-The receipt's `review_loop` object, written from `gstack-review-scope summary
---since <REVIEW_SINCE>`, is the loop's machine-readable outcome: `passes`
-(Step 9 full passes this ship ran, 1 or 2; up to 3 under `review_scope: diff-plus-blocking` or `all`),
-`blocking_found` (every blocker the readers found, rows and dispatch ledgers
-both, [review-policy.md](review-policy.md#what-the-receipt-records)), `deferred`
-(blocking findings in unchanged code, kept on the PR and never filed as
-issues, Step 11's late defers included), `noted`, `fixed` and `scope`. The
-summary line a parent reads prints it as `passes=<n> blocking_found=<k>
-deferred=<m>`; the PR body lists the deferred findings under `## Deferred
-findings` and the below-floor items under `## Review notes`. A pass that finds
-nothing is `NO FINDINGS` from every reviewer and a pass with no edits, which
-is the loop's exit, never a failed review ([review-policy.md](review-policy.md)).
-Three counters appear only when the run recorded them: `fix_checks` (fix-check
-rows from before GST-3562, never passes), `dispatches` (reviewer dispatches by role) and
-`est_input_tokens` (prompt plus diff bytes the dispatches read, / 4, a relative
-estimate and never a bill).
-
 ### Report length
 
-A parent reads many lanes, so length is a cost it pays per lane. A READY block
-holds its required lines plus at most 150 words; a completion report holds at
+A parent reads many lanes, so length is a cost it pays per lane. A completion report holds at
 most 300 words; a subagent brief names the files to read instead of pasting
 them. Evidence goes in files the report points to. Waits go on operations,
-never on polling wakes, except a crew lane's warm wait under about 30 minutes
-([captain.md](../crew/docs/captain.md#lane-context)).
+never on polling wakes.
 
 ### Token caps and fresh-context handoffs
 
 A parent bounds a /gstack-ship run with `--token-cap <n>` (or `GSTACK_SHIP_TOKEN_CAP`).
 It is an admission cap: /gstack-ship meters usage, reserves every step and dispatch
 batch before it starts, and stops `status=incomplete` with a `RECOVER:` line
-instead of starting work that would cross the cap. Long runs hand Steps 9–11.5
-and 12–22 to fresh-context children. Size one total upfront budget covering build,
-review/verification, closeout, and restart rather than fragmented sub-caps. On a cap stop,
+instead of starting work that would cross the cap. Long runs hand Steps 9 and 12–22
+to fresh-context children. There is no default token cap or agent-imposed dollar/token ceiling; pass `--token-cap <n>`
+only when an owner or caller explicitly configures a run cap. On an explicit cap stop,
 audit existing receipts, prior findings (including triaged notes), CI, and remaining work
-first; under a crew, routine in-scope cap adjustments within crew share belong to the
-Captain (share gaps to the workflow/org orchestrator) through the supported `resume
---approved-by --words` command—never an owner picker—while explicit owner-set caps, external
-spend, and other owner-only holds remain with the owner. The flow, the BUDGET line and the
+first; under a crew, explicit non-owner cap adjustments belong to the Captain through the
+supported `resume --approved-by --words` command—never an owner picker—while explicit
+owner-set caps, external spend, and other owner-only holds remain with the owner. The flow, the BUDGET line and the
 result codes are in [ship-budget.md](ship-budget.md).
-
-### The outside voice on Capy
-
-Step 11's outside adversarial review prefers the Codex CLI. On a Capy machine
-the Codex CLI is normally absent (selecting a model in Capy installs and
-authenticates no CLI), and the accepted outside voice is then a subagent
-running a different model family from the parent: a full outside voice, not
-degraded coverage, as long as the model that reviewed is recorded. Its
-review-log row is the same row every Step 11 pass writes
-(`ship/sections/adversarial.md`): `skill: "adversarial-review"`,
-`phase: "adversarial"`, `source` naming the runner that actually reviewed
-(the outside provider that reviewed, with the model recorded, for the
-cross-family subagent; `codex` for completed Codex CLI output, as
-`ship/sections/adversarial.md` prescribes),
-`outside_provider` (on Capy, `host-subagent`, with `outside_model`, both copied
-from the pass program's `OUTSIDE_RECORD:` line; elsewhere the provider the
-generated prose names), `outside_status` (`completed` for a finished outside pass;
-`unavailable` when neither the CLI nor a subagent completed, the cause on the
-`gstack-outside-voice run:` stderr line and in `<out>.meta.json` rather than
-in the row; `disabled` under
-`codex_reviews: disabled`), `status`
-(`clean`, `issues_found` or `unavailable`), `completed`, `converged`, and the
-subagent's model recorded with the pass (`gstack-outside-voice run --runner
-host-subagent --result <file> --model <id> --prompt <file> --out <file>` binds
-it; the row's text names it where the host reports it). The native in-host adversarial
-subagent writes its own row with `source: "in-host"`; native completion never
-credits outside coverage. A parent reads the rows with
-`gstack-review-read` and treats `outside_status: unavailable` as missing
-coverage, not as a clean outside review.
-
-The pass program (`lib/capy-review-pass.js`) picks the outside voice's model
-when `input.models['outside-voice']` is empty and the lane model is
-`anthropic/`: `openai/gpt-6.2-sol` at medium reasoning, the current Sol since
-R116 (the no-loss rounds ran on `openai/gpt-6.1-sol` at medium, which a lane can
-still name explicitly). Any other lane must name a model. An outside voice from the same
-provider as the lane model or the native voice stops the pass (`STOP:`) before
-either voice is created, including on a rerun, and each outside voice prints an
-`OUTSIDE_VOICE:` line saying whether it is the default configuration. An
-outside voice still running with no output after `input.stuckMs` (20 minutes by
-default) is stopped, and one that stops or fails without leaving findings, or
-finishes empty, is collected as unavailable coverage (`COLLECT_UNAVAILABLE:`)
-instead of stopping the pass, so Step 11 goes on to judge the native voice. A
-stopped or failed outside voice whose reply holds findings is collected like any
-finished one, so its findings are kept; one whose reply holds none is unavailable. That outside voice then gets its own
-row (`source: "host-subagent"`, `status: "unavailable"`, `completed` and
-`converged` false, written without `--finish` before the native row), so a
-missing voice never reads as converged or as an unavailable Codex CLI.
-
-### The carry across a base merge or a test-only fix
-
-When the parent merges the base in or fixes a test after the receipt was
-written, it pushes that commit with `gstack-ship-release push --branch <branch-name> --early`
-(carry refuses an unpushed HEAD, `--dry-run` included), then runs
-`gstack-ship-receipt carry --pr <n> --base <base> --dry-run` instead of another
-/gstack-ship; on `CARRY: would carry` it commits and pushes any fix the same way, waits with
-`gstack-ci-carry wait --base <base>` (`CI_CARRY: none` is not a stop), runs `gstack-pregate --allow-repo-commands`
-at HEAD and reruns carry with `--pregate .gstack/tmp/pregate.json`, the order
-`gstack-ship-preflight`'s carry route prints. `CARRY: carried from <old> to <new> (<reason>)` plus the
-`GSTACK_RESULT: skill=ship status=complete head=<sha> run=<dir>` line means the receipt
-now names HEAD with a `carry` object holding the `git range-diff` evidence, and
-`ship-run.json` gains `carried_from` and `carry_reason`; the `review_loop`
-counters are kept, because the reviewed product diff is unchanged or its only
-difference passed a scoped review. `CARRY: current` means nothing moved.
-`CARRY: refused (RECEIPT_CARRY_SCOPED_REVIEW)` means the base merge spliced
-lines into reviewed hunks (moved context next to unchanged hunks carries). Carry without `--dry-run` writes the packet the
-refusal names (a dry run writes none), one scoped reader reads it, and a
-clean record reruns carry with `--scoped-review <record.json>`
-([troubleshooting](../crew/docs/troubleshooting.md#receipt-carry-scoped-review)). `CARRY: refused (RECEIPT_CARRY_PRODUCT_CHANGED)`,
-`(RECEIPT_CARRY_TREE_MISMATCH)` or `(RECEIPT_CARRY_REFUSED)` with the refused
-result line means the product diff changed, or history was rewritten onto a
-tree no review saw, so /gstack-ship runs again;
-`(RECEIPT_GIT_TOO_OLD)` means the machine's git predates 2.39 and cannot run
-`patch-id --verbatim` ([ship-policy.md](ship-policy.md#receipt-carry)).
 
 ## The run directory
 
@@ -355,7 +231,7 @@ tree no review saw, so /gstack-ship runs again;
 | `tasks.jsonl` | `tasks` v2 | Implementation tasks with `id`, `title`, `status`, `depends_on`, `findings` (ids in `findings.jsonl`), `blocked_by`, `acceptance`, optional `pr`/`item`/`tier`. |
 | `timing.json` | `timing` v1 | Per-phase `started_at`, `ended_at`, `wall_s`, `outside_s`, `native_s`; `started_at` and `total_wall_s` for the run; the Phase 0 `estimate`. |
 | `plan.md` | prose | The `## Implementation plan` section, with `## URGENT, outside this plan` written above it. |
-| `review-record.md` | prose | The review record and decision audit trail; carries the `GUARD_NOT_INSTALLED` line in an unattended run. |
+| `review-record.md` | prose | The review record (or the plain statement that no model reviewed the plan) and the decision audit trail. |
 | `gate.json` | see `gstack-gate --help` | The final gate list `/autoplan` renders and parses. |
 
 Ids are run-bound: every row's `id` starts with `<run>-`, and `run.json` is the
@@ -462,8 +338,7 @@ checks its prompt.
    terminal outcome, every listed artifact exists inside the run directory with
    the recorded hash, every JSONL file parses row by row against its schema with
    run-bound unique ids, task dependencies and finding references resolve
-   without cycles, `counts` agree with the files, (unattended) the guard
-   line is present, and gstack-autoplan wrote the run: `run.json` carries
+   without cycles, `counts` agree with the files, and gstack-autoplan wrote the run: `run.json` carries
    the fields it writes on every run (`host: gstack-autoplan`, `plan_input`
    and the rest, `ARTIFACT_NOT_AUTOPLAN_RUN`) and agrees with its
    `attempts.jsonl` journal, its bound review outputs and its checkpoint
@@ -502,26 +377,25 @@ checks its prompt.
 
 ## Driving `/autoplan` from a parent: `gstack-autoplan`
 
-On a host where the parent dispatches the reviewers itself (Capy, any
-orchestrator without a Claude Code harness), `bin/gstack-autoplan` is the
-explicit, durable state machine for the whole run. The parent never reads the
-review record; it runs a loop over two commands and reads the printed lines.
-A parent on any host reads `autoplan/DRIVER.md` (its path is printed as
+`bin/gstack-autoplan` is the explicit, durable state machine for the whole run. The
+parent never reads the review record; it runs a few commands and reads the printed
+lines. A parent on any host reads `autoplan/DRIVER.md` (its path is printed as
 `DRIVER:` by `gstack-autoplan --help` and the first `next`) instead of
-autoplan/SKILL.md: the phase order, the artifact contract and the gate protocol
-in about a hundred lines, generated from the code.
+autoplan/SKILL.md: the default run, the runs a person can ask for, the artifact
+contract and the gate protocol, generated from the code.
 
 ```bash
 AP=bin/gstack-autoplan
-$AP next --out <dir> --plan <plan.md> --full [--ui|--no-ui] [--developer-tool] [--no-dx] [--light] [--spend-cap <usd>]
-#   PHASE: ceo snapshot=<sha> order=ceo,design,dx,eng
+$AP next --out <dir> --plan <plan.md> --native-model <the model that wrote it>
 #   SCOPE: ui=yes (...) dx=yes (detected: ...) source=ui:detected,dx:detected
+#   REVIEW: one top model from another family reads the whole plan once; ...
 #   DRIVER: <root>/autoplan/DRIVER.md
-#   Skipped sections: none (scope: ui=yes,dx=yes,source=ui:detected,dx:detected; checklist=loaded)
-#   ATTEMPT: <run>-a1 phase=ceo voice=native  prompt=<dir>/ceo-native-prompt.md  result=<dir>/ceo-native.a1.md  model_family=...
-#   ATTEMPT: <run>-a2 phase=ceo voice=outside prompt=<dir>/ceo-outside-prompt.md result=<dir>/ceo-outside.a2.md model_family=differs from the native reviewer
-#   SPEND: spent=0.00 reserved=0.00 unknown=0(0.00) worst_case=0.00 cap=none
+#   ATTEMPT: <run>-a1 phase=plan voice=outside prompt=<file> result=<file> model=<id>
 #   GSTACK_RESULT: skill=autoplan status=awaiting_result run=<dir>
+$AP submit --out <dir> --phase plan --voice outside --result <file> --model <id>
+#   POINT: F1 High: ...
+#   GATE: gate_rev=1
+#   GSTACK_RESULT: skill=autoplan status=gate_pending run=<dir>
 ```
 
 The first `next` prints `SCOPE: … source=ui:<flag|marker|detected>,dx:<…>`
@@ -529,79 +403,75 @@ and, when CLI flags differ from the plan's marker, `SCOPE_PIN: add <!--
 gstack-autoplan-scope: … --> as the first line of <file>`; gstack never writes
 the plan.
 
-### Kinds: fix, feature and full (R65)
+### What reads the plan
 
-The example above is the full run. The first `next` also takes `--kind`:
+By default, one other model, once. The agent writing the plan thinks it through in one
+pass, one top model from another family reads the whole plan, the author fixes what it
+agrees with, and the run stops at the owner's approval step.
 
-- **`--kind fix`**: a bug fix gets no plan review. `gstack-autoplan next --kind fix`
-  prints `AUTOPLAN: not needed (bug fix; R65)`, a `PROOF:` line and
+- **The plan carries four sections**, and the approval step always shows them:
+  `### Alternatives`, `### Trade-offs`, `### What can't be undone` and
+  `### What's still uncertain`. A plan without one is refused before anything is
+  written (`PLAN_DISCLOSURES_MISSING`).
+- **The reader comes from your model settings**: the plan-review model
+  (`plan_review_tier` and its overrides) of a family other than the author's, which
+  `--native-model <id>` names. The author's own family is refused as the reader
+  (`MODEL_FAMILY_CONFLICT`). `next` prints one
+  `ATTEMPT: … phase=plan voice=outside … model=<id>` for a host that starts its own
+  subagents. `run` does the whole step in one command: it reaches the model through the
+  Codex or Claude Code CLI, else through its API key.
+- **It reads for what would change the plan**, harm that can't be undone included. It gives
+  no score. Each thing it raises prints as `POINT: F<n> …`.
+- **The author answers each point** on one line under `## Review record`:
+  `- F1: fixed: <what changed>` or `- F1: kept: <why>`, then runs `revise`. A Critical or
+  High point the author keeps becomes the owner's choice with both views; one it never
+  answered becomes a choice that recommends the change.
+- **The approval step names the model**, lists what it raised and what became of each point,
+  and says when the plan was edited after the read. The run writes no review row, so
+  nothing later takes it for a code review. Nothing is built before the owner answers.
+- **No reader never blocks.** With no other family set up, a failed call, `--no-outside`,
+  `--crossfire off`, `codex_reviews=disabled` or `GSTACK_OFFLINE=1`, the run goes on to the
+  approval step, which says no other model read the plan and why. A host that can't start
+  one records it with `submit --phase plan --voice outside --unavailable "<why>"`.
+- **No edit starts a second read.** `revise` applies the owner's changes and approves, or
+  opens a new approval step for a different plan.
+- **`--kind fix`**: a bug fix gets no plan. `gstack-autoplan next --kind fix` prints
+  `AUTOPLAN: not needed (bug fix; R65)`, a `PROOF:` line and
   `GSTACK_RESULT: skill=autoplan status=skipped run=-`, exits 0 and writes
   nothing (no `--out` or `--plan` needed; `--json` prints one object with
-  `status: "skipped"`). `run --kind fix` does the same before any paid call.
-  An `--out` that already holds a run is refused. The PR still owes the bug's
-  proof: a repro on current main or a failing test written first.
-- **`--kind feature`**, the default for an unattended run on Capy
-  (`GSTACK_CAPY=1`) that names no kind, is the lean run. The run is the `eng`
-  phase alone with one native reviewer, whose prompt merges the CEO and Eng
-  lenses (Design and DX only when scope detects them) and always asks "Any
-  outside terms, licences or rights involved?". Its CEO lens also asks the
-  zero-LLM baseline question ("What does a deterministic (zero-LLM) baseline
-  get, and what measured delta justifies LLM latency and tokens?"), which the
-  CEO phase's native and outside prompts in `--full` and `--ceo-only` runs ask
-  too (`ZERO_LLM_BASELINE` in `lib/autoplan-prompts.ts`); `--kind fix` runs no
-  review, so it never asks. Each lens is short: the eng
-  lens is a five-question brief plus plan-eng-review's 36-line checklist when
-  the run is unattended or `--light`, the
-  others a one-paragraph role and that skill's checklist (CEO 37 lines, design
-  28, DX 34). The reviewer never gets those skills' own methods
-  (`lib/autoplan-lean.ts` `leanPrompt`). The reviewer reads the draft
-  code with the plan: `git diff` from the merge base with `--base <ref>`
-  (default `origin/HEAD`), untracked files included and the run directory
-  left out, written into the phase's snapshot directory as `draft.diff` and
-  hashed into `run.json` (`phases.eng.draft`) and the `phase_opened` journal
-  row. With no code yet, the run says so: `DRAFT: none (<why>)`. A git
-  command that fails is `DRAFT: none (draft capture failed: …)`, never a
-  partial draft. The draft goes to a model provider, so a file whose name
-  looks like a secret (the whole `.env*` family, `.envrc` included, `*.pem`,
-  `*.key`, `*.p12`, `id_rsa` and the other SSH private keys, `.netrc`,
-  `.npmrc`, `.pgpass`, `*credentials*`, `*secret*`) is never read, tracked or
-  untracked, and is left out with a note; so is either side of a rename or
-  copy git detects in the branch's commits or staged changes. A secret moved
-  without `git add`, copied unchanged, or renamed and heavily edited reaches
-  the draft under its new name, guarded only by the content check. Every other file's patch goes
-  through the redact engine (`lib/redact-engine.ts`), so a key in an ordinary
-  file reaches the reviewer as `<REDACTED-…>`; a patch it can't redact safely
-  is left out with a note. The `DRAFT:` line names the checkout it diffed (`root=`). The prompt inlines the diff in a fence longer than any tilde
-  run inside it, cut at 100,000 bytes (`shown=` on the `DRAFT:` line) with a
-  note asking the reviewer to name what it didn't see. The reviewer's
-  line after INPUT names the draft (`DRAFT: <sha256>` or `DRAFT: none`), or
-  submit refuses the result with `RESULT_RECEIPT_MISSING`. A hand-run record
-  bound with `--attest` has no receipt at all, so its deviation says the
-  draft was not bound. `run`, which pays for both voices, stays the full run
-  unless `--kind feature` asks for the lean one. There is no outside
-  voice, `--max-rounds` defaults to 1, carry-forward is off, and the gate has
-  one revision: `revise --incorporates` applies the owner's accepted changes
-  without re-review (`APPLIED: … (lean run: one gate revision; …)`) and
-  approves. The gate and `gstack-owner-brief render --captain` relay work as
-  in the full run. A paid-eval prereg counts as a feature.
-- **`--full`** restores every phase and both voices. Each phase's native
-  reviewer gets a five-question brief, the plan and that phase's checklist
-  (`--light`, the unattended default); the outside reviewer gets a
-  one-paragraph role and the plan. Neither gets the review skill's own
-  method, which only an interactive `/autoplan` session reads. Off Capy, and in an
-  interactive session, the default stays full; `--ceo-only` stays its own run.
+  `status: "skipped"`). An `--out` that already holds a run is refused. The PR still
+  owes the bug's proof: a repro on current main or a failing test written first.
+- **`--kind feature`** is accepted and means the default run.
+- **A person can ask for more reviewers** on the first `next`: `--full` runs every phase that
+  applies with a native and an outside voice, `--ceo-only` runs the CEO phase alone, and
+  `--crossfire 1|2|3` sets the number of seats. An agent never adds one of these by
+  itself. For one kind of review, use that skill (`/plan-ceo-review`,
+  `/plan-eng-review`, `/plan-design-review`, `/plan-devex-review`).
+- **A run in progress keeps its reviewers.** A reviewer an older gstack already
+  started finishes the way it began. If you then edit the plan, Eng can read
+  the new one, with today's Eng prompt, not the older combined one.
 
-**Picking `--kind feature`, `--full`, or an interactive discussion first.** Routine
-features use `--kind feature` (pass it explicitly off Capy, where `next` defaults to
-`--full`; all-docs plans auto-detect `--docs-only`). Escalate to `--full` for high-risk
-areas (money, auth, secrets, security boundaries, user data/storage/migrations, or
-merge/release gates), multi-area architectural rewrites, or one-way doors (default flips
-or trust-posture changes) — the controller sets `--full` in the brief and a lane that
-discovers a trigger escalates on its own (starting a fresh `--out` directory if a lean
-run already initialized `run.json`, since `next` reads `--full` only on a fresh `--out`,
-and verifying the replacement run is full before accepting its gate). When the problem statement or product direction
-is still open, run an interactive owner discussion (`/office-hours` or
-`/plan-ceo-review`) before writing a brief
+**What the reader sees.** It reads the draft code with the plan: `git diff` from the
+merge base with `--base <ref>` (default `origin/HEAD`), untracked files included and the
+run directory left out, written into the phase's snapshot directory as `draft.diff` and
+hashed into `run.json` and the `phase_opened` journal row. With no code yet, the run says
+so: `DRAFT: none (<why>)`. A git command that fails is `DRAFT: none (draft capture failed: …)`,
+never a partial draft. The draft goes to a model provider, so a file whose name
+looks like a secret (the whole `.env*` family, `.envrc` included, `*.pem`,
+`*.key`, `*.p12`, `id_rsa` and the other SSH private keys, `.netrc`,
+`.npmrc`, `.pgpass`, `*credentials*`, `*secret*`) is never read, tracked or
+untracked, and is left out with a note; so is either side of a rename or
+copy git detects in the branch's commits or staged changes. A secret moved
+without `git add`, copied unchanged, or renamed and heavily edited reaches
+the draft under its new name, guarded only by the content check. Every other file's patch goes
+through the redact engine (`lib/redact-engine.ts`), so a key in an ordinary
+file reaches the reader as `<REDACTED-…>`; a patch it can't redact safely
+is left out with a note. The `DRAFT:` line names the checkout it diffed (`root=`). The prompt
+inlines the diff cut at 100,000 bytes (`shown=` on the `DRAFT:` line) with a note asking the
+reader to name what it didn't see.
+
+When the problem statement or product direction is still open, talk it through with the
+owner first (`/office-hours`) before writing the plan
 ([crew/docs/captain.md](../crew/docs/captain.md#plan-before-build)).
 
 1. **Dispatch each `ATTEMPT:`.** The native voice is a subagent on the parent's
@@ -701,7 +571,7 @@ is still open, run an interactive owner discussion (`/office-hours` or
    `owner_reply`; a later gate never carries them (`CARRY: no`), and
    `gstack-approvals import` lists that row under the agent, not the owner.
    They never settle a `uc` item (a user challenge, a reviewer's proposal, a
-   day-one or cut question, or a round-cap approval):
+   day-one or cut question, or an approval at a typed round limit):
    a reply in an agent's own words that would choose one, by `rec`, `as-is`
    or a token, is refused (`OWNER_REPLY_REQUIRED`) and nothing is applied;
    such a reply may still answer the `d` items and leave the `uc` items to
@@ -741,9 +611,10 @@ is still open, run an interactive owner discussion (`/office-hours` or
    `run.json`; then `gstack-artifact validate <dir>/run.json` and the
    consumption steps above apply unchanged. `$AP status --out <dir>` and
    `resume` work after the run directory moves (paths are re-rooted; journal
-   paths are run-relative). With `GSTACK_AUTOPLAN_CHECKPOINT_DIR` set (on Capy,
-   `gstack-config set autoplan_checkpoint drive` defaults it to the private
-   project-user Drive folder; unset, the first `next` prints the export line),
+   paths are run-relative). With `GSTACK_AUTOPLAN_CHECKPOINT_DIR` set, or on Capy
+   by itself in the private project-user Drive folder (off: `gstack-config set
+   autoplan_checkpoint off`; without that folder nothing is written, because
+   other people can read the rest, and the first `next` prints the export line),
    a run at rest, after each bound voice and after each phase transition
    publishes an immutable, hash-listed generation under
    `<dir>/<run>/generations/` and switches `current.json` to it (the previous
@@ -799,13 +670,15 @@ Each prompt file ends with this contract; `submit` enforces it.
 
 ### Adaptive Crossfire in `/autoplan`
 
-Inside `/autoplan`, Adaptive Crossfire replaces the fixed binary Outside Voice so review depth matches change risk and user ambition with zero duplicate calls (shared Outside Voice tooling in `bin/gstack-outside-voice` and `scripts/resolvers/outside-voice.ts` remains unchanged for `/review`, `/gstack-ship`, `/plan-*-review`, `/spec`, and `/office-hours`):
+This applies to a run a person asked to have reviewed (`--full` or `--crossfire 1|2|3`). The default run starts no reviewer, whatever `--crossfire auto|off` or `--no-outside` says.
+
+Inside such a run, Adaptive Crossfire replaces the fixed binary Outside Voice so review depth matches change risk and user ambition with zero duplicate calls (shared Outside Voice tooling in `bin/gstack-outside-voice` and `scripts/resolvers/outside-voice.ts` remains unchanged for `/review`, `/gstack-ship`, `/plan-*-review`, `/spec`, and `/office-hours`):
 
 - **Size & risk classification** (`gstack-autoplan classify --plan <file> [--base <ref>] [--json]` or `next --classify-only`):
-  - `small_reversible` (<= 3 files, <= 120 LOC, no irreversible risk): **1 seat** (fast and cheap under `--crossfire auto` or `--kind feature`).
+  - `small_reversible` (<= 3 files, <= 120 LOC, no irreversible risk): **1 seat** (fast and cheap under `--crossfire auto`).
   - `standard`: **2 parallel distinct model families**.
   - `large_narrow` (mechanical/bulk migrations): **2 parallel distinct model families** with an **anti-scope-creep lock** (correctness, missed call sites, regressions, rollback only).
-  - `high_risk_irreversible` (data loss, privacy/PII, auth/security, billing/money, or external side effects): **3 parallel distinct model families upfront** regardless of small diff size; disables quiet-apply on `revise` and raises `max_rounds >= 2`.
+  - `high_risk_irreversible` (data loss, privacy/PII, auth/security, billing/money, or external side effects): **3 parallel distinct model families upfront** regardless of small diff size; disables quiet-apply on `revise`.
 - **Orthogonal ambition** (`--ambition narrow|standard|ambitious` or plan scope marker `--ambition=...`; negation-aware inference when unset): controls questioning depth separately from change size so `ambitious` probes for a 10x better outcome and simplest path even on a tiny edit, while `narrow` stays crisp with zero expansion.
 - **Override, privacy & roster honesty:** `--crossfire auto|1|2|3|off`, `--no-outside`, `codex_reviews=disabled`, and `GSTACK_OFFLINE=1` are honored strictly. Same-family clones refuse with `MODEL_FAMILY_CONFLICT`. Unavailable or unconfigured seats produce explicit `CROSSFIRE_COVERAGE:` warnings (`degraded`, `roster_capped`, `single_family`, `disabled`), emit `0` `confirmed` rows with fewer than 2 distinct families, and surface a dedicated high-risk coverage acknowledgment item at the approval gate.
 - **Verified-evidence resolution & "What Actually Changed":** Reviewers receive the `ORIGINAL USER GOAL` verbatim and can attach `evidence` (`file_line` or `diff` with an exact in-repo snippet quote) in `gstack-findings` rows. Verified evidence outweighs unverified disagreement (no voting down verified failures), the strongest dissent is preserved, and `gate.json`, `review-record.md`, and owner/captain briefs render a **What Actually Changed** summary with advisory telemetry before final approval.
@@ -925,7 +798,7 @@ item, "do it" cases included, goes to the owner.
   when the owner answers the gate, the plan is revised, a new gate is
   written, or the delta changed after dispatch.
 
-At the round cap, a `revise` that only incorporates recommendations the owner
+At a round limit someone typed with `--max-rounds`, a `revise` that only incorporates recommendations the owner
 took in his own words (each decision approved as recommended, none in an
 agent's own words) raises no gate at all: the owner already approved exactly
 those changes. The capped phases' deltas are recorded `accepted` with
@@ -960,37 +833,18 @@ without being shown to the owner.
 
 ## CEO-only runs
 
-`/autoplan --ceo-only` runs the CEO review by itself and asks nothing. It runs
-in the session that invokes the skill and needs Claude Code: other hosts inline
-autoplan's sections and do not carry this one yet. A parent agent on any host
-gets the same run from the driver with `gstack-autoplan next --ceo-only` (see
-below). It is for a harness or a crew that wants the strategy pass without the
-full gauntlet, such as an eval comparing gstack's CEO review with a plain
-prompt.
+`gstack-autoplan next --ceo-only` runs the CEO phase by itself and asks nothing. A
+person asks for it, on any host. It is for a harness or a crew that wants the strategy
+pass alone.
 
-- **What runs:** Phase 0, the outside-reviewer preflight and the CEO phase.
-  Design, DX, Eng and the final gate do not run.
-- **How it decides:** every question takes its recommendation and is logged in
-  the Decision Audit Trail. The review mode comes from plan-ceo-review's 0E
-  rule (file count, then greenfield, added capability or fix), not autoplan's
-  fixed SELECTIVE EXPANSION, and the mode line says `CEO-only run`. Consent,
-  destructive and irreversible options take the conservative choice.
-- **What it never does:** apply a user challenge (the plan's direction stays;
-  each challenge is listed), chain to another skill, promote the CEO plan, or
-  approve anything.
-- **One model:** add `--no-outside` to skip the outside voice, so every
-  reviewer runs on the host model.
-- **Where it writes:** the run directory (`.gstack/tmp/autoplan/` in the
-  repository), the reviewed plan, and CEO plans and task files under
-  `GSTACK_STATE_ROOT`. Point that variable inside a trial folder to keep every
-  write there.
-- **What it leaves:** the reviewed plan (its original is kept at the restore
-  point), `<run dir>/ceo-review.md` (user challenges, scope added,
-  conservative choices, findings and the audit trail), and the last line
+- **What runs:** the CEO phase, with a native and an outside voice. Design, DX, Eng and
+  the approval step do not run.
+- **What it never does:** apply a change to the plan's direction (each challenge is
+  listed), chain to another skill, or approve anything. The gate verbs refuse it
+  (`CEO_ONLY_NO_GATE`).
+- **One model:** add `--no-outside` to skip the outside voice.
+- **What it leaves:** `<run dir>/ceo-review.md`, and the last line
   `GSTACK_RESULT: skill=autoplan status=reviewed run=<dir>`.
-
-`test/skill-e2e-autoplan-ceo-only.test.ts` runs it on a plan that makes the
-interactive CEO review ask a question and fails if this mode asks anything.
 
 **From the driver.** `gstack-autoplan next --out <dir> --plan <file>
 --ceo-only` opens only the CEO phase; the parent dispatches and submits its
@@ -1038,7 +892,7 @@ predictions with his answers.
   starts at the first recorded row on a crew gate, not at this release: check
   one `SHADOW: recorded` line on a real gate before counting days.
 - **The model and the cost.** `autoplan_shadow_model` (default
-  `claude-opus-5-5`) gets one call per gate: about $0.07 on your own API key.
+  `claude-opus-5-6`) gets one call per gate: about $0.07 on your own API key.
   The call sends the reviewed plan's Implementation plan section (cut to 40,000
   characters) and the gate questions to that provider, with an egress receipt
   of sink `autoplan-shadow` and consent `autoplan_shadow on`. Each call is
@@ -1124,8 +978,8 @@ It carries a `Cost so far:` sentence (spent, worst case, cap, and the estimate f
 the phases `rec` can reopen); `render --captain` puts it in a `### Cost` section above
 the relaying-agent trailer. The last line names `review-record.md`, where the full review lives, and the
 `gstack-autoplan answer` call that answers the page. `--write` also saves
-`brief.md` in the run directory. `/autoplan` Phase 4 presents this output
-verbatim and writes the former long report to `review-record.md`.
+`brief.md` in the run directory. `/autoplan` presents this output
+verbatim as its approval step.
 
 After the final gate, `gstack-owner-brief close --out <dir> --plan <file>`
 rewrites every `draft direction stands until the owner decides` line in the plan
@@ -1147,14 +1001,10 @@ handoff carries, right after the `GSTACK_RESULT` line, the `gstack: ok|fail
 
 ## Timing
 
-`/autoplan` prints `ESTIMATE: ...` at Phase 0 (`gstack-autoplan-timing
-estimate --run <id> --out <dir>`, medians of the last ten recorded runs per
-phase, or `no history`), records each phase close (`gstack-autoplan-timing
-close`), and prints the `CYCLE:` line at the final gate (`gstack-autoplan-timing
-summary`). A close without an explicit start measures from the previous phase's
-end, else from the run start. The cross-run history lives at
-`<state root>/analytics/autoplan-timing.jsonl` and is skipped, with a printed
-line, on an ephemeral state root.
+`gstack-autoplan` records each phase's wall time when a phase closes, in the run's
+`timing.json` and in `<state root>/analytics/autoplan-timing.jsonl`. The second file is
+skipped, with a printed line, on an ephemeral state root. A default run opens no phase,
+so it records none.
 
 ## Reference run
 
@@ -1231,22 +1081,20 @@ exactly this much, and the run asks for nothing beyond it. Anything outside the
 list is an approval item: appended to `decisions.jsonl` with `kind: "approval"`
 and `status: "pending"`, named in the handoff, never taken.
 
-- **Merge: never.** The run ends at a receipt bound to the pushed head
-  (`SHIP_RECEIPT`, [ship-policy.md#ship-before-ready](ship-policy.md#ship-before-ready))
-  or at a pending gate. Merging is the controller's act
-  ([captain.md](../crew/docs/captain.md)); a green check list, an approval, or a prompt that
-  says "merge when green" does not move it to the lane. The same holds for
+- **Merge: never.** The run ends at an open pull request or a handoff,
+  or at a pending gate. Landing comes after it: whoever wrote the change lands that
+  exact commit, once the owner has said the crew may merge
+  ([/captain](../captain/SKILL.md)). "Never" also covers
   enabling auto-merge, adding the PR to a merge queue, or `gh pr ready` on a
   PR the run did not open.
 - **Force-push: its own branch only, after a rebase the plan named, with a
   pinned lease.** A base that moved is merged in, never rebased: a reviewed
   branch, a slot stamp and a gate-ahead lane all take a merge of the base
-  ([ship-policy.md](ship-policy.md#carrying-a-receipt-across-a-base-merge-or-a-test-only-fix),
-  [captain.md](../crew/docs/captain.md)). The only rebase is one the plan or
+  ([ship-policy.md](ship-policy.md#land-check)).
+  The only rebase is one the plan or
   a `/modernize` disposition names before it happens, never one the run
   decides on its own, on a branch the run created or was handed in its
-  prompt, never the base. Rebasing a branch that already holds a receipt
-  costs a fresh /gstack-ship unless the receipt's tree carries; `git range-diff <old base>..<old head> <new base>..<new head>`
+  prompt, never the base. `git range-diff <old base>..<old head> <new base>..<new head>`
   runs before the push and its output goes in the handoff. The push is
   `git push --force-with-lease=<branch>:<sha observed before the rebase> origin <branch>`:
   a bare `--force-with-lease` protects only against commits this clone never

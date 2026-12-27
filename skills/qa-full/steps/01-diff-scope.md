@@ -4,16 +4,16 @@
    else `git symbolic-ref refs/remotes/origin/HEAD`, else fall back to `main`/`master`.
 2. If `$ARGUMENTS` names a base branch or `--scope <paths>`, use it.
 3. Resolve the **diff ref**: `git fetch origin <base>` and use `origin/<base>`
-   when that ref exists, else local `<base>`. This is what `/review` and `/qa`
-   diff against too, and it stays correct after Step 1.5 creates a working
+   when that ref exists, else local `<base>`. This is what `/review`
+   diffs against too, and it stays correct after Step 1.5 creates a working
    branch (local `<base>` would then equal HEAD and the set would be empty).
    Compute the changed-file set: `git diff --name-only <diff-ref>...HEAD -- <scope paths>`
    (drop the `--` part when no `--scope` was given) plus
    uncommitted changes (`git status --porcelain`). This set drives every
    trigger below. **Fix commits made by this pipeline extend the set** — later
    steps and the final pass (Step 10) audit the fixes too.
-4. **Clean-tree precondition.** The fixers (`/qa`, `/design-review`) need each
-   fix to be its own atomic commit, so they stop on a dirty tree. Handle it
+4. **Clean-tree precondition.** Every fix needs to
+   be its own atomic commit, which a dirty tree would muddy. Handle it
    once, here: if `git status --porcelain` is non-empty, ask the user (via
    AskUserQuestion) whether to **commit the in-progress work now** (recommended
    — a descriptive commit so the feature is preserved before fixes land) or
@@ -29,9 +29,9 @@
    `CLAUDE.md` or the project manifest. An unanswered or declined item resolves
    to its safe default (SKIPPED(reason), no spend) and the run continues. After
    this call, Steps 2 to 10 ask the user nothing.
-5. **Never run on the base branch itself.** The sub-skills' diff-aware modes
-   (`/review`, `/qa`, `/design-review`) key off "current branch ≠ base" and
-   diff against `merge-base(origin/<base>, HEAD)`. If `git branch
+5. **Never run on the base branch itself.** `/review`'s diff-aware mode
+   keys off "current branch ≠ base" and
+   diffs against `merge-base(origin/<base>, HEAD)`. If `git branch
    --show-current` equals the base and there are unpushed commits, create a
    working branch at HEAD first — `git switch -c qa-full/<base>-<YYYY-MM-DD>`
    (reuse it if a same-day branch already exists from an aborted run) — and

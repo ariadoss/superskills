@@ -1,18 +1,20 @@
 #!/usr/bin/env bats
-# /basic-review ships gstack's review checklist so it works without gstack
-# installed. The copy must match the vendored snapshot exactly, or the skill
-# silently reviews against a stale list. scripts/sync-gstack.sh refreshes both.
+# /basic-review ships a review checklist so it works without gstack installed.
+# It came from gstack, which has since removed the file; the copy is ours now.
 
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  CHECKLIST="$REPO_ROOT/skills/basic-review/checklist.md"
 }
 
-@test "the basic-review checklist is the vendored gstack checklist, verbatim" {
-  body="$(sed '1,/^-->$/d' "$REPO_ROOT/skills/basic-review/checklist.md" | sed '1{/^$/d;}')"
-  [ "$body" = "$(cat "$REPO_ROOT/vendor/gstack/review/checklist.md")" ] || { echo "drifted: re-run scripts/sync-gstack.sh"; return 1; }
+@test "the checklist has every part SKILL.md tells the reviewer to use" {
+  for part in 'Pass 1 (CRITICAL)' 'Pass 2 (INFORMATIONAL)' 'Suppressions'; do
+    grep -qF "$part" "$CHECKLIST" || { echo "missing: $part"; return 1; }
+  done
 }
 
-@test "the checklist names its gstack version and license" {
-  head -3 "$REPO_ROOT/skills/basic-review/checklist.md" | grep -q "gstack $(cat "$REPO_ROOT/vendor/gstack/VERSION")" || false
-  head -3 "$REPO_ROOT/skills/basic-review/checklist.md" | grep -q "MIT" || false
+@test "the checklist names its gstack source, version and license" {
+  head -4 "$CHECKLIST" | grep -q "garrytan/gstack" || false
+  head -4 "$CHECKLIST" | grep -q "gstack 1.113.1.0" || false
+  head -4 "$CHECKLIST" | grep -q "MIT" || false
 }

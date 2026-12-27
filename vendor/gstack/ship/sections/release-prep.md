@@ -1,24 +1,47 @@
 <!-- AUTO-GENERATED from release-prep.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->
-## Step 11.5: Bind the reviews
+## Capture Learnings
 
-1. **Select the two reviews.** Run `~/.claude/skills/gstack/bin/gstack-review-read`.
-   Select this invocation's final Step 9 record (`skill:"review"`, `via:"ship"`) and Step 11 native record (`skill:"adversarial-review"`;
-   none after `ADVERSARIAL: skipped`). Match each to its saved
-   handle, original token and source; reject outside-provider or older records.
-2. **Compare their content.** All three snapshots must match: the native record's
-   `wtree` (`review_binding.state` `verified`; `end_wtree` if `ruled_notes` read
-   `CURRENT`), the Step 9 record's `review_binding.start_wtree` and
-   `review_binding.end_wtree`; after a planned skip, the last two with
-   `review_freshness` `CURRENT`. A mismatch or missing record/field blocks release:
-   report **Review records missing or mismatched** and insert `9 → 10 → 11 → 11.5`
-   before Step 12. Bind new records at 11.5. Never attach new tokens to old work.
-3. **Preserve any QA exception.** A named probe-risk exception may leave Step 9.4's
-   root `wtree` absent; item 2 still compares its start/end snapshots. Matching content
-   does not mean failed or unrun probes passed. Keep Step 9.4's incomplete flags
-   and the user's exception.
-4. **Save the evidence.** Save both records and matching **reviewed tree** for
-   Step 16, with its merge base.
+If you discovered a non-obvious pattern, pitfall, or architectural insight during
+this session, log it for future sessions:
+
+```bash
+~/.claude/skills/gstack/bin/gstack-learnings-log '{"skill":"ship","type":"TYPE","key":"SHORT_KEY","insight":"DESCRIPTION","confidence":N,"source":"SOURCE","files":["path/to/relevant/file"]}'
+```
+
+**Types:** `pattern` (reusable approach), `pitfall` (what NOT to do), `preference`
+(user stated), `architecture` (structural decision), `tool` (library/framework insight),
+`operational` (project environment/CLI/workflow knowledge).
+
+**Sources:** `observed` (you found this in the code), `user-stated` (user told you),
+`inferred` (AI deduction), `cross-model` (both Claude and Codex agree).
+
+**Confidence:** 1-10. Be honest. An observed pattern you verified in the code is 8-9.
+An inference you're not sure about is 4-5. A user preference they explicitly stated is 10.
+
+**files:** Include the specific file paths this learning references. This enables
+staleness detection: if those files are later deleted, the learning can be flagged.
+
+**Only log genuine discoveries.** Don't log obvious things. Don't log things the user
+already knows. A good test: would this insight save time in a future session? If yes, log it.
+
+
+
+### Refresh learnings for the headline feature on this branch
+
+Step 8 used broad release terms. Before VERSION/CHANGELOG, search for versioning
+or changelog pitfalls tied to this branch's headline feature.
+
+Use ONE alphanumeric-or-hyphen noun naming the skill, module, feature or changed
+binary: `token-or-search`, not `feat: token-or search`.
+
+```bash
+{ _LE=$(~/.claude/skills/gstack/bin/gstack-learnings-search --query "<your-keyword>" --limit 5 2>&1 >&3 3>&-); _LR=$?; } 3>&1
+[ "$_LR" = 0 ] || { _LE=${_LE%%$'\n'*}; echo "LEARNINGS: unavailable (${_LE:-exit $_LR})"; }
+```
+
+Name an applicable learning and its effect on the bump or CHANGELOG in
+one sentence, or continue without one.
 
 ## Step 12: Version bump (auto-decide)
 
@@ -35,7 +58,7 @@ runs items 1 and 3–5; item commands serve only a `STOP:`, which names its reru
 
 1. **Classify state** — pure reader, never writes:
    ```bash
-   bun --no-env-file --config=/dev/null run ~/.claude/skills/gstack/bin/gstack-version-bump classify --base <base>
+   bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null run ~/.claude/skills/gstack/bin/gstack-version-bump classify --base <base>
    ```
    Save the JSON `baseVersion` as `BASE_VERSION`, then read `state` and dispatch:
    - **FRESH** → use the recorded level or choose it in item 2, then check the queue and write.
@@ -64,7 +87,7 @@ runs items 1 and 3–5; item commands serve only a `STOP:`, which names its reru
 
 3. **Queue-aware pick:**
    ```bash
-   bun --no-env-file --config=/dev/null run ~/.claude/skills/gstack/bin/gstack-next-version --base <base> --bump "$BUMP_LEVEL" --current-version "$BASE_VERSION" --ship-summary 2>/dev/null || echo '{"offline":true}'
+   bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null run ~/.claude/skills/gstack/bin/gstack-next-version --base <base> --bump "$BUMP_LEVEL" --current-version "$BASE_VERSION" --ship-summary 2>/dev/null || echo '{"offline":true}'
    ```
    **Qualify first:** read `CANDIDATE_VERSION` from the JSON's `version`; require successful utility output and a nonempty valid version.
    `offline:false` qualifies; `offline:true` qualifies only with `fallback:"git"`.
@@ -86,14 +109,14 @@ runs items 1 and 3–5; item commands serve only a `STOP:`, which names its reru
 
 4. **Write the bump** (FRESH, or an approved rebump):
    ```bash
-   bun --no-env-file --config=/dev/null run ~/.claude/skills/gstack/bin/gstack-version-bump write --version "$NEW_VERSION" --regen-digest --changelog CHANGELOG.md
+   bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null run ~/.claude/skills/gstack/bin/gstack-version-bump write --version "$NEW_VERSION" --regen-digest --changelog CHANGELOG.md
    ```
    It writes VERSION, manifest and lockfiles, and moves `## [Unreleased]` under NEW_VERSION
    for Step 13. Exit 2 wrote nothing: show stderr, stop.
    Exit 3 is a half-write: reclassify and `repair` DRIFT_STALE_PKG.
 
    `--regen-digest` runs `scripts/gen-agents-digest.ts` only when it and a committed `agents-digest/gstack-AGENTS.md` exist; if `agentsDigest` is
-   false, run `bun --no-env-file --config=/dev/null scripts/gen-agents-digest.ts` and stage the digest with the bump. Before
+   false, run `bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null scripts/gen-agents-digest.ts` and stage the digest with the bump. Before
    push, verify the committed digest matches generation for the selected VERSION.
 
 5. **Record the release decision after a version was written**, including
