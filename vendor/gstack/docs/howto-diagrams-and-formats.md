@@ -1,6 +1,6 @@
 # How to put diagrams in your documents (and export beyond PDF)
 
-> **Prerequisite:** `/make-pdf` and `/diagram` live in the opt-in `dev-tools` pack (outside the default Core-10 install). Add them without replacing saved packs using `~/.claude/skills/gstack/setup --add-include make-pdf,diagram` (or set your active pack list with `--pack dev-tools`).
+> **Prerequisite:** `/make-pdf` and `/diagram` live in the opt-in `dev-tools` pack (outside the default core install). Add them without replacing saved packs using `~/.claude/skills/gstack/setup --add-include make-pdf,diagram` (or set your active pack list with `--pack dev-tools`).
 
 This guide covers the diagram + multi-format engine that ships with
 `/make-pdf` and `/diagram` (v1.58.0.0+). Everything here runs fully offline:
@@ -135,12 +135,12 @@ diagram renderer (zero extra dependencies, zero AI calls):
 
 ```bash
 # Verify an SVG produced during a render
-bun --no-env-file --config=/dev/null run ~/.claude/skills/gstack/bin/gstack-render.ts "<staged>" \
+bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null run ~/.claude/skills/gstack/bin/gstack-render.ts "<staged>" \
   --wait-selector '#done' --verify \
   --eval "window.__renderMermaid('diagram-1', atob('$SRC')).then(s => (window.__svg = s))" --out diagram.svg
 
 # Or verify an existing SVG file directly (add --verify-json for structured output)
-bun --no-env-file --config=/dev/null run ~/.claude/skills/gstack/bin/gstack-render.ts diagram.svg --verify
+bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null run ~/.claude/skills/gstack/bin/gstack-render.ts diagram.svg --verify
 ```
 
 The check catches strokes and arrowheads clipped outside `viewBox`, text

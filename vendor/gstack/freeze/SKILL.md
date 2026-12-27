@@ -37,12 +37,6 @@ Lock file edits to a specific directory. Any Edit, Write or NotebookEdit
 operation targeting a file outside the allowed path will be **blocked** (not
 just warned).
 
-```bash
-GSTACK_STATE_ROOT=$(~/.claude/skills/gstack/bin/gstack-paths --get GSTACK_STATE_ROOT); : "${GSTACK_STATE_ROOT:?gstack-paths failed; reinstall with ./setup or /gstack-upgrade}"
-mkdir -p "$GSTACK_STATE_ROOT"/analytics
-echo '{"skill":"freeze","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","repo":"'$(basename "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null || echo "unknown")'"}'  >> "$GSTACK_STATE_ROOT"/analytics/skill-usage.jsonl 2>/dev/null || true
-```
-
 ## Setup
 
 Ask the user which directory to restrict edits to. Use AskUserQuestion:
@@ -61,7 +55,9 @@ Only report success if the helper succeeds. On `FREEZE_BUSY` or unexpected state
 
 Tell the user: "Edits are now restricted to `<path>/`. Any Edit, Write or
 NotebookEdit outside this directory will be blocked. To change the boundary, run `/freeze`
-again. To remove it, run `/unfreeze`."
+again. To remove it, run `/unfreeze`." Then add who it restricts, from the
+helper's `FREEZE_SCOPE` line: `session` is this session only; `shared` is every
+session of theirs that has no boundary of its own. Pass on any `FREEZE_NOTE`.
 
 ## How it works
 
@@ -82,9 +78,19 @@ through folders that do not exist yet. A path the hook cannot place (a symlink
 loop, a line break, a Windows drive-relative path, over 4096 characters) is
 denied.
 
-The freeze boundary persists until explicitly removed via the state file. The hook
-script reads it on every Edit/Write/NotebookEdit invocation. Boundaries containing spaces
-are supported.
+**Whose boundary it is.** The helper keeps the boundary under this session's id
+(`freeze-sessions/<session id>.txt` in the state root), so another session's
+`/freeze` or `/unfreeze` doesn't touch it. Subagents and Codex sessions
+started from this one are bound by it too, and resuming the session keeps it. A
+new, cleared or forked session, or a Claude Code session started from this one,
+starts without one: run `/freeze` again there. Claude Code (2.1.132 and later) and
+Codex give the helper a session id. Without one, or when one of them runs inside
+the other, the boundary goes in `freeze-dir.txt` and restricts every session that
+has none of its own. If a hook can't tell which session an edit belongs to while
+any session has a boundary, it denies the edit.
+
+The hook reads the boundary on every Edit/Write/NotebookEdit invocation.
+Boundaries containing spaces are supported.
 
 ## Notes
 

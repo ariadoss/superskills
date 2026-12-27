@@ -1,6 +1,6 @@
 ---
 name: design-slop-check
-description: Detect and fix the visual tropes that make UI look AI-generated or templated (rainbow gradients, emoji, left-border cards, default fonts, pure white and black, off-scale spacing, the cream-serif-terracotta house look). Use on a built page or stylesheet. Not a live-browser review (use /design-review).
+description: Detect and fix the visual tropes that make UI look AI-generated or templated (rainbow gradients, emoji, left-border cards, default fonts, pure white and black, off-scale spacing, the cream-serif-terracotta house look). Use on a built page or stylesheet. Not a live-browser review (for that, ask to open the running page at desktop and phone width).
 ---
 
 # Design slop check

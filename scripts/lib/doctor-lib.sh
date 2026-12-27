@@ -421,11 +421,11 @@ doctor_check_gstack() {
   v="$(cat "$dir/VERSION" 2>/dev/null | tr -d '[:space:]')"
   case "$state" in
     real)    _doctor_row "gstack" "ready" "real clone v$v at $dir" ;;
-    vendor)  _doctor_row "gstack" "warning" "running on the vendor stopgap copy (v$v) — browser skills (/qa, /browse) need the real clone; ./setup retries it when online" ;;
+    vendor)  _doctor_row "gstack" "warning" "running on the vendor stopgap copy (v$v) — browser skills (like /browse) need the real clone; ./setup retries it when online" ;;
     partial) _doctor_row "gstack" "blocked" "$dir exists but has no VERSION (broken install) — ./setup moves it aside and re-clones" ;;
     *)
       if [ "$kind" = "plugin" ]; then
-        _doctor_row "gstack" "warning" "not installed — the gstack skills (/qa, /browse, /review, /ship …) are not part of a plugin install; run ./setup from a clone to add them"
+        _doctor_row "gstack" "warning" "not installed — the gstack skills (/browse, /review, /ship …) are not part of a plugin install; run ./setup from a clone to add them"
       else
         _doctor_row "gstack" "blocked" "not installed at $dir — run ./setup"
       fi ;;
@@ -720,7 +720,7 @@ doctor_report() {
     doctor_check_plugin "$root" "$bin" "$plugin_json" "$kind"
     doctor_check_hook "$root"
     doctor_check_knowledge "$home/.superskills/knowledge.conf" "$home"
-    doctor_check_command bun "gstack's browser tool (/qa, /browse) needs it — curl -fsSL https://bun.sh/install | bash"
+    doctor_check_command bun "gstack's browser tool (/browse) needs it — curl -fsSL https://bun.sh/install | bash"
     doctor_check_command bats "runs ./tests/run.sh — brew install bats-core"
     doctor_check_command clearwing "optional: /pentest can drive it agent-driven on the session via the bundled bridge (no provider), via its MCP network machinery, or provider-driven (bills its LLM provider; clearwing setup, ask-first); /pentest's default source hunt runs in-session — uv tool install clearwing"
     doctor_check_command ffuf "needed for /fuzz — brew install ffuf"

@@ -1019,3 +1019,213 @@ stamped_write() {
   run qfl_run_start "$T"
   [ "$output" = "$(date -u -j -f '%Y-%m-%dT%H:%M:%S' '2023-01-01T00:00:00' +%s 2>/dev/null || date -u -d '2023-01-01T00:00:00' +%s)" ] || { echo "got: [$output]"; return 1; }
 }
+
+# --- Step 7 and 8 browser rows: no skill to call, so a browser call counts ---
+# The two rows come from steps/10's template, so a renamed label fails here.
+browser_report() {
+  local tpl="$REPO_ROOT/skills/qa-full/steps/10-final-verdict-report.md"
+  R="$PROJ/qa-full-reports/feature-2026-09-24.md"
+  {
+    printf '# QA-Full\n\n## VERDICT: NOT READY\n\n'
+    printf '| Check | Status | Evidence / fixes / reason |\n|-------|--------|---------------------------|\n'
+    grep -E '^\| (Browser test|Visual check) ' "$tpl" | awk -F'|' '{ printf "|%s| RAN-CLEAN | evidence |\n", $2 }'
+  } > "$R"
+  [ "$(grep -c RAN-CLEAN "$R")" -eq 2 ]
+}
+json_bash() { # <command, any quoting or newlines>
+  jq -nc --arg c "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:"Bash",input:{command:$c}}]}}' >> "$T"
+}
+tool_call() {
+  jq -nc --arg n "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:$n,input:{}}]}}' >> "$T"
+}
+BOTH_UNBACKED="$(printf 'browser:L7\nvisual:L8')"
+
+# expect <json_bash|tool_call> <expected qfl_missing output> <call...>
+expect() {
+  local add="$1" want="$2" call; shift 2
+  for call in "$@"; do
+    : > "$T"; browser_report; "$add" "$call"
+    run qfl_missing "$R" "$T"
+    [ "$output" = "$want" ] || { echo "call: $call"; echo "got: $output"; return 1; }
+  done
+}
+
+@test "missing: browser rows with no browser call in the session are reported" {
+  browser_report
+  skill_call "qa-full"; skill_call "browse"; bash_call "npm test"
+  run qfl_missing "$R" "$T"
+  [ "$output" = "$BOTH_UNBACKED" ]
+  run bash -c 'source "$1"; printf "browser:L7\nvisual:L8\n" | qfl_format_missing' _ "$REPO_ROOT/scripts/lib/qa-full-ledger-lib.sh"
+  [[ "$output" == *"line 7"*"no browser call"* ]] || false
+  [[ "$output" == *"line 8"*"no screenshot"* ]] || false
+}
+
+@test "missing: a reworded browser row label is still a browser row" {
+  browser_report
+  sed -i.bak -e 's/Browser test (Step 7)/Browser test via \/browse (Step 7)/' -e 's/Visual check (Step 8)/**Visual check**/' "$R"
+  skill_call "browse"
+  run qfl_missing "$R" "$T"
+  [ "$output" = "$BOTH_UNBACKED" ]
+}
+
+@test "missing: setup probes, test runs, installs and searches are not browser use" {
+  expect json_bash "$BOTH_UNBACKED" \
+    '[ -x "$B" ] && "${B%/browse/*}/bin/gstack-browser-ensure" && echo "READY: $B" || echo "NEEDS_SETUP"' \
+    'B="$HOME/.claude/skills/gstack/browse/dist/browse"
+[ -x "$B" ] || echo NEEDS_SETUP' \
+    '_A=aside; command -v aside >/dev/null; _o=$(_gs_d "$_A" repl "console.log(1)")' \
+    'npx playwright test' \
+    'npm install -D @playwright/test' \
+    'npx playwright install chromium' \
+    'grep -rn "playwright.*page.goto(" tests' \
+    'grep -n "aside repl" SKILL.md' \
+    'ls ~/.claude/skills/gstack/bin/gstack-aside-repl' \
+    'which agent-browser' \
+    'npx -y playwright test' \
+    'npx -y playwright install chromium' \
+    './node_modules/.bin/playwright test' \
+    'timeout 30s npx playwright test' \
+    '$B status' \
+    '$B url' \
+    '$B tabs' \
+    '$B cookies' \
+    '$B cookie-import-browser chrome --domain x' \
+    '$B useragent bot' \
+    '$B state load x' \
+    '$B stop'
+}
+
+@test "missing: every page-driving or page-reading browse verb counts" {
+  local verb
+  for verb in goto back forward reload load-html accessibility data forms html links media text \
+    click dialog-accept dialog-dismiss device fill hover pinch press scroll select swipe tap touch \
+    type upload viewport wait attrs cdp console css dialog eval inspect is js network perf storage \
+    ux-audit diff pdf snapshot chain run-code frame tab-each newtab; do
+    expect json_bash "visual:L8" "\$B $verb x"
+  done
+}
+
+@test "missing: navigate, list and trace tool calls are not evidence" {
+  expect tool_call "$BOTH_UNBACKED" \
+    mcp__chrome-devtools__performance_start_trace \
+    mcp__chrome-devtools__navigate_page \
+    mcp__chrome-devtools__list_pages \
+    mcp__chrome-devtools__take_heapsnapshot \
+    mcp__claude-in-chrome__list_connected_browsers \
+    mcp__claude-in-chrome__select_browser \
+    mcp__chrome-devtools__select_page \
+    mcp__chrome-devtools__take_snapshot \
+    mcp__playwright__browser_snapshot \
+    mcp__Claude_Preview__preview_snapshot \
+    mcp__puppeteer__puppeteer_navigate
+}
+
+@test "missing: a driver that takes a picture satisfies both browser rows" {
+  expect json_bash "" \
+    '$B screenshot /tmp/a.png' \
+    '"$B" responsive /tmp/home' \
+    '$B goto http://localhost:3000 && $B snapshot -i -a -o /tmp/a.png' \
+    '/x/gstack/browse/dist/browse screenshot /tmp/a.png' \
+    'aside repl "const s = await pg.screenshot()"' \
+    '"$HOME/.claude/skills/gstack/bin/gstack-aside-repl" --out /tmp <<EOF
+await annotatedScreenshot(pg)
+EOF' \
+    'npx playwright screenshot http://localhost:3000 a.png' \
+    'node -e "require(\"puppeteer\"); await page.screenshot()"' \
+    'npx -y playwright screenshot http://localhost:3000 a.png' \
+    'npx --yes playwright@latest screenshot http://localhost:3000 a.png' \
+    'pnpm dlx playwright screenshot http://localhost:3000 a.png' \
+    './node_modules/.bin/playwright screenshot http://localhost:3000 a.png' \
+    'uv run python -c "from playwright.sync_api import sync_playwright; page.screenshot()"' \
+    '{ $B screenshot a.png; }' \
+    'timeout 30s $B screenshot a.png' \
+    "echo '[[\"goto\",\"http://x\"],[\"screenshot\",\"/tmp/a.png\"]]' | \$B chain" \
+    'echo "[[\"responsive\",\"/tmp/a\"]]" | "$B" chain' \
+    'echo "[[\"snapshot\",\"-i\",\"-a\"]]" | $B chain' \
+    '$B chain <<EOF
+[["prettyscreenshot","/tmp/a.png"]]
+EOF'
+}
+
+@test "missing: a driver with no picture satisfies only the browser test row" {
+  expect json_bash "visual:L8" \
+    'aside repl flow.js' \
+    '/usr/local/bin/aside exec "read the page"' \
+    'cat flow.js | gstack-aside-repl' \
+    '$B goto http://localhost:3000' \
+    'cd app; "$B" console --errors' \
+    "echo '[[\"goto\",\"http://x\"],[\"text\",\"screenshot\"]]' | \$B chain" \
+    'python3 - <<EOF
+from playwright.sync_api import sync_playwright
+page.goto("http://localhost")
+EOF'
+}
+
+@test "missing: screenshot and computer tools satisfy both browser rows" {
+  expect tool_call "" \
+    mcp__chrome-devtools__take_screenshot \
+    mcp__playwright__browser_take_screenshot \
+    mcp__Claude_Preview__preview_screenshot \
+    mcp__puppeteer__puppeteer_screenshot \
+    mcp__claude-in-chrome__computer \
+    computer
+}
+
+@test "missing: a console read or a page interaction satisfies only the browser test row" {
+  expect tool_call "visual:L8" \
+    mcp__chrome-devtools__list_console_messages \
+    mcp__chrome-devtools__get_console_message \
+    mcp__claude-in-chrome__read_console_messages \
+    mcp__Claude_Preview__preview_console_logs \
+    mcp__chrome-devtools__click \
+    mcp__chrome-devtools__fill \
+    mcp__chrome-devtools__fill_form \
+    mcp__chrome-devtools__type_text \
+    mcp__chrome-devtools__press_key \
+    mcp__chrome-devtools__hover \
+    mcp__chrome-devtools__drag \
+    mcp__chrome-devtools__upload_file \
+    mcp__chrome-devtools__handle_dialog \
+    mcp__claude-in-chrome__form_input \
+    mcp__claude-in-chrome__file_upload \
+    mcp__playwright__browser_click \
+    mcp__playwright__browser_type \
+    mcp__playwright__browser_select_option \
+    mcp__puppeteer__puppeteer_fill \
+    mcp__Claude_Preview__preview_click
+}
+
+@test "missing: the calls /web-perf makes in Phases 1-4 are not a browser test" {
+  browser_report
+  local call
+  for call in navigate_page performance_start_trace performance_analyze_insight \
+    list_network_requests get_network_request take_snapshot; do
+    tool_call "mcp__chrome-devtools__$call"
+  done
+  run qfl_missing "$R" "$T"
+  [ "$output" = "$BOTH_UNBACKED" ]
+}
+
+batch_call() { # <actions json>
+  jq -nc --argjson a "$1" '{type:"assistant",message:{content:[{type:"tool_use",name:"mcp__claude-in-chrome__browser_batch",input:{actions:$a}}]}}' >> "$T"
+}
+
+@test "missing: a browser_batch counts by the actions inside it" {
+  expect batch_call "" \
+    '[{"name":"navigate","input":{}},{"name":"computer","input":{"action":"screenshot"}}]'
+  expect batch_call "visual:L8" \
+    '[{"name":"navigate","input":{}},{"name":"read_console_messages","input":{}}]' \
+    '[{"name":"form_input","input":{}}]'
+  expect batch_call "$BOTH_UNBACKED" \
+    '[{"name":"navigate","input":{}},{"name":"read_page","input":{}}]' \
+    '[]' \
+    '"computer"' \
+    '[7,{"input":{}}]'
+}
+
+@test "missing: an odd browser_batch does not hide a later screenshot" {
+  browser_report
+  batch_call '"computer"'; batch_call '[7,null]'; tool_call mcp__chrome-devtools__take_screenshot
+  run qfl_missing "$R" "$T"
+  [ "$output" = "" ]
+}

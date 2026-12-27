@@ -53,9 +53,9 @@ in sync by the maintainer). Each is evaluated **after** the fix rounds:
 - `/pentest` CRITICAL/HIGH vulnerability still present, when it ran (Step 4)
 - `/iac-scan` CRITICAL/HIGH infra misconfig still present (Step 4)
 - N+1 / missing index on a hot path still present (Step 5)
-- CRITICAL/HIGH browser-QA bug in a user-facing flow `/qa` could not fix (Step 7)
-- triggered `/qa` SKIPPED because its skill could not be loaded or no runnable
-  app was available after target resolution (Step 7); browser QA remains
+- CRITICAL/HIGH browser-test bug in a user-facing flow still present (Step 7)
+- triggered browser test SKIPPED because no browser tool or no runnable app was
+  available after setup and target resolution (Step 7); the feature remains
   unverified
 - `/a11y` CRITICAL — a control unusable by screen-reader/keyboard — still present (Step 8)
 - new public surface with zero tests after `/test-coverage` (Step 9)
@@ -101,8 +101,8 @@ HEAD before fixes: <sha>  HEAD after: <sha>  Fix commits: K
 | /db-optimize (Step 5)    | … / NOT-TRIGGERED | N+1 / index fixes, migration |
 | /web-perf (Step 6)       | … / SKIPPED(reason) / NOT-TRIGGERED | before/after LCP/INP/CLS |
 | /perf-profile (Step 6)   | … / SKIPPED(reason) / NOT-TRIGGERED | bottleneck, before/after |
-| /qa (Step 7)             | … / SKIPPED(reason) / NOT-TRIGGERED | tier, health before/after, fix SHAs |
-| /design-review (Step 8)  | … / SKIPPED(reason) / NOT-TRIGGERED | screens, fix SHAs |
+| Browser test (Step 7)    | … / SKIPPED(reason) / NOT-TRIGGERED | tier, flows with screenshot or console output, fix SHAs |
+| Visual check (Step 8)    | … / SKIPPED(reason) / NOT-TRIGGERED | screens, before/after screenshots, fix SHAs |
 | /a11y (Step 8)           | … / SKIPPED(reason) / NOT-TRIGGERED | static + dynamic, fix SHAs |
 | /test-coverage + /playwright (Step 9) | RAN-CLEAN / FIXED(n) / UNFIXED | tests added, suite result |
 | /humanize (Step 9b)      | … / SKIPPED(reason) / NOT-TRIGGERED | prose files in scope, flags fixed (SHAs), warnings carried |

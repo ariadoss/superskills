@@ -212,7 +212,6 @@ Each agent works independently and spawns subagents. Exponentially faster than p
 | `/tdd` | Enforce Red-Green-Refactor so tests are written before code, not as an afterthought |
 | `/test-coverage` | After the feature lands, find complex business logic, edge/corner cases, and past regressions left untested: write and apply the missing unit/integration/e2e tests, enforcing Google's Testing on the Toilet best practices (see `skills/test-coverage/rules/` for the full checklist) |
 | `/playwright` | Run end-to-end tests with Playwright, automate UI verification |
-| `/qa` | Browser-based testing and bug fixing using real Chromium |
 | `/browse` | Direct Chromium browser control for manual-style automated QA |
 | `/review` | Staff engineer-level code review focused on production readiness |
 | `/code-review` | Review the working diff for correctness bugs + reuse/simplification cleanups (local `low`→`max` tiers; `ultra` for a deep multi-agent cloud review). `--fix` applies findings; `--comment` posts inline PR comments |
@@ -276,7 +275,7 @@ A PreToolUse hook also scans every `git push` Claude runs. It blocks the push wh
 > ```
 >
 > It reuses `/daily-qa`'s trigger matrix but is branch-scoped, present-human
-> (so it actually runs the interactive checks `/daily-qa` only recommends: `/qa`, `/web-perf`, `/design-review`, dynamic `/a11y`, `/humanize` on changed user-facing docs), and it is an
+> (so it actually runs the interactive checks `/daily-qa` leaves at report-only or only recommends: browser test and fixes, `/web-perf`, visual check, dynamic `/a11y`, `/humanize` on changed user-facing docs), and it is an
 > **audit → fix → verify pipeline**, not a report: each triggered check runs,
 > the pipeline fixes what it found (one atomic commit per fix, never a push),
 > then re-runs the check and the test suite to prove the fix. CRITICAL/HIGH
@@ -294,7 +293,7 @@ A PreToolUse hook also scans every `git push` Claude runs. It blocks the push wh
 
 | Command | Role |
 |---------|------|
-| `/qa-full` | Per-feature QA pipeline: audit → fix → verify. Full fan-out (tests, `/review` + `/clean-code`, `/defense`, `/db-optimize`, `/web-perf`, `/qa`, `/design-review`, `/a11y`, `/test-coverage`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) on the branch diff, fixes what it finds, re-verifies, → pass/fail ship-readiness verdict, with an **accounting ledger** that blocks if a triggered check wasn't run, was left unfixed, or wasn't explicitly skipped-with-reason. Run before `/finish-branch` and `/ship` |
+| `/qa-full` | Per-feature QA pipeline: audit → fix → verify. Full fan-out (tests, `/review` + `/clean-code`, `/defense`, `/db-optimize`, `/web-perf`, browser test, visual check, `/a11y`, `/test-coverage`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) on the branch diff, fixes what it finds, re-verifies, → pass/fail ship-readiness verdict, with an **accounting ledger** that blocks if a triggered check wasn't run, was left unfixed, or wasn't explicitly skipped-with-reason. Run before `/finish-branch` and `/ship` |
 | `/ship` | Sync tests, automate CI/CD, and submit the PR |
 | `/land-and-deploy` | Merge, deploy, and verify production |
 
@@ -352,7 +351,7 @@ Per-branch pipeline (6 steps above)        Background cadence (daily)
                                        │       ├─ auto: /db-optimize (if DB changed)
    New fix branches start here  ───────┘       ├─ recommends: /code-review ultra (high-stakes findings)
                                                ├─ recommends: /web-perf (if frontend changed)
-                                               ├─ recommends: /pentest, /qa, /debug, /verify
+                                               ├─ recommends: /pentest, /qa-full, /debug, /verify
                                                └─ writes daily-qa-reports/YYYY-MM-DD.md
 ```
 
@@ -360,7 +359,7 @@ Per-branch pipeline (6 steps above)        Background cadence (daily)
 
 | Command | Role |
 |---------|------|
-| `/daily-qa` | Daily evidence-grounded sweep: CI → commits → deps → perf → coverage. The commit bug scan is powered by `/code-review` (local tier, auto-run); also always auto-runs `/defense` (basic OWASP on changed files) and `/db-optimize` when DB/ORM/SQL changed; recommends `/web-perf` when frontend files changed, `/humanize` when user-facing docs changed, and `/eval` when AI-behavior files changed (prompts, skill or agent instructions, LLM/RAG config). Recommends heavier follow-ups (`/code-review ultra`, `/pentest`, `/qa`, `/debug`, `/perf-profile`, `/verify`) with exact commands, never auto-runs them. Output: dated report under `daily-qa-reports/`. |
+| `/daily-qa` | Daily evidence-grounded sweep: CI → commits → deps → perf → coverage. The commit bug scan is powered by `/code-review` (local tier, auto-run); also always auto-runs `/defense` (basic OWASP on changed files) and `/db-optimize` when DB/ORM/SQL changed; recommends `/web-perf` when frontend files changed, `/humanize` when user-facing docs changed, and `/eval` when AI-behavior files changed (prompts, skill or agent instructions, LLM/RAG config). Recommends heavier follow-ups (`/code-review ultra`, `/pentest`, `/qa-full`, `/debug`, `/perf-profile`, `/verify`) with exact commands, never auto-runs them. Output: dated report under `daily-qa-reports/`. |
 
 **Run it daily. Two options:**
 
@@ -376,7 +375,7 @@ Per-branch pipeline (6 steps above)        Background cadence (daily)
 - `/code-review ultra` runs a deep multi-agent review in the cloud: billed and user-triggered, so it can't auto-run. The local `/code-review` tiers (which power the daily commit bug scan) read the diff only and are safe to run unattended.
 - `/web-perf` requires Chrome DevTools MCP and a live dev URL. It must be run interactively against a running app.
 - `/pentest` runs its source-hunt pipeline in-harness by default (the session's own model) and requires authorization confirmation per run; with clearwing installed, its full pipeline can run agent-driven on the session via the bundled bridge (no provider) and network probing drives its MCP machinery. Only provider-driven runs bill its LLM provider, all ask-first.
-- `/qa` launches a browser interactively, wrong shape for unattended runs.
+- `/qa-full` fixes and commits with a human present, wrong shape for unattended runs.
 - `/debug`, `/verify`, `/perf-profile` are per-issue deep-dives; auto-running them on every finding would be slow and noisy.
 
 ---

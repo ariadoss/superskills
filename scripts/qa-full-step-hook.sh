@@ -25,8 +25,8 @@ IFS=$'\t' read -r tool_name skill transcript agent session < <(
 )
 
 [ "$tool_name" = "Skill" ] || exit 0
-step="$(qfs_step_for_skill "$skill")"
-[ -n "$step" ] || exit 0
+wanted="$(qfs_step_for_skill "$skill")"
+[ -n "$wanted" ] || exit 0
 
 [ -f "$transcript" ] || exit 0
 own="$(qfs_agent_transcript "$transcript" "$agent")"
@@ -37,29 +37,36 @@ dir="$(qfs_skill_dir "$own" "$is_sub")"
 [ -n "$dir" ] || exit 0
 
 # Where the step files live: the folder this agent loaded, else this install.
-steps="$dir/steps"
-[ -f "$steps/$step" ] || steps="$here/../skills/qa-full/steps"
-[ -f "$steps/$step" ] || exit 0
-
-# The once-per-agent marker is O(1); check it before the transcript scan so
-# repeat calls of the same step exit on a stat, not a full jq pass.
 state="${QA_FULL_STEP_STATE:-${TMPDIR:-/tmp}/superskills-qa-full-steps}"
-marker="$(qfs_seen_marker "$state" "$session" "$agent" "$step")"
-[ -e "$marker" ] && exit 0
-qfs_step_read "$own" "$step" && exit 0
+body="" markers=()
+for step in $wanted; do
+  steps="$dir/steps"
+  [ -f "$steps/$step" ] || steps="$here/../skills/qa-full/steps"
+  [ -f "$steps/$step" ] || continue
+  # The once-per-agent marker is O(1); check it before the transcript scan so
+  # repeat calls of the same step exit on a stat, not a full jq pass.
+  marker="$(qfs_seen_marker "$state" "$session" "$agent" "$step")"
+  [ -e "$marker" ] && continue
+  qfs_step_read "$own" "$step" && continue
+  body+="/qa-full step file steps/$step, supplied by the hook before this sub-skill runs. Follow it in full for this step (commit format, ledger evidence, fix and verify rules). You do not need to read it again."$'\n\n'"$(cat "$steps/$step")"$'\n\n'
+  markers+=("$marker")
+done
+[ -n "$body" ] || exit 0
 
-out="$(jq -n --arg step "$step" --rawfile body "$steps/$step" '{
+out="$(jq -n --arg body "$body" '{
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
-    additionalContext: ("/qa-full step file steps/" + $step + ", supplied by the hook before this sub-skill runs. Follow it in full for this step (commit format, ledger evidence, fix and verify rules). You do not need to read it again.\n\n" + $body)
+    additionalContext: $body
   }
 }' 2>/dev/null)" || exit 0
 # Mark delivered only after the JSON was built: a failed build must not
 # permanently suppress the step for this agent.
-marker_dir="$(dirname "$marker")"
-mkdir -p "$marker_dir" 2>/dev/null
-chmod 700 "$marker_dir" 2>/dev/null
-[ -L "$marker" ] && exit 0 # never write through a pre-planted symlink
-( set -C; : >"$marker" ) 2>/dev/null
+for marker in "${markers[@]}"; do
+  marker_dir="$(dirname "$marker")"
+  mkdir -p "$marker_dir" 2>/dev/null
+  chmod 700 "$marker_dir" 2>/dev/null
+  [ -L "$marker" ] && continue # never write through a pre-planted symlink
+  ( set -C; : >"$marker" ) 2>/dev/null
+done
 printf '%s\n' "$out"
 exit 0

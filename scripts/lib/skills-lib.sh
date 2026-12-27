@@ -16,7 +16,8 @@
 # Packs: coding (default, the always-on base — the general workflow spine plus
 # the security/database/web skills every web-app build needs), the opt-in
 # add-ons content / startup, core (legacy alias that still selects the whole
-# skills/ tree), design, marketing, media, gstack, all.
+# skills/ tree), design, marketing, media, gstack, all, and mengto (a
+# third-party clone that `all` leaves out).
 # skill_selected answers for one skill: setup's per-tool linkers and the
 # output adapters consult it; gstack links by name with a category hint.
 
@@ -33,17 +34,17 @@
 PACK_CODING_REPO="superskills deep-interview write-plan skillify debrief prune-skills plan-eng-review worktrees tdd debug verify eval quota-resilience handoff test-coverage qa-full finish-branch daily-qa superskills-doctor superskills-upgrade clean-code basic-review humanize copyedit cli-for-agent executing-plans subagent-driven-development diff-walkthrough defense iac-scan pentest fuzz vet-skill dbmap dbmap-auto-off db-optimize cache-strategy web-perf perf-profile a11y playwright"
 PACK_CONTENT="tapestry youtube article kb-advisor content-writer"
 PACK_STARTUP="validate-idea pricing minimalist-review"
-# The gstack slice is the /qa-full closure, not every gstack skill: its three
-# gstack checks (review, qa, design-review; cso was deleted upstream in gstack
-# 1.104.0.0), the /ship hand-off the gate names as its successor, and the
-# browse toolchain /qa and /design-review execute through (their script
+# The gstack slice is the /qa-full closure, not every gstack skill: its gstack
+# check (review; cso, qa and design-review were deleted upstream), the /ship
+# hand-off the gate names as its successor, and the browse toolchain Steps 7
+# and 8 drive the browser through (its script
 # cookbook and command reference live IN browse/SKILL.md — a hard, file-level
 # dependency; setup-browser-cookies is its authenticated-page path). Anything
 # else a roster skill executes resolves inside the clone itself (absolute
 # clone paths) or degrades to a designed skip; no other gstack skill needs a
 # link. Entries are the frontmatter names setup selects on (skill_name_from),
 # not directory names: gstack's ship/ directory declares `name: gstack-ship`.
-PACK_CODING_GSTACK="review qa design-review gstack-ship browse setup-browser-cookies"
+PACK_CODING_GSTACK="review gstack-ship browse setup-browser-cookies"
 # shellcheck disable=SC2034  # consumed by tests/profiles.bats (sources this file)
 PACK_CODING="$PACK_CODING_REPO $PACK_CODING_GSTACK"
 
@@ -74,7 +75,10 @@ packs_load() {
 
 packs_save() {
   local packs="$1" conf
-  case ",$packs," in *,all,*) packs="all" ;; esac
+  # mengto is not part of all, so collapsing to all must not drop it.
+  case ",$packs," in
+    *,all,*) case ",$packs," in *,mengto,*) packs="all,mengto" ;; *) packs="all" ;; esac ;;
+  esac
   conf="$(packs_conf_path)"
   mkdir -p "$(dirname "$conf")"
   printf '# superskills pack selection — parsed by setup, never sourced\npacks=%s\n' "$packs" > "$conf"
@@ -89,7 +93,7 @@ packs_validate() {
   IFS=',' read -r -a list <<<"$input" || return 1
   for pack in "${list[@]}"; do
     case "$pack" in
-      coding|core|content|startup|design|marketing|media|gstack|all) : ;;
+      coding|core|content|startup|design|marketing|media|gstack|mengto|all) : ;;
       security|data|web) echo "invalid pack: $pack (absorbed into coding in 2.45.0 — just remove it)" >&2; return 1 ;;
       *) echo "invalid pack: $pack" >&2; return 1 ;;
     esac
@@ -131,7 +135,6 @@ skill_selected() {
   pack="$(packs_category_of "$name" 2>/dev/null)" || pack=""
   if [ -n "$pack" ]; then
     case "$category" in
-      design) [ "$name" = "design-review" ] && return 0 ;;
       gstack)
         for word in $PACK_CODING_GSTACK; do
           [ "$word" = "$name" ] && return 0
@@ -167,6 +170,12 @@ skill_selected() {
 gstack_pack_action() {
   pack_category_included gstack && { printf 'ensure'; return 0; }
   printf 'skip'
+}
+
+# mengto_pack_action — "ensure" only when `mengto` is named; `all` does not
+# pull it in. The single decision point for setup's mengto install gate.
+mengto_pack_action() {
+  case ",${SS_PACKS:-coding}," in *,mengto,*) printf 'ensure' ;; *) printf 'skip' ;; esac
 }
 
 # packs_category_of <name> — echo the pack category owning <name>; exit 1 when
@@ -397,6 +406,82 @@ skill_frontmatter_from() {
   awk 'NR==1 && $0 != "---" {exit} /^---/{n++} n>=1{print} n>=2 && /^---/{exit}' "$1"
 }
 
+# _paid_rows <skill_md> <table>
+# The table rows whose pattern the skill's body matches, in table order. The one
+# place that decides which paid services a skill names. <table> is
+# paid-providers.tsv. One alternation and one grep per file; builtins read the
+# table so a pack index of a few hundred skills stays quick.
+_paid_rows() {
+  local skill_md="$1" table="$2" label pattern rest alt="" hits
+  while IFS=$'\t' read -r label pattern rest; do
+    case "$label" in ''|'#'*) continue ;; esac
+    alt="${alt:+$alt|}($pattern)"
+  done < "$table"
+  [ -n "$alt" ] || return 0
+  hits="$(skill_body_from "$skill_md" | LC_ALL=C grep -aoiE -e "$alt")" || return 0
+  # grep already enforced \b, which awk reads as a backspace: drop it and match
+  # each hit whole.
+  printf '%s\n' "$hits" | LC_ALL=C awk -F'\t' '
+    NR == FNR { found[tolower($0)] = 1; next }
+    /^#/ || NF < 2 { next }
+    {
+      pattern = $2; gsub(/\\b/, "", pattern); pattern = "^(" tolower(pattern) ")$"
+      for (hit in found) if (hit ~ pattern) { print; break }
+    }' - "$table"
+}
+
+# paid_providers_in <skill_md> <table>
+# The labels of the paid services the skill's body names, as "A, B" in table
+# order. Prints nothing when there is none.
+paid_providers_in() {
+  local rows label rest out=""
+  rows="$(_paid_rows "$1" "$2")"
+  [ -n "$rows" ] || return 0
+  while IFS=$'\t' read -r label rest; do
+    out="${out:+$out, }$label"
+  done <<<"$rows"
+  printf '%s' "$out"
+}
+
+# _paid_key_state <keys>
+# "<VAR> is set" or "<VAR> is not set in this environment" for each name in the
+# comma-separated cell, joined with "; ". Set but empty counts as not set, and a
+# value is never printed. Anything that is not a variable name is skipped before
+# ${!key}, which would run a command substitution in an array subscript.
+_paid_key_state() {
+  local key out="" keys=()
+  IFS=', ' read -r -a keys <<<"$1"
+  for key in ${keys[@]+"${keys[@]}"}; do
+    case "$key" in ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;; esac
+    if [ -n "${!key:-}" ]; then
+      out="${out:+$out; }$key is set"
+    else
+      out="${out:+$out; }$key is not set in this environment"
+    fi
+  done
+  printf '%s' "$out"
+}
+
+# paid_local_block <skill_md> <table>
+# One "LOCAL OPTION" line for each paid service the skill's body names, in table
+# order: the free local skill that stands in for it, or that there is none.
+# Prints nothing when the skill names no paid service.
+paid_local_block() {
+  local rows label pattern keys localskill note line state
+  rows="$(_paid_rows "$1" "$2")"
+  [ -n "$rows" ] || return 0
+  while IFS=$'\t' read -r label pattern keys localskill note; do
+    if [ "$localskill" = "-" ]; then
+      line="no free local option in superskills yet"
+    else
+      line="/superskills $localskill, free on this machine"
+      [ "$note" = "-" ] || line="$line, $note"
+    fi
+    state="$(_paid_key_state "$keys")"
+    printf 'LOCAL OPTION %s: %s%s\n' "$label" "$line" "${state:+ ($state)}"
+  done <<<"$rows"
+}
+
 # link_skill_into <base_dir> <skill_md> [fallback] [link_extras] [name_prefix]
 # Symlink a skill's SKILL.md (and, when link_extras=1, its sibling files) into
 # <base_dir>/<name_prefix><name>. Echoes the resolved name on success.
@@ -510,19 +595,37 @@ link_skill_cursor() {
     "$name" "$desc" "$body" > "$rules_dir/superskills-$name.mdc"
 }
 
+# line_safe_paths <start> <as>
+# `find <start> ... -print0` on stdin; the paths one per line on stdout, with
+# <start> written as <as>. A path whose part below <start> holds a newline or
+# TAB is dropped: callers read one path per line and split "path<TAB>name", so
+# it would become two other paths, one of which can be a symlink out of the tree.
+line_safe_paths() {
+  local f rel
+  while IFS= read -r -d '' f; do
+    rel="${f#"$1"}"
+    case "$rel" in *$'\n'*|*$'\t'*) continue ;; esac
+    printf '%s\n' "$2$rel"
+  done
+}
+
 # marketing_skill_files <marketing_root>
 # Every marketing SKILL.md, nested at any depth, sorted — the one tree walk
 # shared by ./setup, the doctor and the marketing plugin generator. Skips the
 # generated plugin-skills/ shim tree and vendored project environments
 # (.venv, node_modules), which a skill's own tooling may create in-tree.
 marketing_skill_files() {
-  local root="${1%/}"
+  local root="${1%/}" found rc=0
   case "$root" in *$'\n'*) echo "marketing_skill_files: path contains a newline: $root" >&2; return 1 ;; esac
   [ -d "$root" ] || return 0
   # Run from inside the root so the plugin-skills prune is the literal "./plugin-skills";
   # a root path containing [ ] * ? would otherwise be read as a -path glob.
-  (cd "$root" && find . \( -name .venv -o -name node_modules -o -path ./plugin-skills \) -prune -o \
-    -name SKILL.md -type f -print 2>/dev/null) | sed "s|^\.|$(printf '%s' "$root" | sed 's/[&|\\]/\\&/g')|" | LC_ALL=C sort
+  found="$(cd "$root" && set -o pipefail && find . \( -name .venv -o -name node_modules -o -path ./plugin-skills \) -prune -o \
+    -name SKILL.md -type f -print0 | line_safe_paths . "$root")" || rc=1
+  if [ -n "$found" ]; then printf '%s\n' "$found" | LC_ALL=C sort; fi
+  # find has already named what it could not read.
+  if [ "$rc" -ne 0 ]; then echo "marketing_skill_files: cannot read all of $root; the list is incomplete" >&2; fi
+  return "$rc"
 }
 
 # prune_dangling_links <base_dir> <source_dir>

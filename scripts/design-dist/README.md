@@ -54,7 +54,7 @@ Start a new session, then type `/design-principles`, or ask for a design and nam
 
 ## Skills they point to
 
-Some steps hand off to `/design-review` (checks the running app in a browser) and `/a11y` (accessibility audit). Both come with superskills.
+Some steps hand off to `/a11y` (accessibility audit), which comes with superskills.
 
 ## How they were tested
 

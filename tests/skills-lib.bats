@@ -244,6 +244,19 @@ MD
 }
 
 
+@test "marketing_skill_files names an unreadable directory, fails, and still lists the rest" {
+  M="$BATS_TEST_TMPDIR/locked-mk"
+  mkdir -p "$M/seo/local" "$M/seo/locked"
+  printf -- '---\nname: n\n---\n' > "$M/seo/local/SKILL.md"
+  chmod 000 "$M/seo/locked"
+  run marketing_skill_files "$M"
+  chmod 755 "$M/seo/locked"
+  [ "$status" -eq 1 ] || false
+  [[ "$output" == *"seo/locked: Permission denied"* ]] || false
+  [[ "$output" == *"cannot read all of $M"* ]] || false
+  [[ "$output" == *"$M/seo/local/SKILL.md"* ]] || false
+}
+
 # ── skill_names_from_files (batch form of skill_name_from) ──
 
 @test "skill_names_from_files matches skill_name_from on edge cases" {
@@ -467,4 +480,43 @@ root"
   run skill_frontmatter_from "$BATS_TEST_TMPDIR/hr.md"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
+}
+
+# ── paid_providers_in ─────────────────────────────────────────────────────────
+
+# paid_fx <body> — a skill file with that body; the description names a provider
+# so body-only reading is visible.
+paid_fx() {
+  printf -- '---\nname: p\ndescription: Uses Meshy.\n---\n%s\n' "$1" > "$FIX/paid.md"
+}
+paid_tags() { paid_providers_in "$FIX/paid.md" "$REPO_ROOT/scripts/paid-providers.tsv"; }
+
+@test "paid_providers_in lists providers in table order, deduplicated, case-insensitive" {
+  paid_fx $'Call HEYGEN, then elevenlabs.\nElevenLabs again; heygen too.'
+  [ "$(paid_tags)" = "ElevenLabs, HeyGen" ]
+}
+
+@test "paid_providers_in maps every seeded pattern back to its label" {
+  paid_fx $'elevenlabs heygen higgsfield seedream Tripo3D runpod gpt-image-1\nREPLICATE_API_TOKEN fal_key meshy suno.ai kling RunwayML'
+  [ "$(paid_tags)" = "ElevenLabs, HeyGen, Higgsfield, Seedream, Tripo, RunPod, GPT Image, Replicate, fal.ai, Meshy, Suno, Kling, Runway" ]
+}
+
+@test "paid_providers_in: word boundaries keep look-alikes out" {
+  paid_fx $'We do not replicate work. Watch the financial runway.\nA trip to Tripoli, an inkling, then Kling and runway gen-3.'
+  [ "$(paid_tags)" = "Kling, Runway" ]
+  paid_fx 'Export with Tripo Studio or replicate.com.'
+  [ "$(paid_tags)" = "Tripo, Replicate" ]
+}
+
+@test "paid_providers_in: no match prints nothing and exits 0 under pipefail" {
+  paid_fx 'Nothing billable here: Tripoli.'
+  run bash -c 'set -euo pipefail; . "$1/scripts/lib/skills-lib.sh"; paid_providers_in "$2" "$1/scripts/paid-providers.tsv"' _ "$REPO_ROOT" "$FIX/paid.md"
+  [ "$status" -eq 0 ]
+  [ "$output" = "" ]
+}
+
+@test "paid-providers.tsv has five tab-separated columns and only the two seeded keys" {
+  run awk -F'\t' '!/^#/ { if (NF != 5 || $4 != "-" || $5 != "-") print "bad: " $0; if ($3 != "-") print $1 "=" $3 }' \
+    "$REPO_ROOT/scripts/paid-providers.tsv"
+  [ "$output" = $'ElevenLabs=ELEVENLABS_API_KEY\nHeyGen=HEYGEN_API_KEY' ]
 }

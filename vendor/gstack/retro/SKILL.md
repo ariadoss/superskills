@@ -40,7 +40,7 @@ gbrain:
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `45dd687aefbf` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/retro/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `06283b2a5fac` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/retro/sections/preamble.md` in full before the command below.
 
 !`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/retro/sections/preamble.md`
 
@@ -318,8 +318,8 @@ Conditional rows (skip each when its input is absent or empty in the window):
 
 ```
 | Backlog Health | N open (X P0/P1, Y P2) · Z completed this period |
-| Skill Usage | /gstack-ship(12) /qa(8) /review(5) · 3 safety hook fires |
-| Friction by skill | /gstack-ship 7 in 12 runs (4 questions, 3 aborts) · /qa 5 in 6 (5 questions) |
+| Skill Usage | /gstack-ship(12) /browse(8) /review(5) · 3 safety hook fires |
+| Friction by skill | /gstack-ship 7 in 12 runs (4 questions, 3 aborts) · /browse 5 in 6 (5 questions) |
 | Eureka Moments | 2 this period |
 ```
 
@@ -607,7 +607,7 @@ DISCOVER_BIN=""
 [ -x ~/.claude/skills/gstack/bin/gstack-global-discover ] && DISCOVER_BIN=~/.claude/skills/gstack/bin/gstack-global-discover
 [ -z "$DISCOVER_BIN" ] && [ -x .claude/skills/gstack/bin/gstack-global-discover ] && DISCOVER_BIN=.claude/skills/gstack/bin/gstack-global-discover
 [ -z "$DISCOVER_BIN" ] && which gstack-global-discover >/dev/null 2>&1 && DISCOVER_BIN=$(which gstack-global-discover)
-[ -z "$DISCOVER_BIN" ] && [ -f bin/gstack-global-discover.ts ] && DISCOVER_BIN="bun --no-env-file --config=/dev/null run bin/gstack-global-discover.ts"
+[ -z "$DISCOVER_BIN" ] && [ -f bin/gstack-global-discover.ts ] && DISCOVER_BIN="bun --no-env-file --config=/dev/null --tsconfig-override=/dev/null run bin/gstack-global-discover.ts"
 echo "DISCOVER_BIN: $DISCOVER_BIN"
 ```
 

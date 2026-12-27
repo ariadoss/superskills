@@ -8,9 +8,9 @@
 it. Content changes during or after verification restart at
 stage 1 and complete all five stages before Step 17. Content-preserving commits keep evidence valid.
 
-**One call for stages 1–4:** `~/.claude/skills/gstack/bin/gstack-ship-release finish --base <base> --reviewed-tree <tree> --reviewed-base <mb> --docs-post <audit-id>-post.json --lane <label>=<Step 5 command>... [--build <cmd>]... --trailer '<trailer>' [--plan "<Plan line>"] [--host <platform>]`
-also makes Step 15's item-3 commit and runs the pregate (`--docs-rechecked`,
-`--no-lanes-approved` record stage 2.2 and Step 5's approval).
+**One call for stages 1–4:** `~/.claude/skills/gstack/bin/gstack-ship-release finish --base <base> --docs-post <audit-id>-post.json --lane <label>=<Step 5 command>... [--build <cmd>]... --trailer '<trailer>' [--plan "<Plan line>"] [--host <platform>]`
+also makes Step 15's item-3 commit and runs the pregate (`--no-lanes-approved`
+records Step 5's approval).
 
 ### 1. Finish writers and prepare outputs
 
@@ -21,35 +21,23 @@ Pass each declared generation/build command (instructions, manifests, build file
 as `--build`; with none, record N/A and the sources inspected.
 A missing prerequisite or failed build stops shipping: report **Build failed or prerequisite
 missing** with the command, error and repair. Never invent a substitute command.
-**If blocked:** repair it, repeat stage 1, then continue to stage 2: a content repair is behavior there.
+**If blocked:** repair it, repeat stage 1, then continue to stage 2: a content repair counts as behavior there.
 
-### 2. Choose the change route
+### 2. Recheck what changed since Step 5
 
-`finish` runs `git diff <reviewed-tree> <current-tree>` (`--reviewed-tree`, saved before Step 12
-by `~/.claude/skills/gstack/bin/gstack-wtree`) and prints `ROUTE:`. No saved tree: pass `review_binding.end_wtree` from Step 11.5's bound Step 9 record;
-with none, insert `9 → 10 → 11 → 11.5`.
-
-Its `STOP:` names the route:
-
-1. **Behavior, tests or build inputs changed:** Prompts/templates count as behavior.
-   Insert `5–11.5 → 12–14 → 16` before the pending Step 17. It excludes Step 14.5 (a rebuild
-   can change generated docs; compare before stage 3) and Step 15 (`finish` STOPs on an uncommitted
-   non-release file: commit it per Step 15, rerun). Its Step 9 plans with `gstack-review-plan --post-review`
-   (at the cap: a stop for the owner). A STOP naming a scoped-review packet
-   instead takes one reader (no round) and `--context-reviewed` rerun; a blocker is this item.
-2. **Only authored docs or release metadata changed:** Keep Step 8's original child
-   report and counts. Recheck affected plan items by their recorded verification and
-   log current evidence. If a classification is no
-   longer supported, run Step 8's audit and decision gates only, then return to
-   Step 16 stage 1; else rerun with `--docs-rechecked`. Never edit the child's counts yourself.
-3. **No changes, or the docs-only checks still support the plan:** `finish` continues to
-   stage 3 without a new code review.
+- **Behavior, tests or build inputs changed** (prompts and templates count): run Steps `5–8`, `12–14`
+  and `16` again for the changed part before the pending Step 17. `finish` STOPs on an uncommitted
+  non-release file: commit it per Step 15, rerun. Harm a revert won't undo gets its second look at
+  Step 19, on the pushed commit.
+- **Only docs or release metadata changed:** recheck the plan items it touches; if one no longer holds,
+  run Step 8 again. Never edit the child's counts yourself.
+- **Nothing changed:** go on to stage 3.
 
 ### 3. Resolve documentation freshness
 
 Compare the base and hashes of the selected release paths, generated
-outputs and docs/templates with Step 14.5's saved values. A prior invocation's
-audit or risk decision never qualifies.
+outputs and docs/templates with Step 14.5's saved values. An audit
+Step 14.5 reused counts as this invocation's; an earlier invocation's risk decision never qualifies.
 
 | Outcome | Action |
 |---|---|
@@ -57,18 +45,18 @@ audit or risk decision never qualifies.
 | User-accepted named documentation risk covers the same approved scope and exact content, and unwaivable gates clear | Continue to stage 4; retain `Documentation: blocked`, its reason and incomplete scope. |
 | Missing, stale or blocked | Use recovery below. Never silently refresh hashes. |
 
-Report changed inputs, blockers and attempts used:
+Report changed inputs and blockers:
 
 - **A fix the audit's result named:** rerun finish with `--docs-requested <path> --docs-result <json>`.
-- **An attempt remains, with changed inputs or an available repair:** insert
-  `14.5 → 15 → 16` before Step 17. Use Blocked recovery with the existing count.
+- **Changed inputs or an available repair:** insert
+  `14.5 → 15 → 16` before Step 17, as often as needed.
   Validate the outcome before Step 15, then restart Step 16 stage 1.
 - **Otherwise:** STOP unless the user accepts
   the specific named documentation risk and all unwaivable gates clear, under
   Step 14.5's Blocked recovery rules. Unchanged approved content goes to stage 4;
   repaired content goes to stage 1.
 
-Never run a third audit. Child return is not acceptance.
+Child return is not acceptance.
 
 ### 4. Verify the frozen candidate
 
@@ -77,7 +65,7 @@ checks; report any that are unavailable.
 
 **Reuse a check when its inputs match.** Same consumed files, fixtures, dependencies
 and parameters (for a model judge, the complete expanded request and rubric); unknown means
-rerun. Cite the original command, result, timestamp and log; never resample. Mandatory reviews still run.
+rerun. Cite the original command, result, timestamp and log; never resample.
 
 **Check each test lane's receipt as well.** `finish` checks every `--lane` as
 `--label <lane> --expect-cmd '<exact Step 5 command>'`, like this example:
@@ -103,8 +91,8 @@ Report the gap, never FRESH; builds must pass.
 
 **New, changed or unwaived test failure:** STOP publication. Run Steps 5–15,
 starting with Step 5's triage, then return to Step 16 stage 1. This recovery also
-covers a failure seen in stage 5. Reentry to Step 14.5 keeps its audit count and
-does not authorize a third attempt.
+covers a failure seen in stage 5. Reentry to Step 14.5 rechecks only
+what changed.
 
 ### 5. Report, then push
 
@@ -130,6 +118,8 @@ states its reason and nothing more. Then continue to Step 17.
 ---
 
 ## Step 17: Push
+
+Unattended (`UNATTENDED_SHIP:` echoed): do not push (`gstack-ship-release push` refuses); skip Step 17 and go to Step 18.
 
 **Credential pre-push guard — run before the push:**
 
@@ -203,7 +193,7 @@ failure STOPs here. If one exists and is not a draft:
    Report the open gate findings (`gate`, path) and the PR/MR; no push, no
    publication claim. A later human dispositions them.
 2. Otherwise AskUserQuestion once: A) Resolve the open items now — insert `9 → 10 →
-   11 → 11.5 → 12 → 13 → 14 → 14.5 → 15 → 16` before Step 17; B) Publish ready with
+   12 → 13 → 14 → 14.5 → 15 → 16` before Step 17; B) Publish ready with
    the `Gate edits: N open` banner. Record B in the invocation record as a
    human-authorised publication; Step 19 reads it. Never convert a ready PR to a draft.
 
@@ -298,9 +288,9 @@ The marker or enabled question_tuning suppresses it; remove the marker to re-ena
 The last line printed is the result line a parent greps (docs/unattended.md):
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-ship-receipt result --pr <pr-number>   # handoff: --body .gstack/tmp/ship-receipt.md
+echo "GSTACK_RESULT: skill=ship status=complete head=$(git rev-parse HEAD) run=-"
 ```
 
-It binds the receipt to HEAD, writes the run record, prints `GSTACK_RESULT: skill=ship
-status=complete head=<sha> run=<dir>`; `QUEUE_RECEIPT_STALE`: HEAD moved past the receipt (rewrite,
-repost, rerun). A STOP before Step 19 publishes ends with `GSTACK_RESULT: skill=ship status=refused run=-`.
+Print it only when HEAD is the PR's pushed head (`gh pr view <pr-number> --json headRefOid`), or in a handoff the
+commit you name; otherwise go back to Step 16. A Step 5 red-base pause ends `SHIP_PAUSED` and
+`GSTACK_RESULT: skill=ship status=incomplete run=-` instead. A STOP before Step 19 publishes ends with `GSTACK_RESULT: skill=ship status=refused run=-`.

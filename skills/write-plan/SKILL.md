@@ -237,7 +237,7 @@ Every step must contain the actual content an engineer needs. These are **plan f
 
 ## Test Plan & Verification (required section in every plan)
 
-After the tasks, every plan **MUST** end with a `## Test Plan & Verification` section. A plan without it is incomplete. This is the rollup that `/qa-full`, `/qa`, `/qa-only`, and `/verify` consume, and the artifact `/plan-eng-review` double-checks. The per-task TDD steps stay where they are; this section ties them to coverage, critical paths, and acceptance criteria.
+After the tasks, every plan **MUST** end with a `## Test Plan & Verification` section. A plan without it is incomplete. This is the rollup that `/qa-full` and `/verify` consume, and the artifact `/plan-eng-review` double-checks. The per-task TDD steps stay where they are; this section ties them to coverage, critical paths, and acceptance criteria.
 
 ```markdown
 ## Test Plan & Verification
@@ -298,7 +298,7 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 
 Once the plan passes self-review, hand it to `/plan-eng-review` for an independent engineering double-check **before any code is written**. This is automatic — don't ask permission, just run it:
 
-1. Invoke `/plan-eng-review` on the saved plan file. It locks in architecture and data flow, pressure-tests edge cases and **test coverage**, and writes a **Test Plan Artifact** that `/qa`, `/qa-only`, and `/qa-full` consume as primary test input.
+1. Invoke `/plan-eng-review` on the saved plan file. It locks in architecture and data flow, pressure-tests edge cases and **test coverage**, and writes a **Test Plan Artifact** that `/qa-full` consumes as primary test input.
 2. It raises issues interactively (one at a time) with opinionated recommendations. Work through each and fold the resolutions back into the plan file — including any gaps it finds in the `## Test Plan & Verification` section or the DRY/SOLID structure.
 3. Only after `/plan-eng-review` is satisfied do you offer the execution handoff below.
 

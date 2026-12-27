@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Like Meng on X and YouTube"
+  short_description: "Write X posts and long-form tutorials in Meng’s voice"
+  default_prompt: "Use $write-like-meng-on-x to turn my project notes into an X post and a long-form YouTube walkthrough in my webinar voice."
