@@ -1,0 +1,467 @@
+#!/usr/bin/env bats
+# local_tts.py and align.py: the free local voiceover used when there is no
+# ElevenLabs key. Hermetic: uv, curl, the speech generator and whisper are all
+# fakes, the model files are a few bytes each, and nothing is downloaded or
+# installed. ffmpeg and ffprobe are real only in the tests that generate audio.
+
+setup() {
+  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  TOOLS="$REPO_ROOT/marketing-skills/content/video-editing/skills/local-tts/tools"
+  FIX="$BATS_TEST_DIRNAME/fixtures/local-tts"
+  T="$BATS_TEST_TMPDIR"
+  export LOCAL_MEDIA_HOME="$T/media home"
+  export LOCAL_TTS_PLATFORM="Darwin-arm64"
+  export LOCAL_TTS_PINS="$T/pins.json"
+  unset LOCAL_TTS_GENERATE
+  export SERVE="$T/serve" STATE="$T/state" CURL_LOG="$T/curl.log" UV_LOG="$T/uv.log"
+  export STUB="$T/stub" MEDIA_STUB="$T/media-stub"
+  mkdir -p "$SERVE" "$STATE" "$STUB" "$MEDIA_STUB" "$T/work"
+
+  # Tiny pinned "models": every file is served from $SERVE/<repo>/<path>.
+  python3 - <<'PY'
+import hashlib, json, os
+serve = os.environ["SERVE"]
+models = {}
+for key, folder, paths in (("preset", "qwen3-tts-preset", ["model.bin", "sub/config.json"]),
+                           ("clone", "qwen3-tts-clone", ["model.bin"]),
+                           ("whisper", "whisper", ["ggml-small.en.bin"])):
+    repo = "org/%s-repo" % key
+    files = []
+    for path in paths:
+        data = ("%s:%s " % (key, path)).encode() * 4
+        full = os.path.join(serve, repo, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        open(full, "wb").write(data)
+        files.append({"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    models[key] = {"dir": folder, "repo": repo, "revision": "rev1", "files": files}
+json.dump({"python": "3.12", "venv_size": 500000000, "models": models},
+          open(os.environ["LOCAL_TTS_PINS"], "w"))
+PY
+
+  cat > "$STUB/uv" <<'SH'
+#!/bin/bash
+echo "$*" >> "$UV_LOG"
+if [ "$1" = venv ]; then mkdir -p "${@: -1}/bin"; exit 0; fi
+if [ -n "${UV_FAIL:-}" ]; then echo "resolution failed" >&2; exit 1; fi
+while [ $# -gt 0 ]; do [ "$1" = --python ] && py="$2"; shift; done
+printf '#!/bin/sh\n' > "$(dirname "$py")/mlx_audio.tts.generate"
+chmod +x "$(dirname "$py")/mlx_audio.tts.generate"
+SH
+  cat > "$STUB/curl" <<'SH'
+#!/bin/bash
+echo "$*" >> "$CURL_LOG"
+while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done
+rel="${1#https://huggingface.co/}"; repo="${rel%%/resolve/*}"; path="${rel#*/resolve/rev1/}"
+if [ -n "${CURL_BAD:-}" ]; then tr 'a-z' 'A-Z' < "$SERVE/$repo/$path" > "$out"
+else cp "$SERVE/$repo/$path" "$out"; fi
+SH
+  # Stand-ins so --check and --install do not depend on this machine.
+  printf '#!/bin/sh\nexit 0\n' > "$MEDIA_STUB/ffmpeg"
+  cp "$MEDIA_STUB/ffmpeg" "$MEDIA_STUB/ffprobe"
+
+  # Fake speech generator: a tenth of a second of silence per word.
+  cat > "$STUB/generate" <<'PY'
+#!/usr/bin/env python3
+import json, os, sys, wave
+argv = sys.argv[1:]
+text = next(a[len("--text="):] for a in argv if a.startswith("--text="))
+out = argv[argv.index("--output_path") + 1]
+prefix = argv[argv.index("--file_prefix") + 1]
+state = os.environ["STATE"]
+with open(os.path.join(state, "gen.log"), "a") as log:
+    log.write(json.dumps({"argv": argv, "text": text, "env": {
+        k: os.environ.get(k) for k in ("HF_HUB_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "HF_HOME")}}) + "\n")
+open(os.path.join(state, prefix + ".txt"), "w").write(text)
+if os.environ.get("GEN_MODE") == "nowav":
+    print("Error loading model: boom")
+    sys.exit(0)
+with wave.open(os.path.join(out, prefix + ".wav"), "wb") as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+    w.writeframes(b"\0\0" * (2400 * len(text.split())))
+PY
+  # Fake whisper: "hears" the chunk text, evenly spread over the wav.
+  cat > "$STUB/whisper-cli" <<'PY'
+#!/usr/bin/env python3
+import json, os, sys, wave
+argv = sys.argv[1:]
+if os.environ.get("WHISPER_FAIL"):
+    print("whisper: failed to load model", file=sys.stderr)
+    sys.exit(1)
+prefix = argv[argv.index("-of") + 1]
+with wave.open(argv[argv.index("-f") + 1]) as w:
+    assert w.getframerate() == 16000 and w.getnchannels() == 1
+    ms = w.getnframes() * 1000 // w.getframerate()
+text = os.environ.get("WHISPER_HEARD") or open(
+    os.path.join(os.environ["STATE"], os.path.basename(prefix) + ".txt")).read()
+words = text.split()
+step = ms // len(words)
+json.dump({"transcription": [{"text": " " + w, "offsets": {"from": i * step, "to": (i + 1) * step}}
+                             for i, w in enumerate(words)]}, open(prefix + ".json", "w"))
+PY
+  chmod +x "$STUB"/* "$MEDIA_STUB"/*
+  export WHISPER_CLI="$STUB/whisper-cli"
+  export PATH="$STUB:$PATH"
+}
+
+tts() { python3 -I "$TOOLS/local_tts.py" "$@"; }
+tts_stubbed() { PATH="$MEDIA_STUB:$PATH" python3 -I "$TOOLS/local_tts.py" "$@"; }
+# Run python with align importable, without writing __pycache__ into the skill.
+alignpy() { python3 -B -c "import sys, json; sys.path.insert(0, '$TOOLS'); import align
+$1" "${@:2}"; }
+
+# A ready preset install, minus the venv (LOCAL_TTS_GENERATE stands in for it).
+installed() {
+  export LOCAL_TTS_GENERATE="$STUB/generate"
+  local key
+  for key in "preset qwen3-tts-preset" "whisper whisper" "clone qwen3-tts-clone"; do
+    set -- $key
+    mkdir -p "$LOCAL_MEDIA_HOME/models/$2"
+    cp -R "$SERVE/org/$1-repo/." "$LOCAL_MEDIA_HOME/models/$2/"
+  done
+}
+need_ffmpeg() {
+  command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || skip "ffmpeg not installed"
+}
+generate() {
+  tts --text-file "$T/work/in.txt" --out "$T/work/voice.mp3" --words "$T/work/words.json" "$@"
+}
+
+# --- align.py ---------------------------------------------------------------
+
+@test "a sigh is dropped and every script word is heard, in order" {
+  alignpy '
+script = open(sys.argv[1]).read()
+words, n = align.align(script, align.whisper_words(json.load(open(sys.argv[2]))))
+assert [w[0] for w in words] == script.split()
+assert n == len(words), (n, len(words))
+assert words[0][1] >= 1.8, words[0]
+flat = [t for w in words for t in w[1:]]
+assert flat == sorted(flat), flat
+' "$FIX/script.txt" "$FIX/whisper-sigh.json"
+}
+
+@test "digits and hyphenated words keep the script spelling and match" {
+  alignpy '
+script = open(sys.argv[1]).read()
+words, n = align.align(script, align.whisper_words(json.load(open(sys.argv[2]))))
+got = {w[0]: w[1:] for w in words}
+assert n == len(script.split()), n
+assert got["12"] == [7.75, 8.44], got["12"]
+assert got["word-by-word"] == [9.99, 10.8], got["word-by-word"]
+assert align.align("I have twenty-one cats", [("I", 0, 1), ("have", 1, 2), ("21", 2, 3), ("cats", 3, 4)])[1] == 4
+assert align.align("999,999", [("999999", 0, 1)])[1] == 1
+' "$FIX/script.txt" "$FIX/whisper-clean.json"
+}
+
+@test "a misheard word keeps its spelling and sits between its neighbours" {
+  alignpy '
+words, n = align.align("the quick fox", [("the", 0, 1), ("thick", 1.2, 1.8), ("fox", 2, 3)])
+assert n == 2 and words == [["the", 0, 1], ["quick", 1.2, 1.8], ["fox", 2, 3]], words
+words, n = align.align("a really big dog", [("a", 0, 1), ("dog", 3, 4)])
+assert n == 2, n
+assert words[1][1] == 1 and words[2][2] == 3 and words[1][2] == words[2][1], words
+assert words[1][2] - words[1][1] > words[2][2] - words[2][1], words
+'
+}
+
+@test "split contractions, spanning brackets and curly apostrophes" {
+  alignpy '
+def item(text, a, b):
+    return {"text": text, "offsets": {"from": a, "to": b}}
+heard = align.whisper_words({"transcription": [
+    item("", 0, 0), item(" [BLANK_AUDIO]", 0, 100), item(" (clears", 100, 200), item(" throat)", 200, 300),
+    item(" I", 300, 400), item(" don", 400, 500), item("\u0027t", 500, 600), item(" (laughs", 600, 700)]})
+assert [h[0] for h in heard][:2] == ["I", "don\u0027t"], heard
+assert heard[1][1:] == (0.4, 0.6), heard
+assert "clears" not in str(heard) and "BLANK" not in str(heard), heard
+assert align.align("I don\u2019t", heard)[1] == 2
+'
+}
+
+@test "nothing matched, an empty heard list and a punctuation-only word do not break timing" {
+  alignpy '
+def ordered(words):
+    flat = [t for w in words for t in w[1:]]
+    return flat == sorted(flat)
+words, n = align.align("alpha beta", [("zz", 1, 2), ("qq", 2, 3)])
+assert n == 0 and words[0][1] == 1 and words[1][2] == 3 and ordered(words), words
+words, n = align.align("alpha ... beta", [])
+assert n == 0 and [w[0] for w in words] == ["alpha", "...", "beta"] and ordered(words), words
+words, n = align.align("well - yes", [("well", 0, 1), ("yes", 2, 3)])
+assert n == 3 and words[1] == ["-", 1, 1], words
+words, n = align.align("um hello there bye", [("hello", 1, 2), ("there", 2, 3)])
+assert ordered(words) and words[0][1:] == [1, 1] and words[3][1:] == [3, 3], words
+words, n = align.align("one two", [("one", 2, 3), ("two", 1, 1.5)])
+assert ordered(words), words
+'
+}
+
+@test "the reply alignment gives words.json back through upstream's words_from_alignment" {
+  alignpy '
+# from MengTo/Skills html-reel/scripts/vo-words.py: a word is a run of
+# non-space characters, from its first char start to its last char end.
+def words_from_alignment(al):
+    words, cur, start, end = [], "", None, None
+    for ch, s, e in zip(al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]):
+        if ch.isspace():
+            if cur:
+                words.append([cur, round(start, 3), round(end, 3)])
+            cur, start = "", None
+            continue
+        if start is None:
+            start = s
+        cur, end = cur + ch, e
+    if cur:
+        words.append([cur, round(start, 3), round(end, 3)])
+    return words
+
+script = open(sys.argv[1]).read()
+words, _ = align.align(script, align.whisper_words(json.load(open(sys.argv[2]))))
+al = align.reply(words)["alignment"]
+assert "".join(al["characters"]) == " ".join(script.split())
+assert len(al["characters"]) == len(al["character_start_times_seconds"]) == len(al["character_end_times_seconds"])
+assert words_from_alignment(al) == words
+' "$FIX/script.txt" "$FIX/whisper-sigh.json"
+}
+
+# --- check ------------------------------------------------------------------
+
+@test "--check with nothing installed exits 3, prints the size and creates nothing" {
+  run tts_stubbed --check
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"venv: missing"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"qwen3-tts-preset: missing"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"to download: 0.50 GB"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"qwen3-tts-clone"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$LOCAL_MEDIA_HOME" ]
+}
+
+@test "--check is 0 when everything is right and 3 on a same-size corrupt file" {
+  installed
+  run tts_stubbed --check
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"to download: 0.00 GB"* ]] || { echo "$output"; return 1; }
+  f="$LOCAL_MEDIA_HOME/models/qwen3-tts-preset/model.bin"
+  tr 'a-z' 'A-Z' < "$f" > "$f.x" && mv "$f.x" "$f"
+  run tts_stubbed --check
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"qwen3-tts-preset: bad hash"* ]] || { echo "$output"; return 1; }
+  run tts_stubbed --check --clone
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+# --- install ----------------------------------------------------------------
+
+@test "--install fetches the preset set, ends ready, and fetches nothing the second time" {
+  run tts_stubbed --install
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  run tts_stubbed --check
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  grep -q -- "-fL --retry 3 -C - -o .*model.bin.part https://huggingface.co/org/preset-repo/resolve/rev1/model.bin" "$CURL_LOG" || { cat "$CURL_LOG"; return 1; }
+  ! grep -q "clone-repo" "$CURL_LOG" || { cat "$CURL_LOG"; return 1; }
+  grep -q "^venv --python 3.12 $LOCAL_MEDIA_HOME/venv$" "$UV_LOG" || { cat "$UV_LOG"; return 1; }
+  grep -q "^pip install --python $LOCAL_MEDIA_HOME/venv/bin/python --require-hashes -r $TOOLS/requirements.txt$" "$UV_LOG" || { cat "$UV_LOG"; return 1; }
+  : > "$CURL_LOG"; : > "$UV_LOG"
+  run tts_stubbed --install
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ ! -s "$CURL_LOG" ] || { cat "$CURL_LOG"; return 1; }
+  [ ! -s "$UV_LOG" ]
+}
+
+@test "--install with bad bytes exits 1 and leaves no model file or .part" {
+  CURL_BAD=1 run tts_stubbed --install
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [ -z "$(find "$LOCAL_MEDIA_HOME/models" -type f)" ] || { find "$LOCAL_MEDIA_HOME"; return 1; }
+}
+
+@test "a finished .part left by an interrupted run is used without fetching it again" {
+  mkdir -p "$LOCAL_MEDIA_HOME/models/whisper"
+  cp "$SERVE/org/whisper-repo/ggml-small.en.bin" "$LOCAL_MEDIA_HOME/models/whisper/ggml-small.en.bin.part"
+  run tts_stubbed --install
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  ! grep -q "whisper-repo" "$CURL_LOG" || { cat "$CURL_LOG"; return 1; }
+  [ -f "$LOCAL_MEDIA_HOME/models/whisper/ggml-small.en.bin" ]
+}
+
+@test "a failed uv install leaves --check at 3, and a changed lock does too" {
+  UV_FAIL=1 run tts_stubbed --install
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  run tts_stubbed --check
+  [ "$status" -eq 3 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"venv: missing"* ]] || { echo "$output"; return 1; }
+  run tts_stubbed --install
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  echo stale > "$LOCAL_MEDIA_HOME/venv/.requirements-sha256"
+  run tts_stubbed --check
+  [ "$status" -eq 3 ]
+}
+
+@test "--install names the brew command for each missing tool before downloading" {
+  py="$(command -v python3)"
+  mkdir -p "$T/bare"
+  WHISPER_CLI= PATH="$T/bare" run "$py" -I "$TOOLS/local_tts.py" --install
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"brew install uv"* ]] || { echo "$output"; return 1; }
+  cp "$STUB/uv" "$T/bare/uv"
+  WHISPER_CLI= PATH="$T/bare" run "$py" -I "$TOOLS/local_tts.py" --install
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"brew install ffmpeg"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"brew install whisper-cpp"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$LOCAL_MEDIA_HOME" ]
+}
+
+@test "--install refuses when the disk cannot hold the download plus 1 GB" {
+  python3 - <<'PY'
+import json, os
+p = os.environ["LOCAL_TTS_PINS"]
+pins = json.load(open(p))
+pins["venv_size"] = 10 ** 18
+json.dump(pins, open(p, "w"))
+PY
+  run tts_stubbed --install
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"disk"* ]] || { echo "$output"; return 1; }
+  [ ! -s "$CURL_LOG" ] && [ ! -s "$UV_LOG" ] || false
+}
+
+# --- generate ---------------------------------------------------------------
+
+@test "generate writes a 44.1 kHz mp3, words and reply, offline, with offset chunk times" {
+  need_ffmpeg; installed
+  python3 -c 'print(" ".join("Sentence %d has exactly ten words in it for this test." % i for i in range(8)))' > "$T/work/in.txt"
+  run generate
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"heard "*" of "*" words"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *" words a second -> $T/work/words.json"* ]] || { echo "$output"; return 1; }
+  [ "$(ffprobe -v error -show_entries stream=sample_rate -of csv=p=0 "$T/work/voice.mp3")" = 44100 ] || false
+  python3 - "$T" <<'PY'
+import json, sys
+t = sys.argv[1]
+script = open(t + "/work/in.txt").read().split()
+words = json.load(open(t + "/work/words.json"))
+runs = [json.loads(line) for line in open(t + "/state/gen.log")]
+assert [w[0] for w in words] == script
+assert len(runs) == 2 and all(len(r["text"].split()) <= 60 for r in runs), runs
+assert runs[0]["text"].endswith(".") and " ".join(r["text"] for r in runs) == " ".join(script)
+flat = [x for w in words for x in w[1:]]
+assert flat == sorted(flat), flat
+first = len(runs[0]["text"].split())
+assert abs(words[first][1] - first * 0.1) < 0.02, words[first]
+assert abs(words[-1][2] - len(script) * 0.1) < 0.02, words[-1]
+r = runs[0]
+assert r["argv"][r["argv"].index("--voice") + 1] == "ryan"
+assert r["argv"][r["argv"].index("--lang_code") + 1] == "English" and "--join_audio" in r["argv"]
+assert r["argv"][r["argv"].index("--model") + 1].endswith("/models/qwen3-tts-preset")
+assert r["env"] == {"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HOME": t + "/media home/hf"}, r["env"]
+al = json.load(open(t + "/work/words.reply.json"))["alignment"]
+assert "".join(al["characters"]) == " ".join(script)
+PY
+}
+
+@test "a sentence over 60 words splits at commas, then at words" {
+  need_ffmpeg; installed
+  python3 -c 'print("a " * 39 + "b, " + "c " * 39 + "d, " + "e " * 129 + "f.")' > "$T/work/in.txt"
+  run generate
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  python3 - "$T" <<'PY'
+import json, sys
+texts = [json.loads(line)["text"] for line in open(sys.argv[1] + "/state/gen.log")]
+assert [len(t.split()) for t in texts] == [40, 40, 60, 60, 10], [len(t.split()) for t in texts]
+assert texts[0].endswith("b,") and texts[1].endswith("d,")
+PY
+}
+
+@test "clone passes the reference audio and transcript instead of a voice" {
+  need_ffmpeg; installed
+  echo "Hello there." > "$T/work/in.txt"
+  : > "$T/work/my ref.wav"
+  echo "- what the reference says" > "$T/work/ref.txt"
+  run bash -c "cd '$T/work' && python3 -I '$TOOLS/local_tts.py' --text-file in.txt --out voice.mp3 --words words.json --ref-audio 'my ref.wav' --ref-text ref.txt"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  python3 - "$T" <<'PY'
+import json, sys
+argv = json.loads(open(sys.argv[1] + "/state/gen.log").readline())["argv"]
+ref = argv[argv.index("--ref_audio") + 1]
+assert ref.startswith("/") and ref.endswith("/my ref.wav"), ref
+assert "--ref_text=- what the reference says" in argv and "--voice" not in argv, argv
+assert argv[argv.index("--model") + 1].endswith("/models/qwen3-tts-clone")
+PY
+}
+
+@test "shell syntax and spaces in names are passed through, never run" {
+  need_ffmpeg; installed
+  mkdir -p "$T/work/a dir"
+  printf '%s' 'Say $(touch pwned) and `touch pwned2` now.' > "$T/work/a dir/my script.txt"
+  # Whisper writes what it hears, without the brackets.
+  export WHISPER_HEARD="Say touch pwned and touch pwned2 now."
+  run bash -c "cd '$T/work' && python3 -I '$TOOLS/local_tts.py' --text-file 'a dir/my script.txt' --out 'a dir/-my voice.mp3' --words 'a dir/my words.json'"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -z "$(find "$T" -name 'pwned*')" ] || { find "$T" -name 'pwned*'; return 1; }
+  [ "$(cat "$STATE/chunk0.txt")" = 'Say $(touch pwned) and `touch pwned2` now.' ] || { cat "$STATE/chunk0.txt"; return 1; }
+  [ "$(ls "$T/work/a dir" | tr '\n' '|')" = "-my voice.mp3|my script.txt|my words.json|my words.reply.json|" ] || { ls "$T/work/a dir"; return 1; }
+}
+
+@test "a failing generator or whisper exits 1 and leaves existing outputs alone" {
+  need_ffmpeg; installed
+  echo "Hello there." > "$T/work/in.txt"
+  echo old-mp3 > "$T/work/voice.mp3"
+  GEN_MODE=nowav run generate
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"Error loading model: boom"* ]] || { echo "$output"; return 1; }
+  WHISPER_FAIL=1 run generate
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"failed to load model"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$T/work/voice.mp3")" = old-mp3 ] || false
+  [ "$(ls "$T/work" | tr '\n' ' ')" = "in.txt voice.mp3 " ]
+}
+
+@test "a bad take exits 1 and keeps the files" {
+  need_ffmpeg; installed
+  echo "One two three four five." > "$T/work/in.txt"
+  WHISPER_HEARD="one two banana" run generate
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"heard 2 of 5 words"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"run it again"* ]] || { echo "$output"; return 1; }
+  [ -s "$T/work/voice.mp3" ] && [ -s "$T/work/words.json" ] && [ -s "$T/work/words.reply.json" ] || false
+}
+
+@test "generate when not installed exits 3 with the install command and its size" {
+  echo "Hello there." > "$T/work/in.txt"
+  run tts_stubbed --text-file "$T/work/in.txt" --out "$T/work/v.mp3" --words "$T/work/w.json"
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"local_tts.py --install"* && "$output" == *"0.50 GB"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"--clone"* ]] || { echo "$output"; return 1; }
+  : > "$T/work/r.wav"
+  run tts_stubbed --text-file "$T/work/in.txt" --out "$T/work/v.mp3" --words "$T/work/w.json" --ref-audio "$T/work/r.wav" --ref-text "$T/work/in.txt"
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"--install --clone"* ]] || { echo "$output"; return 1; }
+}
+
+@test "a machine that is not an Apple Silicon Mac exits 5 in every mode" {
+  export LOCAL_TTS_PLATFORM=Linux-x86_64
+  for mode in --check --install "--text-file x --out y --words z" --nonsense; do
+    run tts $mode
+    [ "$status" -eq 5 ] || { echo "$mode: $status $output"; return 1; }
+    [[ "$output" == *"Apple Silicon Mac"* ]] || { echo "$output"; return 1; }
+  done
+}
+
+@test "bad usage exits 2" {
+  installed
+  echo "Hello." > "$T/work/in.txt"; printf '  \n' > "$T/work/empty.txt"; : > "$T/work/r.wav"
+  base="--out $T/work/v.mp3 --words $T/work/w.json"
+  in="--text-file $T/work/in.txt"
+  for args in \
+    "" \
+    "$in" \
+    "$in $base --ref-audio $T/work/r.wav" \
+    "$in $base --ref-text $T/work/in.txt" \
+    "$in $base --voice ryan --ref-audio $T/work/r.wav --ref-text $T/work/in.txt" \
+    "$in $base --voice bob" \
+    "--text-file $T/work/empty.txt $base" \
+    "--check --install"; do
+    cd "$T/work"
+    run tts_stubbed $args
+    [ "$status" -eq 2 ] || { echo "[$args] $status $output"; return 1; }
+  done
+}
