@@ -70,7 +70,8 @@ prefix = argv[argv.index("--file_prefix") + 1]
 state = os.environ["STATE"]
 with open(os.path.join(state, "gen.log"), "a") as log:
     log.write(json.dumps({"argv": argv, "text": text, "env": {
-        k: os.environ.get(k) for k in ("HF_HUB_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "HF_HOME")}}) + "\n")
+        k: os.environ.get(k) for k in ("HF_HUB_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "HF_HOME",
+                                        "HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE")}}) + "\n")
 open(os.path.join(state, prefix + ".txt"), "w").write(text)
 if os.environ.get("GEN_MODE") == "nowav":
     print("Error loading model: boom")
@@ -271,6 +272,7 @@ assert words_from_alignment(al) == words
 @test "--install with bad bytes exits 1 and leaves no model file or .part" {
   CURL_BAD=1 run tts_stubbed --install
   [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"does not match the pin"* ]] || { echo "$output"; return 1; }
   [ -z "$(find "$LOCAL_MEDIA_HOME/models" -type f)" ] || { find "$LOCAL_MEDIA_HOME"; return 1; }
 }
 
@@ -348,6 +350,19 @@ PY
 
 # --- generate ---------------------------------------------------------------
 
+@test "an inherited Hugging Face cache does not reach the generator" {
+  need_ffmpeg; installed
+  echo "Hello there." > "$T/work/in.txt"
+  HF_HUB_CACHE="$T/elsewhere" HUGGINGFACE_HUB_CACHE="$T/elsewhere2" run generate
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  python3 - "$T" <<'PY'
+import json, sys
+env = json.loads(open(sys.argv[1] + "/state/gen.log").readline())["env"]
+assert env["HF_HUB_CACHE"] == sys.argv[1] + "/media home/hf/hub", env
+assert env["HUGGINGFACE_HUB_CACHE"] is None, env
+PY
+}
+
 @test "generate writes a 44.1 kHz mp3, words and reply, offline, with offset chunk times" {
   need_ffmpeg; installed
   python3 -c 'print(" ".join("Sentence %d has exactly ten words in it for this test." % i for i in range(8)))' > "$T/work/in.txt"
@@ -374,7 +389,8 @@ r = runs[0]
 assert r["argv"][r["argv"].index("--voice") + 1] == "ryan"
 assert r["argv"][r["argv"].index("--lang_code") + 1] == "English" and "--join_audio" in r["argv"]
 assert r["argv"][r["argv"].index("--model") + 1].endswith("/models/qwen3-tts-preset")
-assert r["env"] == {"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HOME": t + "/media home/hf"}, r["env"]
+assert r["env"] == {"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HOME": t + "/media home/hf",
+                    "HF_HUB_CACHE": t + "/media home/hf/hub", "HUGGINGFACE_HUB_CACHE": None}, r["env"]
 al = json.load(open(t + "/work/words.reply.json"))["alignment"]
 assert "".join(al["characters"]) == " ".join(script)
 PY
@@ -487,4 +503,48 @@ PY
     [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
     [[ "$output" == *"${case%%|*}"* ]] || { echo "[$case] $output"; return 1; }
   done
+}
+
+@test "--out, --words and the reply file must be three different paths" {
+  installed
+  echo "Hello." > "$T/work/in.txt"
+  cd "$T/work"
+  # "out|words": the same file twice (also spelt two ways), then out on the reply.
+  for case in "a.json|a.json" "a.json|$T/work/a.json" "w.reply.json|w.json" "w.reply.json|w"; do
+    run tts_stubbed --text-file in.txt --out "${case%|*}" --words "${case#*|}"
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"must be different files"* ]] || { echo "[$case] $output"; return 1; }
+    [ "$(ls)" = in.txt ] || { ls; return 1; }
+  done
+}
+
+@test "an output that is a directory, missing audio and unreadable input exit 2" {
+  installed
+  w="$T/work"
+  echo "Hello." > "$w/in.txt"; : > "$w/r.wav"; printf '\377\376\375' > "$w/bad.txt"
+  mkdir "$w/d" "$w/e.reply.json"
+  ok="--out $w/v.mp3 --words $w/w.json"
+  for case in \
+    "is a directory|--text-file $w/in.txt --out $w/d --words $w/w.json" \
+    "is a directory|--text-file $w/in.txt --out $w/v.mp3 --words $w/d" \
+    "is a directory|--text-file $w/in.txt --out $w/v.mp3 --words $w/e.json" \
+    "no such reference audio|--text-file $w/in.txt $ok --ref-audio $w/none.wav --ref-text $w/in.txt" \
+    "cannot read|--text-file $w/none.txt $ok" \
+    "cannot read|--text-file $w/bad.txt $ok" \
+    "cannot read|--text-file $w/in.txt $ok --ref-audio $w/r.wav --ref-text $w/none.txt"; do
+    run tts_stubbed ${case#*|}
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"${case%%|*}"* ]] || { echo "[$case] $output"; return 1; }
+  done
+}
+
+@test "a take with exactly 80 percent of the words passes, one below fails" {
+  need_ffmpeg; installed
+  echo "One two three four five." > "$T/work/in.txt"
+  WHISPER_HEARD="one two three four banana" run generate
+  [ "$status" -eq 0 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"heard 4 of 5 words"* ]] || { echo "$output"; return 1; }
+  WHISPER_HEARD="one two three banana banana" run generate
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"heard 3 of 5 words"* ]] || { echo "$output"; return 1; }
 }

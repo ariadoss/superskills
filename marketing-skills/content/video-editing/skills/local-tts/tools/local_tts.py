@@ -227,7 +227,8 @@ def speak(text, voice_args, model_dir, whisper_model, work):
     override = os.environ.get("LOCAL_TTS_GENERATE")
     generator = os.path.abspath(override) if override else os.path.join(venv_dir(), "bin", GENERATOR)
     env = dict(os.environ, HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
-               HF_HOME=os.path.join(root(), "hf"))
+               HF_HOME=os.path.join(root(), "hf"), HF_HUB_CACHE=os.path.join(root(), "hf", "hub"))
+    env.pop("HUGGINGFACE_HUB_CACHE", None)  # the old name, which would point outside root
     wavs, words, matched, offset = [], [], 0, 0.0
     for index, chunk in enumerate(chunks(text)):
         prefix = "chunk%d" % index
@@ -296,6 +297,8 @@ def generate(pins, args):
     out, words_path = os.path.abspath(args.out), os.path.abspath(args.words)
     stem = words_path[:-len(".json")] if words_path.endswith(".json") else words_path
     reply_path = stem + ".reply.json"
+    if len({os.path.realpath(p) for p in (out, words_path, reply_path)}) < 3:
+        raise Stop(USAGE, "--out, --words and %s must be different files" % reply_path)
     for path in (out, words_path, reply_path):
         if os.path.isdir(path):
             raise Stop(USAGE, path + " is a directory")
