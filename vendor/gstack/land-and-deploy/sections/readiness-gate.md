@@ -6,98 +6,29 @@
 be undone without a revert commit. Gather ALL evidence, build a readiness report,
 and get explicit user confirmation before proceeding.
 
-Tell the user: "Checking reviews, tests, docs and PR accuracy before your final merge approval."
+Tell the user: "Checking tests, open findings, docs and PR accuracy before your final merge approval."
 
 Collect evidence for each check below. Track warnings (yellow) and blockers (red).
 
-### 3.5a: Review staleness check
+### 3.5a: The three questions
+
+Ask them at the commit to be merged (`PR_HEAD`):
 
 ```bash
-~/.claude/skills/gstack/bin/gstack-review-read 2>/dev/null
+GH_REPO="$REPO" ~/.claude/skills/gstack/bin/gstack-land-check --pr "$PR_NUMBER" --sha "$PR_HEAD"
 ```
 
-Parse the output. For each review skill (plan-eng-review, plan-ceo-review,
-plan-design-review, design-review-lite, codex-review, review, edge-case-audit,
-adversarial-review, codex-plan-review):
+It asks whether the tests passed on this exact commit, whether a serious finding, a hold or a rejected approval is still
+open, and whether a change that can't be undone got its second look, by whom and on which commit. It prints one line per
+question.
 
-1. Find the most recent entry within the last 7 days.
-2. **Content-first rule (diff-scoped rows only: `review`, `edge-case-audit`, `adversarial-review`,
-   `codex-review`, ship-stage entries, `design-review-lite`).** Use the helper's
-   computed `review_freshness.status` and show its `reason`. Only **CURRENT**
-   certifies a completed clean pass whose start/end `wtree` still matches
-   `---WTREE---`, regardless of commit count, rebase, or amend.
-   **STALE** or **UNVERIFIED** (including legacy log-only rows, missing start
-   captures, incomplete/nonconverged passes, and unresolved findings) is a red
-   review warning. If `review_freshness` is missing, grade UNVERIFIED.
-   Never fall back to commit distance for a diff row, even at HEAD/0 commits;
-   skip steps 3-4 for ALL diff rows. Show `cycles`, `completed`, `converged`, and
-   per-source/phase missing coverage when present; an unknown value is not a pass.
-   Ship telemetry reports metrics, not review coverage; it never satisfies a review row.
-   Plan-tier rows (plan-eng-review, plan-ceo-review, plan-design-review,
-   codex-plan-review) grade a plan file — they retain the 7-day logic and commit
-   heuristic below. Never use repo fingerprints to certify a plan.
-3. Extract its `commit` field.
-4. Compare against current HEAD: `git rev-list --count STORED_COMMIT..HEAD`.
-   **If this command fails** (the stored commit was rebased away and is
-   unreachable) → grade **UNKNOWN** and treat as STALE. Do not error out of the
-   readiness check.
+- **`LAND_CHECK: yes`:** show the lines and go on. Don't ask about reviews: a change that can be undone doesn't need one.
+- **`LAND_CHECK: no`:** the `reason:` line is a BLOCKER and `fix:` says what to do. For tests alone, 3.5b and the CI row below
+  decide (a check the repository doesn't require, or no CI at all, has its own question there). A missing second look is
+  `~/.claude/skills/gstack/review/second-look.md`. No answer (`couldn't check`) is a no.
 
-**Staleness rules (plan-tier fallback only):**
-- 0 commits since review → CURRENT
-- 1-3 commits since review → RECENT (yellow if those commits touch code, not just docs)
-- 4+ commits since review → STALE (red — review may not reflect current code)
-- rev-list failed → UNKNOWN (treat as STALE)
-- No review found → NOT RUN
-
-**Critical check:** Look at what changed AFTER the last review. Run:
-```bash
-git log --oneline STORED_COMMIT..HEAD
-```
-If any commits after the review contain words like "fix", "refactor", "rewrite",
-"overhaul", or touch more than 5 files — flag as **STALE (significant changes
-since review)**. The review was done on different code than what's about to merge.
-(Diff rows already have their computed grade; commit history cannot upgrade it.)
-
-**Also check for adversarial review (`codex-review`).** If codex-review has been run
-and is CURRENT, mention it in the readiness report as an extra confidence signal.
-If not run, note as informational (not a blocker): "No adversarial review on record."
-
-### 3.5a-bis: Inline review offer
-
-**We are extra careful about deploys.** If engineering review is STALE, UNVERIFIED,
-UNKNOWN, or NOT RUN, offer to run a quick review inline before proceeding.
-
-Use AskUserQuestion:
-- **Re-ground:** "{Review is stale / no review was run}. This code may reach production after merge, so I recommend checking the current diff first."
-- **RECOMMENDATION:** Choose A for a quick safety check. Choose B if you want the full
-  review experience. Choose C only if you're confident in the code.
-- A) Run a quick review (~2 min) — I'll scan the diff for common issues like SQL safety, race conditions, and security gaps (Completeness: 7/10)
-- B) Stop and run a full `/review` first — deeper analysis, more thorough (Completeness: 10/10)
-- C) Skip the review — I've reviewed this code myself and I'm confident (Completeness: 3/10)
-
-**If A (quick checklist):** Tell the user: "Running the review checklist against your diff now..."
-
-Read the review checklist:
-```bash
-cat ~/.claude/skills/gstack/review/checklist.md 2>/dev/null || echo "Checklist not found"
-```
-Apply each checklist item to the current diff. This is the same checklist `/gstack-ship`
-applies in its Step 9 review. Auto-fix trivial issues (whitespace, imports). For critical findings
-(SQL safety, race conditions, security), ask the user.
-
-**If any code changes are made during the quick review:** Commit the fixes, then **STOP**.
-Tell the user to push the fixes and rerun `/land-and-deploy` after CI passes; the old
-head's evidence and approval cannot cover new commits. No deploy report claims inline
-fixes landed in this run. Unresolved critical findings or a missing checklist also stop
-this quick-review path; direct the user to `/review` rather than recording a pass.
-
-**If no issues found:** Tell the user: "Review checklist passed — no issues found in the diff."
-
-**If B:** **STOP.** "Good call — run `/review` for a thorough pre-landing review. When that's done, run `/land-and-deploy` again and I'll pick up right where we left off."
-
-**If C:** Tell the user: "Understood — skipping review. You know this code best." Continue. Log the user's choice to skip review.
-
-**If review is CURRENT:** Skip this sub-step entirely — no question asked.
+If the description doesn't say whether the change can be undone, read the diff and say so in the report. Harm a revert
+won't undo (Data lost, private data or access exposed, money or messages sent, a permanent release or number, people hurt, outside code trusted, or unsure) needs the second look: **STOP** and offer it.
 
 ### 3.5b: Test results
 
@@ -250,11 +181,10 @@ Build the full readiness report:
 ║  PR: #NNN — title                                        ║
 ║  Branch: feature → main                                  ║
 ║  CI (head <sha7>): PASS / FAIL / PENDING / NO CI RAN     ║
-║  REVIEWS                                                 ║
-║  ├─ Eng Review:    CURRENT / STALE (N commits) / —       ║
-║  ├─ CEO Review:    CURRENT / — (optional)                ║
-║  ├─ Design Review: CURRENT / — (optional)                ║
-║  └─ Codex Review:  CURRENT / — (optional)                ║
+║  THREE QUESTIONS                                         ║
+║  ├─ Tests at this commit:  yes / NO                      ║
+║  ├─ Serious and open:      nothing / N (blocker)         ║
+║  └─ Can't be undone:       not needed / by whom / NO     ║
 ║  TESTS                                                   ║
 ║  ├─ Free tests:    PASS / FAIL (blocker)                 ║
 ║  ├─ E2E tests:     52/52 pass (25 min ago) / NOT RUN     ║
@@ -287,8 +217,8 @@ Use AskUserQuestion:
 - **Re-ground:** "Ready to merge PR #NNN — '{title}' into {base}. Here's what I found."
   Show the report above.
 - If everything is green: "All checks passed. This PR is ready to merge."
-- If there are warnings: List each one in plain English. E.g., "The engineering review
-  was done 6 commits ago — the code has changed since then" not "STALE (6 commits)."
+- If there are warnings: List each one in plain English. E.g., "The description doesn't
+  mention the new settings page", not "PR body stale."
 - If there are blockers: "I found issues that need to be fixed before merging: {list}"
 - **RECOMMENDATION:** Choose A if green. Choose B if there are significant warnings.
   Choose C only if the user understands the risks.
@@ -297,7 +227,7 @@ Use AskUserQuestion:
 - C) Merge anyway — I understand the warnings and want to proceed (Completeness: 3/10)
 
 If the user chooses B: **STOP.** Give specific next steps:
-- If reviews are stale: "Run `/review` or `/autoplan` to review the current code, then `/land-and-deploy` again."
+- If a finding is open or a second look is missing: the `fix:` line of 3.5a, then `/land-and-deploy` again.
 - If E2E not run: "Run your E2E tests to make sure nothing is broken, then come back."
 - If docs not updated: "Run `/document-release` to update CHANGELOG and docs."
 - If PR body stale: "The PR description doesn't match what's actually in the diff — update it on GitHub."

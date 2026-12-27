@@ -124,16 +124,10 @@ Goal: surface likely bugs introduced in the window; propose minimal fixes.
    Fold `/code-review`'s correctness findings into report §2.
 3. **Fallback (only if `/code-review` is unavailable).** `/code-review` is a
    Claude Code built-in, so Codex, Cursor and other hosts use this path.
-   Apply `/review`'s checklist to the window's diff, read-only: the first of
-   `~/.claude/skills/gstack/review/checklist.md`,
-   `~/.codex/skills/gstack/review/checklist.md`, or
-   `vendor/gstack/review/checklist.md` in the superskills install. Do not run
-   `/review` itself here: it applies fixes to the working tree and stops on the
-   base branch, and this sweep is report-only. Title §2 *"fallback: /review
-   checklist"*. If no checklist was found (gstack is not installed), invoke
-   `/basic-review` on the window's diff instead; it is read-only, so it fits
-   this sweep. Title §2 *"fallback: /basic-review"* and fold its findings in.
-   Whichever you use, read the diff hunks
+   Invoke `/basic-review` on the window's diff; it is read-only, so it fits
+   this sweep. Do not run `/review` itself here: it applies fixes to the
+   working tree and stops on the base branch, and this sweep is report-only.
+   Title §2 *"fallback: /basic-review"* and fold its findings in. Read the diff hunks
    that touch logic (skip pure docs/config-only changes unless they touch
    build/CI config) and look for concrete bug signatures:
    - off-by-one, inverted conditions, swapped args, dropped error handling,

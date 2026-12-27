@@ -1,73 +1,8 @@
 <!-- AUTO-GENERATED from test-bootstrap.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->
-## Test Framework Bootstrap
+## Step 4, continued: Set Up a Test Framework
 
-**Read the project's CLAUDE.md (and TESTING.md if present) FIRST.** If it documents a test command, the project already told you: no detection, no bootstrap. Skip the rest of bootstrap and use that command in Step 5.
-
-**Otherwise gather markers. Every marker below is EVIDENCE for the question you ask — never a command to run blind.** A marker names the ecosystem and the command to OFFER; it does not prove the command works. Never execute a candidate to "check" it: probing a runner the project never had fails loudly and teaches nothing.
-
-```bash
-setopt +o nomatch 2>/dev/null || true  # zsh compat
-# Ecosystem markers
-[ -f manage.py ] && echo "RUNTIME:python FRAMEWORK:django MARKER:manage.py"
-{ [ -f pyproject.toml ] || [ -f pytest.ini ] || [ -f tox.ini ] || [ -f setup.cfg ] || [ -f requirements.txt ]; } && echo "RUNTIME:python"
-{ [ -f Gemfile ] || [ -f Rakefile ] || [ -f .rspec ]; } && echo "RUNTIME:ruby"
-[ -f package.json ] && echo "RUNTIME:node"
-[ -f go.mod ] && echo "RUNTIME:go"
-[ -f Cargo.toml ] && echo "RUNTIME:rust"
-[ -f pubspec.yaml ] && echo "RUNTIME:dart"
-[ -f composer.json ] && echo "RUNTIME:php"
-[ -f mix.exs ] && echo "RUNTIME:elixir"
-[ -f pom.xml ] && echo "RUNTIME:jvm BUILD:maven"
-{ [ -f build.gradle ] || [ -f build.gradle.kts ]; } && echo "RUNTIME:jvm BUILD:gradle"
-# Detect sub-frameworks
-[ -f Gemfile ] && grep -q "rails" Gemfile 2>/dev/null && echo "FRAMEWORK:rails"
-[ -f package.json ] && grep -q '"next"' package.json 2>/dev/null && echo "FRAMEWORK:nextjs"
-grep -qsE '^ +sdk: *.?flutter' pubspec.yaml && echo "FRAMEWORK:flutter"
-# Test evidence: config files, declared scripts, AND test FILES (tested projects often lack a config)
-ls jest.config.* vitest.config.* playwright.config.* .rspec pytest.ini tox.ini phpunit.xml* dart_test.yaml 2>/dev/null
-[ -f package.json ] && grep -q '"test"[[:space:]]*:' package.json && echo "SCRIPT:package.json test"
-[ -f Makefile ] && grep -qE '^(test|check):' Makefile && echo "TARGET:make test"
-[ -f pyproject.toml ] && grep -q "pytest" pyproject.toml && echo "CONFIG:pyproject pytest"
-git ls-files | grep -cE '(^|/)(tests?|spec|__tests__)/|(^|/)tests?\.py$|(^|/)test_[^/]+\.py$|_test\.(go|py|rb|ts|js|exs|dart)$|\.(test|spec)\.[jt]sx?$|_spec\.rb$|Test\.(java|kt)$' | sed 's/^/TESTFILES:/'
-# Rust unit tests live in src/; file names alone miss them
-[ -f Cargo.toml ] && git grep -lF '#[test]' -- 'src' >/dev/null 2>&1 && echo "TESTS:rust in-source"
-# Check opt-out marker
-[ -f .gstack/no-test-bootstrap ] && echo "BOOTSTRAP_DECLINED"
-```
-
-Map the markers to the command you will OFFER — never to one you run on a guess:
-
-| Marker | Ecosystem | Candidate command to offer |
-|--------|-----------|----------------------------|
-| `manage.py` | Django | `python manage.py test` (or `pytest` when pytest-django is in the deps) |
-| `pytest.ini` / `tox.ini` / pytest in `pyproject.toml` / `test_*.py` | Python | `pytest` |
-| `go.mod` (+ any `*_test.go`) | Go | `go test ./...` |
-| `Cargo.toml` | Rust | `cargo test` |
-| `pubspec.yaml` | Dart / Flutter | `flutter test` (FRAMEWORK:flutter) or `dart test`; `fvm` prefix if `.fvmrc` |
-| `pom.xml` | JVM (Maven) | `mvn test` |
-| `build.gradle` / `build.gradle.kts` | JVM (Gradle) | `./gradlew test` |
-| `Gemfile` / `Rakefile` / `.rspec` | Ruby | `bundle exec rspec`, `bin/rails test`, or `rake test` |
-| `mix.exs` | Elixir | `mix test` |
-| `composer.json` | PHP | `composer test` or `./vendor/bin/phpunit` |
-| `package.json` with a `test` script | Node | that script, run with the package manager the lockfile names |
-| `Makefile` with a `test:` target | any | `make test` |
-
-**If ANY existing-test evidence appears** (a config file, a declared test script or make target, a nonzero `TESTFILES:` count, or `TESTS:rust in-source`): the project has tests. **Do NOT bootstrap.** Print "Existing tests detected: {the evidence}." Then get the command the same way Step 5 does — CLAUDE.md/TESTING.md if documented, otherwise AskUserQuestion offering the candidates from the table above plus "Other", and persist the answer to CLAUDE.md's `## Testing` section so it is never asked again. When the ecosystem ships a runner (Django, Go, Rust, Dart, Elixir, Maven/Gradle), that runner is the candidate — never install a second framework beside a working one.
-Read 2-3 existing test files to learn conventions (naming, imports, assertion style, setup patterns).
-Store conventions as prose context for use in Phase 8e.5 or Step 7. **Skip the rest of bootstrap.**
-
-Absent config files and absent `tests/` directories are NOT evidence of "no tests": Django keeps tests in `<app>/tests.py`, Go in `*_test.go` beside the source, Rust in `#[test]` blocks inside `src/`.
-
-**If BOOTSTRAP_DECLINED** appears: Print "Test bootstrap previously declined — skipping." **Skip the rest of bootstrap.**
-
-**If NO ecosystem marker matched:** Use AskUserQuestion:
-"I couldn't detect your project's language. What runtime are you using?"
-Options: A) Node.js/TypeScript B) Ruby/Rails C) Python D) Go E) Rust F) PHP G) Elixir H) This project doesn't need tests.
-If the runtime you need isn't listed, offer "Other" and take the runtime plus the test command as free text.
-If user picks H → write `.gstack/no-test-bootstrap` and continue without tests.
-
-**If an ecosystem matched but there is no existing-test evidence at all — bootstrap:**
+Step 4 sends you here when the project has no tests, or for B6–B8 only when it still carries the legacy lines. Then continue with Step 5.
 
 ### B2. Research best practices
 

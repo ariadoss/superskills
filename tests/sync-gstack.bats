@@ -100,23 +100,6 @@ setup() {
   [[ "$output" == *"git checkout"* ]] || false
 }
 
-@test "refreshes /basic-review's vendored copy of the review checklist, with attribution" {
-  OUT="$BATS_TEST_TMPDIR/basic-review-checklist.md"
-  run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" --basic-review "$OUT"
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$(sed '1,/^-->$/d' "$OUT" | sed '1{/^$/d;}')" = "checklist" ] || { echo "body: $(cat "$OUT")"; return 1; }
-  grep -q 'garrytan/gstack' "$OUT" || false
-  grep -q '1.80.0.0' "$OUT" || false
-}
-
-@test "a checklist that cannot be written fails the sync instead of reporting success" {
-  OUT="$BATS_TEST_TMPDIR/no-such-dir/checklist.md"
-  run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" --basic-review "$OUT"
-  [ "$status" -ne 0 ] || { echo "exited 0: $output"; return 1; }
-  [[ "$output" == *"could not write"*"checklist.md"* ]] || { echo "$output"; return 1; }
-  [[ "$output" != *"synced to gstack"* ]] || { echo "claimed success: $output"; return 1; }
-}
-
 @test "an upstream with no skills fails with a reason and leaves vendor untouched" {
   NOSK="$BATS_TEST_TMPDIR/noskills"
   mkdir -p "$NOSK"
@@ -280,7 +263,7 @@ sync_up() { run "$SCRIPT" --upstream "$UP" --vendor "$VENDOR" "$@"; }
 }
 
 @test "nothing half-built is left beside the snapshot, after a sync or a failure" {
-  sync_up --basic-review "$BATS_TEST_TMPDIR/checklist.md"
+  sync_up
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ "$(ls -A "$BATS_TEST_TMPDIR/vendor")" = "gstack" ] || { ls -A "$BATS_TEST_TMPDIR/vendor"; return 1; }
   commit_file vetted/SKILL.md "# v"

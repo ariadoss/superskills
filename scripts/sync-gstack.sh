@@ -21,13 +21,10 @@
 # bumping VERSION. Syncing is an explicit maintainer step; setup never touches
 # the source tree.
 #
-# Usage: scripts/sync-gstack.sh [--upstream <path>] [--vendor <path>] [--basic-review <path>]
+# Usage: scripts/sync-gstack.sh [--upstream <path>] [--vendor <path>]
 #                               [--accept-findings <sha>]
 #   --upstream  gstack git checkout (default: $GSTACK_HOME or ~/.claude/skills/gstack)
 #   --vendor    snapshot directory  (default: <repo>/vendor/gstack)
-#   --basic-review  where /basic-review's copy of review/checklist.md goes
-#               (default: skills/basic-review/checklist.md, only when --vendor is
-#               the default, so a test snapshot never overwrites the real copy)
 #   --accept-findings  accept a hold of exactly that commit, after reading its
 #               report with /vet-skill
 # Exit: 0 synced, 1 held or failed, 2 usage.
@@ -43,8 +40,6 @@ ACCEPT=""
 
 UPSTREAM="${GSTACK_HOME:-$HOME/.claude/skills/gstack}"
 VENDOR="$REPO_ROOT/vendor/gstack"
-DEFAULT_VENDOR="$VENDOR"
-BASIC_REVIEW=""
 
 die() { echo "error: $*" >&2; exit 1; }
 usage() { echo "error: $*" >&2; exit 2; }
@@ -53,7 +48,6 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --upstream) UPSTREAM="$2"; shift 2 ;;
         --vendor)   VENDOR="$2";   shift 2 ;;
-        --basic-review) BASIC_REVIEW="$2"; shift 2 ;;
         --accept-findings)
             { [ $# -ge 2 ] && [ -n "$2" ]; } || usage "--accept-findings needs a value"
             [[ "$2" =~ ^[0-9a-f]{40}$ ]] || usage "--accept-findings takes the 40-hex commit that was reviewed"
@@ -124,30 +118,5 @@ vendor_sync_publish "$VENDOR" "$HEAD_SHA"
 
 version="$(cat "$VENDOR/VERSION" 2>/dev/null || echo unknown)"
 
-# /basic-review ships its own copy of gstack's review checklist so it works
-# where gstack is not installed. It is regenerated here, never edited by hand;
-# tests/basic-review.bats fails if it drifts from the snapshot.
-[ -z "$BASIC_REVIEW" ] && [ "$VENDOR" = "$DEFAULT_VENDOR" ] && BASIC_REVIEW="$REPO_ROOT/skills/basic-review/checklist.md"
-if [ -n "$BASIC_REVIEW" ] && [ -f "$VENDOR/review/checklist.md" ]; then
-    # An `a && b` list is exempt from `set -e`, so a failed write must be caught
-    # explicitly or the run reports success over a stale checklist.
-    # mktemp, like the installer: an exclusive new file, never a fixed name that a
-    # leftover or planted path could occupy. A missing target dir fails right here.
-    checklist_tmp="$(mktemp "$BASIC_REVIEW.XXXXXX" 2>/dev/null)" || {
-        echo "sync-gstack: could not write $BASIC_REVIEW" >&2
-        exit 1
-    }
-    if ! {
-        echo "<!-- Vendored from garrytan/gstack review/checklist.md (MIT, Copyright (c) 2026 Garry Tan),"
-        echo "     gstack $version. Refreshed by scripts/sync-gstack.sh; do not edit here."
-        echo "-->"
-        echo
-        cat "$VENDOR/review/checklist.md"
-    } 2>/dev/null > "$checklist_tmp" || ! chmod 644 "$checklist_tmp" || ! mv "$checklist_tmp" "$BASIC_REVIEW"; then
-        rm -f "$checklist_tmp" 2>/dev/null
-        echo "sync-gstack: could not write $BASIC_REVIEW" >&2
-        exit 1
-    fi
-fi
 count="$(printf '%s\n' "$skill_dirs" | grep -c .)"
 echo "vendor/gstack synced to gstack $version ($count skills, $count_files files)"

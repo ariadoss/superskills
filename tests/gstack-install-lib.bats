@@ -402,6 +402,8 @@ ran_upstream() { find "$BATS_TEST_TMPDIR" \( -name .setup-ran -o -name .config-r
 }
 
 @test "setup: [hold] reaches stderr under -q, and --upgrade-third-party --accept installs it" {
+  # Our own record is the base, so the real snapshot's pin is never looked up here.
+  mkdir -p "$SS_VETTED_DIR"; git -C "$WORK" rev-parse HEAD > "$SS_VETTED_DIR/gstack"
   publish_steering
   git config -f "$GIT_CONFIG_GLOBAL" "url.$URL.insteadOf" https://github.com/garrytan/gstack.git
   mkdir -p "$BATS_TEST_TMPDIR/bin"

@@ -305,8 +305,8 @@ uses it to refuse a base merge under an open run
    for this platform), run with an isolated Bun (`--no-env-file
    --config="${GSTACK_BUN_CONFIG:-/dev/null}"`) so the project's `bunfig.toml`
    and `.env` never load into the installer. CI exact pins for this platform are alternatives: a
-   repository may test several Bun versions (gstack's own CI pins 1.4.2 and
-   runs one job on 1.4.4), so a Bun equal to any one of them satisfies CI;
+   repository may test several Bun versions (gstack's own CI pins 1.4.4 and
+   also runs one job's launch tests on 1.4.2), so a Bun equal to any one of them satisfies CI;
    CI ranges and every non-CI pin stay required. One resolver picks the Bun (`gstack_bun_resolve` in
    `bin/gstack-bun-version.sh`; `resolveBun` in `lib/pregate/runtime.ts` is
    its TypeScript twin), and the installer, `--check`, the doctor, the bun
@@ -325,8 +325,8 @@ uses it to refuse a base merge under an open run
    exact pin when gstack carries a verified archive for it
    (`GSTACK_BUN_VERIFIED`: 1.4.2, 1.4.3, 1.4.4); with only CI exact pins, the install
    default when it is one of them, else the highest verified one; else the
-   install default `GSTACK_BUN_DEFAULT` (1.4.4, above the 1.4.2 minimum; one
-   CI job runs the quick free tier on it).
+   install default `GSTACK_BUN_DEFAULT` (1.4.4, above the 1.4.2 minimum; CI
+   runs on it).
    `GSTACK_BUN_INSTALL_VERSION=<v>` overrides the default; a version without a
    verified archive or below the minimum stops the install
    ([BUN_INSTALL_VERSION_INVALID](troubleshooting.md#bun-install-version-invalid)).
@@ -521,11 +521,11 @@ records. `UBI_OWNER` and lane ownership records take the same full id.
 
 ## Browser
 
-`bin/gstack-capy-install` passes `--pack full` to `./setup` on Capy cloud machines so opt-in skills such as `/browse` (`browser`), `/design-review` (`design`), and the Capy-only `/captain` (`ops`) are available automatically; on a standalone non-Capy install, bare `./setup` installs Core-10 only, so add opt-in skills with `./setup --add-include browse,design-review` (or set your active pack list with `./setup --pack browser,design`; `/captain` is only registered on Capy machines).
+`bin/gstack-capy-install` passes `--pack full` to `./setup` on Capy cloud machines so opt-in skills such as `/browse` (`browser`), `/design-html` (`design`), and the Capy-only `/captain` (`ops`) are available automatically; on a standalone non-Capy install, bare `./setup` installs core only, so add opt-in skills with `./setup --add-include browse,design-html` (or set your active pack list with `./setup --pack browser,design`; `/captain` is only registered on Capy machines).
 
 The default Capy install prints `SKIP browser (lazy; gstack-browser-ensure
 installs on first use)` and downloads nothing. The first browser skill run
-(`/browse`, `/qa`, `/design-review`, ...) calls `bin/gstack-browser-ensure`
+(`/browse`, `/canary`, ...) calls `bin/gstack-browser-ensure`
 from its preflight, which installs Chromium (~115 MiB, about 86 s on a Capy
 machine) under setup's lock and prints `BROWSER_OK` or `BROWSER_UNAVAILABLE
 <reason>`. `--with-browser` installs it during the install instead, and the
@@ -657,10 +657,8 @@ prints its cost (`GATE_SPEND:`, `GATE_REC_COST:`; `autoplan/DRIVER.md` says how 
 them) and `GATE_WILL_REOPEN_REVIEW:`; on `yes` the brief refuses (`CAPTAIN_BRIEF_WILL_REOPEN`)
 until a `revise` runs the next round, or `--allow-reopen` relays a real product fork. The guide is
 [`capy/skill/gstack/captain.md`](../capy/skill/gstack/captain.md);
-`GSTACK_CAPY_ASKS=0` drops the block for one session. The controller's side (the
-READY contract, merge trains, the digest, the daily flaky pass, with templates for the
-crew rules file and the Captain's drive) is the `/captain` skill and
-[captain.md](../crew/docs/captain.md).
+`GSTACK_CAPY_ASKS=0` drops the block for one session. How a crew works is one page, the
+[`/captain`](../captain/SKILL.md) skill; its commands are in [captain.md](../crew/docs/captain.md).
 
 ## Raising the supported minimum
 

@@ -35,7 +35,7 @@ A cut under `### What it won't do yet` that drops a quoted line, by its words or
 <a id="new-app-slice"></a>
 ## A new app: one working slice before the big build
 
-A brand-new app skips `/autoplan`'s review chain for its one-page day-one list, but it doesn't skip proof that it works. Before fanning out into a multi-thread build, the first build is a vertical slice: the most-used day-one action working end to end, on the build and install route the owner will use, for **at most $250 and at most 3 threads**. The slice clears `gstack-first-use` like any other build. A slice that can't fit that budget is a sign the plan is too big for a first version: cut it down and ask the owner (each cut of something they asked for as a lettered choice) rather than spend more.
+A brand-new app uses a one-page day-one list instead of an `/autoplan` run, but it doesn't skip proof that it works. Before fanning out into a multi-thread build, the first build is a vertical slice: the most-used day-one action working end to end, on the build and install route the owner will use, for **at most $250 and at most 3 threads**. The slice clears `gstack-first-use` like any other build. A slice that can't fit that budget is a sign the plan is too big for a first version: cut it down and ask the owner (each cut of something they asked for as a lettered choice) rather than spend more.
 
 The day-one table needs a heading named `Day one` (any level; `Day-one page` also works) followed by a table with these seven columns, in any order:
 
@@ -55,7 +55,7 @@ Run these from the thread that owns the build (on Capy, a Captain or the agent b
    gstack-first-use start --app plantpal --plan plan.md --play play.json \
      --platform ios --commit <full commit sha> --testflight 17 --phone-build <mobile build id> \
      --holding "TestFlight build 16" --holding-defects "the care card shows yesterday's date" \
-     --builder anthropic/claude-opus-5-5 --checker openai/gpt-6.2-sol
+     --builder anthropic/claude-opus-5-6 --checker openai/gpt-6.2-sol
    ```
 
    Platforms are `ios`, `android`, `web`, `macos` (a Mac app or helper) and `server` (software on the owner's box); give `--deploy <version>` for anything not on TestFlight. Pass `--ui-builder <model>` when a dedicated UX/UI builder (for example `anthropic/claude-fable-5-2`) authored the views separately from the default backend `--builder` so visual judges exclude the UI builder's provider family. An ios or android check also needs `--phone-build <id>`: the 26-character id of Capy's mobile build (`tools.mobile.build`) of the same commit. The cloud phone installs only that kind of build, never a TestFlight or store number, so `start` refuses a phone build without it. gstack can't check that this build is the same code TestFlight ships. The builder names it, and the brief records which one the checker installed. `--holding none --holding-defects none` marks a first build. `start` freezes the owner's quotes, the play spec's numbered steps followed by the five day-one actions and then the one user task, and the try-it text into a write-once `manifest.json`, with a hash over the rows and the text of every quote, and prints `FIRST_USE_RUN: <dir>`. It refuses a plan whose table or quotes are missing or malformed, a play spec that misses a part, has no single install link or points at the machine running the check, and a checker from the builder's (or UI builder's) model family.

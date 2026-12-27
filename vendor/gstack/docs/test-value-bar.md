@@ -2,7 +2,7 @@
 
 gstack's test workflows share one rule: a test earns its place by protecting
 behavior that a real regression would break. Test count is not a goal. The bar is
-embedded in `/plan-eng-review`, `/review`, `/qa`, `/qa-only` and `/gstack-ship`, so every
+embedded in `/plan-eng-review`, `/review` and `/gstack-ship`, so every
 new or changed test in a diff meets it without a separate step. `/test-audit`
 applies the same bar to tests that already exist.
 
@@ -196,7 +196,7 @@ Base control budget: 90
 Star rating: auto
 ```
 
-- `Generation cap:` tests per generation pass (default 5; 2 passes max).
+- `Generation cap:` tests per generation pass (default 5; passes go on while they add tests).
 - `Base control:` `auto` runs regression tests at the base branch; `off` skips it.
 - `Base control budget:` seconds per base-control run (default 90; 3 minutes total).
 - `Star rating:` `off` makes the gate use `coverage_pct` (any test); weak paths are

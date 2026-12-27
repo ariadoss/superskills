@@ -163,9 +163,8 @@ It copies every skill's SKILL.md plus the sections/specialists/checklist
 markdown those bodies load, `docs/*.md`, VERSION, CLAUDE.md and gstack's own
 `setup` (so `./setup`'s clone-failed fallback can still link the skills), never
 other code or build output, and removes anything no longer upstream. Tested by
-`tests/sync-gstack.bats`. It also regenerates `skills/basic-review/checklist.md`, the
-copy of gstack's review checklist that `/basic-review` ships so it works without
-gstack; `tests/basic-review.bats` fails if that copy drifts.
+`tests/sync-gstack.bats`. `skills/basic-review/checklist.md` came from gstack
+1.113.1.0. gstack has since removed that file, so the copy is maintained here.
 
 `./setup` treats that snapshot as a stopgap only
 (`scripts/lib/gstack-install-lib.sh`, tested by

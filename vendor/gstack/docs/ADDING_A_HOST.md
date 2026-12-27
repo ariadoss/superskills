@@ -420,7 +420,7 @@ That expands to the full `HostConfig` with these defaults:
   document-release and browse `SKILL.md` copies). It mirrors setup's
   `_link_runtime_dists` and `_copy_runtime_skill_refs`;
   `test/runtime-root-assets.test.ts` checks each staged root on disk. A host
-  with extra assets passes them: `sharedRuntimeRoot(['qa/templates'])`.
+  with extra assets passes them: `sharedRuntimeRoot(['review/specialists'])`.
 - `install`: `{ linkingStrategy: 'symlink-generated' }`
 - `learningsMode: 'basic'`
 
@@ -436,9 +436,8 @@ Override any field by passing it to `defineHost()`. Two path-rewrite options:
 The two are mutually exclusive (the factory throws if you pass both).
 
 Shared constants exported from `define-host.ts` for spread-composition:
-`CROSS_MODEL_RESOLVERS` (outside-provider review resolvers plus Review Army,
-suppressed on hosts that opt out; Codex keeps outside reviews and suppresses
-Review Army), `GBRAIN_RESOLVERS` (the default
+`CROSS_MODEL_RESOLVERS` (outside-provider review resolvers, suppressed on hosts
+that opt out), `GBRAIN_RESOLVERS` (the default
 suppression pair), and `EXEC_STYLE_TOOL_REWRITES` (the OpenClaw-style
 lowercase-tool rewrites shared by openclaw and gbrain).
 
