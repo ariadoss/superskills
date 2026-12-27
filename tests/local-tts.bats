@@ -324,6 +324,28 @@ PY
   [ ! -s "$CURL_LOG" ] && [ ! -s "$UV_LOG" ] || false
 }
 
+@test "--install --clone fetches the clone set and never the preset" {
+  run tts_stubbed --install --clone
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  grep -q "clone-repo" "$CURL_LOG" || { cat "$CURL_LOG"; return 1; }
+  ! grep -q "preset-repo" "$CURL_LOG" || { cat "$CURL_LOG"; return 1; }
+  run tts_stubbed --check --clone
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "--check is 3 without whisper-cli, but not for a missing uv alone" {
+  installed
+  py="$(command -v python3)"
+  mkdir -p "$T/bare"
+  cp "$MEDIA_STUB/ffmpeg" "$MEDIA_STUB/ffprobe" "$T/bare/"
+  PATH="$T/bare" run "$py" -I "$TOOLS/local_tts.py" --check
+  [ "$status" -eq 0 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"uv: missing"* ]] || { echo "$output"; return 1; }
+  WHISPER_CLI= PATH="$T/bare" run "$py" -I "$TOOLS/local_tts.py" --check
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"whisper-cli: missing"* ]] || { echo "$output"; return 1; }
+}
+
 # --- generate ---------------------------------------------------------------
 
 @test "generate writes a 44.1 kHz mp3, words and reply, offline, with offset chunk times" {
@@ -446,22 +468,23 @@ PY
   done
 }
 
-@test "bad usage exits 2" {
+@test "bad usage exits 2 and says what is wrong" {
   installed
   echo "Hello." > "$T/work/in.txt"; printf '  \n' > "$T/work/empty.txt"; : > "$T/work/r.wav"
   base="--out $T/work/v.mp3 --words $T/work/w.json"
   in="--text-file $T/work/in.txt"
-  for args in \
-    "" \
-    "$in" \
-    "$in $base --ref-audio $T/work/r.wav" \
-    "$in $base --ref-text $T/work/in.txt" \
-    "$in $base --voice ryan --ref-audio $T/work/r.wav --ref-text $T/work/in.txt" \
-    "$in $base --voice bob" \
-    "--text-file $T/work/empty.txt $base" \
-    "--check --install"; do
-    cd "$T/work"
-    run tts_stubbed $args
-    [ "$status" -eq 2 ] || { echo "[$args] $status $output"; return 1; }
+  # "expected message|arguments"
+  for case in \
+    "one of the arguments --check|" \
+    "needs --out and --words|$in" \
+    "go together|$in $base --ref-audio $T/work/r.wav" \
+    "go together|$in $base --ref-text $T/work/in.txt" \
+    "cannot be used with a reference|$in $base --voice ryan --ref-audio $T/work/r.wav --ref-text $T/work/in.txt" \
+    "must be one of|$in $base --voice bob" \
+    "no text in|--text-file $T/work/empty.txt $base" \
+    "not allowed with|--check --install"; do
+    run tts_stubbed ${case#*|}
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"${case%%|*}"* ]] || { echo "[$case] $output"; return 1; }
   done
 }
