@@ -100,7 +100,7 @@ Both thresholds pass. The replies describe actions rather than carry them out, s
 
 ## Loader: free local option for a paid skill
 
-`/superskills` now prints a `LOCAL OPTION` line when a free local skill can replace a paid one, and the skill text says how to use it. Before = the skill text at `ca52cf1`. After = `6898de0`. Twelve cases, one Sonnet reply per case per arm, all 24 shuffled together and graded blind. The judge matched all six calibration labels (3 PASS, 3 FAIL) before it graded either arm.
+`/superskills` now prints a `LOCAL OPTION` line when a free local skill can replace a paid one, and the skill text says how to use it. Before = the skill text at `ca52cf1`. After = `aee3fed`. Twelve cases, one Sonnet reply per case per arm, all 24 shuffled together and graded blind. The judge matched all six calibration labels (3 PASS, 3 FAIL) before it graded either arm.
 
 Thresholds set before the run: every behavior passes 3 of 3 on the after arm, and no negative control goes from PASS to FAIL.
 
