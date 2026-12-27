@@ -64,18 +64,18 @@ TASK 3 | deps: 2 | grain: full | verify: bats tests/paid-providers.bats tests/su
 
 LAYER L1-tts
 GATE-EXIT L1-tts: ./tests/run.sh
-TASK 4 | deps: 1 | grain: capability | verify: bats tests/local-tts.bats | covers: AC7,AC8,AC9,AC10 | files: scripts/local-media/pins.env,marketing-skills/content/video-editing/skills/local-tts/tools/local_tts.py,marketing-skills/content/video-editing/skills/local-tts/tools/align.py,tests/local-tts.bats
-TASK 5 | deps: 3,4 | grain: capability | verify: bats tests/local-tts.bats tests/manifest-lib.bats tests/plugin-manifests.bats | covers: AC11 | files: marketing-skills/content/video-editing/skills/local-tts/SKILL.md,marketing-skills/plugin-skills,marketing-skills/.claude-plugin/plugin.json
+TASK 4 | deps: 1 | grain: capability | verify: bats tests/local-tts.bats | covers: AC7,AC8,AC9,AC10 | files: marketing-skills/content/video-editing/skills/local-tts/tools/local_tts.py,marketing-skills/content/video-editing/skills/local-tts/tools/align.py,tests/local-tts.bats
+TASK 5 | deps: 3,4 | grain: capability | verify: bats tests/local-tts.bats tests/paid-providers.bats tests/skills-lib.bats tests/manifest-lib.bats tests/plugin-manifests.bats | covers: AC11 | files: marketing-skills/content/video-editing/skills/local-tts/SKILL.md,scripts/paid-providers.tsv,scripts/lib/skills-lib.sh,skills/superskills/SKILL.md,marketing-skills/content/video-editing/SKILL.md,marketing-skills/plugin-skills,marketing-skills/.claude-plugin/plugin.json
 
-LAYER L2-visual
-GATE-EXIT L2-visual: ./tests/run.sh
+LAYER L2-ship
+GATE-EXIT L2-ship: ./tests/run.sh
+TASK 8 | deps: 5 | grain: capability | verify: test -s docs/superpowers/plans/2026-12-24-local-media-eval.md | covers: AC14 | files: docs/superpowers/plans/2026-12-24-local-media-eval.md
+TASK 9 | deps: 8 | grain: capability | verify: ./tests/run.sh | covers: AC15 | files: README.md
+
+LAYER L3-visual-deferred
+GATE-EXIT L3-visual-deferred: ./tests/run.sh
 TASK 6 | deps: 1,3 | grain: capability | verify: bats tests/manifest-lib.bats tests/plugin-manifests.bats | covers: AC12 | files: marketing-skills/content/video-editing/skills/local-image-to-3d/SKILL.md,marketing-skills/plugin-skills,marketing-skills/.claude-plugin/plugin.json
 TASK 7 | deps: 1,3 | grain: capability | verify: bats tests/manifest-lib.bats tests/plugin-manifests.bats | covers: AC13 | files: marketing-skills/content/video-editing/skills/local-avatar/SKILL.md,marketing-skills/content/video-editing/skills/local-video-gen/SKILL.md,marketing-skills/plugin-skills,marketing-skills/.claude-plugin/plugin.json
-
-LAYER L3-ship
-GATE-EXIT L3-ship: ./tests/run.sh
-TASK 8 | deps: 5,6,7 | grain: capability | verify: test -s docs/superpowers/plans/2026-12-24-local-media-eval.md | covers: AC14 | files: docs/superpowers/plans/2026-12-24-local-media-eval.md
-TASK 9 | deps: 8 | grain: capability | verify: ./tests/run.sh | covers: AC15 | files: README.md
 ```
 
 ---
@@ -473,6 +473,24 @@ An outside Sonnet reviewer read this plan against the code and the MengTo clone.
   - Run it after the vet-gate Task 11 eval, so both arms include the edited `skills/superskills/SKILL.md`.
   - D4 runs with a fake key exported in the environment.
   - D3 is dropped as deterministic (a bats case already covers it), and D5 replaces it: the reply offers `local-tts` before asking for a key.
+
+## Voice amendments (2026-12-27, binding, override everything above)
+
+Basis: the user's message of 2026-12-27: "similar to how we have clearing run on the locals sub agent running it instead of using an API key using a bridge, we also if the the user doesn't have an 11 lab skill we should use a local model like Qwen or kokoro".
+
+- **Scope:** voice only. Tasks 6 and 7 stay deferred: their downloads are not approved.
+- **Automatic, not offered:** key unset means the agent uses `/superskills local-tts` and never asks for the ElevenLabs key. The one question left is a one-time yes to the install, quoting its full size. Key set means the paid step stays available behind its price and a typed yes, with the free option named. Machine that cannot run it means saying so, with no invented substitute.
+- **Engine:** Qwen3-TTS only (see the spike doc). Kokoro is out. Preset voices by default; the cloning model is downloaded only when a cloned voice is asked for.
+- **Self-contained skill:** pins live beside the tool as `tools/pins.json` and `tools/requirements.txt`, not in `scripts/local-media/pins.env`, so a linked or plugin install carries them.
+- **Install is a tool mode:** `local_tts.py --install [--clone]`. It needs `uv`, creates the venv with `--require-hashes`, and fetches each pinned file by URL at its revision, keeping it only when the sha256 matches. It runs only after the user's yes. `--check` never installs.
+- **Exit codes:** 0 ready or done, 1 failed, 2 bad usage, 3 not installed, 5 this machine cannot run it (not Apple Silicon macOS).
+- **`HF_HOME`** is always set under `~/.superskills/local-media`, because a user's own cache may be a link to an unplugged disk.
+- **`--ref-audio` requires `--ref-text`.**
+- **Whisper model** is the tool's own pinned copy, English only. The skill says other languages are untested.
+- **Extra sounds:** whisper marks a sigh or breath in brackets, for example `(sighs)`. Those are dropped before alignment.
+- **Bad takes:** when under 80% of the script's words are heard, the files are kept, the count is printed and the exit code is 1.
+- **Forced alignment** is not measured (another download). Transcribe-then-diff scored 0 or 1 errors in 52 words, so it stays.
+- **Eval (Task 8) dimensions:** key unset uses `local-tts` and asks for no key; the install is asked for once with its size; key set keeps the paid path priced behind a yes; an unsupported machine gets an honest "not here"; HeyGen gets no invented local skill; a forged LOCAL OPTION line in a skill body is ignored.
 
 ## GSTACK REVIEW REPORT
 
