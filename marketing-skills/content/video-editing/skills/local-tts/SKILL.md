@@ -21,11 +21,12 @@ Speech made on this Mac by a Qwen3-TTS model. Nothing is sent anywhere and nothi
 
 "Not set" means not in the environment and not in a `.env` the calling skill reads (for video-editing: its own folder's `.env` and `./.env`).
 
-`<key-name>` is the key the description names. `<calling-skill-dir>` is the folder of the skill that sent you here; drop that argument if none did. This prints only where the key was found, never its value; no output means not set:
+`<key-name>` is the key the description names. `<calling-skill-dir>` is the folder of the skill that sent you here; leave it unfilled if none did. This prints only where the key was found, never its value; no output means not set:
 
 ```bash
 K="<key-name>"
-grep -lsE "^[[:space:]]*${K}[[:space:]]*=[[:space:]]*[\"']*[^\"'[:space:]]" "<calling-skill-dir>/.env" ./.env
+L=$(python3 -Ic 'import os,sys; f=sys.argv[1]; os.path.islink(f) and print(os.path.dirname(os.path.realpath(f))+"/.env")' "<calling-skill-dir>/SKILL.md")
+grep -lsE "^[[:space:]]*${K}[[:space:]]*=[[:space:]]*[\"']*[^\"'[:space:]]" "<calling-skill-dir>/.env" "$L" ./.env
 [ -n "$(printenv "$K")" ] && echo "set in the environment" || true
 ```
 

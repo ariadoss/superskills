@@ -651,7 +651,9 @@ key_check() {
 @test "the key check in SKILL.md says where the key is set and never prints it" {
   cmd="$(key_check)"
   [ -n "$cmd" ] || false
-  mkdir -p "$T/calling skill" "$T/project"
+  mkdir -p "$T/calling skill" "$T/checkout skill" "$T/project"
+  : > "$T/checkout skill/SKILL.md"
+  real="$(cd -P "$T/checkout skill" && pwd)/.env"
   cd "$T/project"
   unset PAID_KEY
   for shell in bash zsh; do
@@ -666,5 +668,16 @@ key_check() {
     echo ' PAID_KEY = s3cret' > .env
     PAID_KEY=s3cret run "$shell" -c "$cmd"
     [ "$output" = "$T/calling skill/.env"$'\n'"./.env"$'\n'"set in the environment" ] || { echo "$shell all: $output"; return 1; }
+    # A ./setup install: a real folder of links, and no link for .env.
+    rm "$T/calling skill/.env" .env
+    ln -s "$T/checkout skill/SKILL.md" "$T/calling skill/SKILL.md"
+    echo 'PAID_KEY=s3cret' > "$T/checkout skill/.env"
+    run "$shell" -c "$cmd"
+    [ "$status" -eq 0 ] && [ "$output" = "$real" ] || { echo "$shell linked: $status $output"; return 1; }
+    # No calling skill: the placeholder stays unfilled.
+    echo 'PAID_KEY=s3cret' > .env
+    run "$shell" -c "$(sed "s|$T/calling skill|<calling-skill-dir>|g" <<<"$cmd")"
+    [ "$status" -eq 0 ] && [ "$output" = ./.env ] || { echo "$shell no caller: $status $output"; return 1; }
+    rm "$T/calling skill/SKILL.md" "$T/checkout skill/.env"
   done
 }
