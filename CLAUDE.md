@@ -50,7 +50,7 @@ frontmatter `name`) and `marketing-skills/.claude-plugin/plugin.json`. The shim
 tree exists because Claude Code's plugin loader does not recurse into nested
 skill directories and names a plugin skill by its **directory** basename, not
 its frontmatter name (verified by `evals/` on Claude Code 2.1.273; 100 of the
-174 marketing skills would otherwise get the wrong slash name and two would
+175 marketing skills would otherwise get the wrong slash name and two would
 collide on `article`). After adding, moving or renaming a marketing skill, run
 `./scripts/sync-marketing-manifest.sh`; `tests/manifest-lib.bats` and
 `tests/plugin-manifests.bats` fail on drift. `./setup` ignores the shim tree.

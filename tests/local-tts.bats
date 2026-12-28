@@ -548,3 +548,37 @@ PY
   [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
   [[ "$output" == *"heard 3 of 5 words"* ]] || { echo "$output"; return 1; }
 }
+
+# --- the skill ---------------------------------------------------------------
+
+SKILL_REL=marketing-skills/content/video-editing/skills/local-tts
+# The body only: the frontmatter is what a tool reads to pick the skill.
+skill_body() { awk '/^---$/ { n++; next } n >= 2' "$REPO_ROOT/$SKILL_REL/SKILL.md"; }
+
+@test "every flag SKILL.md gives the tool exists in --help" {
+  help="$(tts --help)"
+  # --from-response belongs to vo-words.py, not to this tool.
+  flags="$(skill_body | grep -oE -- '--[a-z][a-z-]*' | sort -u | grep -vx -- '--from-response')"
+  [ -n "$flags" ] || false
+  for flag in $flags; do
+    grep -qE -- "(^|[^a-z-])$flag([^a-z-]|$)" <<<"$help" || { echo "no such flag: $flag"; return 1; }
+  done
+}
+
+@test "the preset voices SKILL.md lists are the tool's" {
+  listed="$(skill_body | grep '^Preset voices:' | grep -oE '`[a-z_]+`' | tr -d '`' | sort | tr '\n' ' ')"
+  actual="$(python3 -B -c "import sys; sys.path.insert(0, '$TOOLS'); import local_tts
+print('\\n'.join(local_tts.VOICES))" | sort | tr '\n' ' ')"
+  [ "$listed" = "$actual" ] || { echo "listed: $listed"; echo "tool: $actual"; return 1; }
+}
+
+@test "the skill works through a symlinked install" {
+  . "$REPO_ROOT/scripts/lib/skills-lib.sh"
+  link_skill_into "$T/skills" "$REPO_ROOT/$SKILL_REL/SKILL.md"
+  [ -L "$T/skills/local-tts/tools" ] || { ls -l "$T/skills/local-tts"; return 1; }
+  unset LOCAL_TTS_PINS # the real pins, found through the link
+  PATH="$MEDIA_STUB:$PATH" run python3 -I "$T/skills/local-tts/tools/local_tts.py" --check
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"qwen3-tts-preset: missing"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$LOCAL_MEDIA_HOME" ]
+}

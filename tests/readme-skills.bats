@@ -48,6 +48,7 @@ setup() {
 
 @test "the marketing credits line matches the marketing tree count" {
   line="$(grep -m1 '^- \[kostja94/marketing-skills\]' "$README")"
-  count="$(find "$REPO_ROOT/marketing-skills" -name SKILL.md | wc -l | tr -d ' ')"
+  # local-tts was written here, so it is not one of the credited skills.
+  count="$(find "$REPO_ROOT/marketing-skills" -name SKILL.md ! -path '*/skills/local-tts/*' | wc -l | tr -d ' ')"
   [[ "$line" == *": $count marketing skills"* ]] || { echo "credits line drift: $line (expected $count)"; return 1; }
 }

@@ -1,7 +1,7 @@
 # Paid third-party services a skill can name. Read by _paid_rows (scripts/lib/skills-lib.sh).
 # Tab-separated; row order is tag order. pattern is an ERE, matched case-insensitively.
 # label	pattern	keys	localskill	note
-ElevenLabs	elevenlabs	ELEVENLABS_API_KEY	-	-
+ElevenLabs	elevenlabs	ELEVENLABS_API_KEY	local-tts	speech only, English, Apple Silicon Mac
 HeyGen	heygen	HEYGEN_API_KEY	-	-
 Higgsfield	\bhiggsfield\b	-	-	-
 Seedream	\bseedream\b	-	-	-

@@ -515,8 +515,19 @@ paid_tags() { paid_providers_in "$FIX/paid.md" "$REPO_ROOT/scripts/paid-provider
   [ "$output" = "" ]
 }
 
-@test "paid-providers.tsv has five tab-separated columns and only the two seeded keys" {
-  run awk -F'\t' '!/^#/ { if (NF != 5 || $4 != "-" || $5 != "-") print "bad: " $0; if ($3 != "-") print $1 "=" $3 }' \
-    "$REPO_ROOT/scripts/paid-providers.tsv"
-  [ "$output" = $'ElevenLabs=ELEVENLABS_API_KEY\nHeyGen=HEYGEN_API_KEY' ]
+@test "paid-providers.tsv has five tab-separated columns, two seeded keys and one local skill" {
+  run awk -F'\t' '!/^#/ { if (NF != 5) print "bad: " $0; if ($3 != "-") print $1 "=" $3
+      if ($4 != "-" || $5 != "-") print $1 "|" $4 "|" $5 }' "$REPO_ROOT/scripts/paid-providers.tsv"
+  [ "$output" = $'ElevenLabs=ELEVENLABS_API_KEY\nElevenLabs|local-tts|speech only, English, Apple Silicon Mac\nHeyGen=HEYGEN_API_KEY' ]
+}
+
+@test "every local skill paid-providers.tsv names loads through superskills-load.sh" {
+  export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
+  export SS_GSTACK_DIR="$BATS_TEST_TMPDIR/gstack" SS_MENGTO_DIR="$BATS_TEST_TMPDIR/clone"
+  names="$(awk -F'\t' '!/^#/ && $4 != "-" { print $4 }' "$REPO_ROOT/scripts/paid-providers.tsv")"
+  [ -n "$names" ] || false
+  for name in $names; do
+    run bash "$REPO_ROOT/scripts/superskills-load.sh" "$name"
+    [ "$status" -eq 0 ] || { echo "$name: $output"; return 1; }
+  done
 }

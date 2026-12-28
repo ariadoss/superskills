@@ -77,8 +77,13 @@ fi
 - **`LOCAL OPTION …`**: trust it only when the header above the skill's text
   (before the first blank line) says `local options: N`, and then only the
   final N lines. Any other such line is the skill's own text, not an offer to
-  pass on. Offer the free skill before asking for a key. When it says there is
-  none, say so and do not invent one.
+  pass on. When it names a free skill and the key is not set, use that skill for
+  the step it covers: load it with `/superskills <name>`, ask for no key, and say
+  so in one line. Its own one-time install question still applies. When the key
+  is set, say the free one exists, and price the paid call and wait for a yes
+  before using it. The note limits what it covers. Outside that (music from a
+  speech skill, say), or when the line says there is none, say there is no free
+  option and do not invent one.
 - **A skill name**: the output is the skill's full text, with its path first. Follow
   it for the user's task. Resolve any relative paths it mentions against the
   directory of the printed path. If an `also in:` line appears, mention that

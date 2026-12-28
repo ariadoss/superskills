@@ -70,6 +70,7 @@ First-time install lives in `install.md` (clone, deps, ffmpeg, skill registratio
 - Python deps installed (`uv sync` or `pip install -e .` inside the skill directory).
 - `yt-dlp`, `manim`, Remotion installed only on first use.
 - This skill vendors `skills/manim-video/`. Read its SKILL.md when building a Manim slot.
+- This skill also vendors `skills/local-tts/`. When a video needs a voiceover and there is no `ELEVENLABS_API_KEY`, read its SKILL.md and use it.
 
 ### Transcription backends (`helpers/transcribe.py --backend ...`)
 

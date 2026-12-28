@@ -2,7 +2,7 @@
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-49 in-repo skills + 64 gstack skills + 174 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+49 in-repo skills + 64 gstack skills + 175 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -41,7 +41,7 @@ pack is always on: no pack list excludes it.
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
 | `design` | the 48 design skills (UX, typography, SwiftUI, Vercel) |
-| `marketing` | the 174 marketing skills (SEO, content, pages, ads) |
+| `marketing` | the 175 marketing skills (SEO, content, pages, ads) |
 | `media` | the video-editing subtree |
 | `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the four coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/gstack-ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
 | `mengto` | [MengTo's skills](https://github.com/MengTo/Skills) (MIT), opt-in and not part of `all`. Setup puts the clone through the vet gate and keeps it in `~/.superskills/third-party/mengto-skills`, outside every tool, so nothing is linked. If the clone fails or is held, the vendored text-only snapshot goes there instead |
@@ -86,7 +86,7 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
 | Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all three plugins |
 
-To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you.
+To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on an Apple Silicon Mac itself, free after a one-time download of about 3 GB.
 
 The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
 
@@ -104,7 +104,7 @@ gives you a native "updated" notification when a new version ships, no manual
 
 **Claude Code**: three plugins from one marketplace: `superskills` (the coding
 skills), `superskills-design` (the 48 design skills) and `superskills-marketing`
-(the 174 marketing skills under their usual names, e.g.
+(the 175 marketing skills under their usual names, e.g.
 `/superskills-marketing:meta-description`):
 ```bash
 /plugin marketplace add ariadoss/superskills
@@ -443,14 +443,14 @@ to invoke it or mark the row SKIPPED(reason). Other sessions exit at once.
 Needs `jq` and fails open without it. Logic lives in
 `scripts/lib/qa-full-ledger-lib.sh`, covered by `tests/qa-full-ledger-lib.bats`.
 
-## Marketing Skills (174)
+## Marketing Skills (175)
 
 From [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills), stored directly in this repo. SEO, content, paid ads, pages, channels, and strategies:
 
 | Category | Examples |
 |----------|---------|
 | **SEO** | `/seo-strategy`, `/keyword-research`, `/title-tag`, `/core-web-vitals`, `/backlink-analysis`, `/local-seo` |
-| **Content** | `/copywriting`, `/article-content`, `/video-marketing`, `/video-editing`, `/visual-content`, `/podcast-marketing` |
+| **Content** | `/copywriting`, `/article-content`, `/video-marketing`, `/video-editing`, `/local-tts`, `/visual-content`, `/podcast-marketing` |
 | **Paid Ads** | `/google-ads`, `/meta-ads`, `/linkedin-ads`, `/tiktok-ads`, `/paid-ads-strategy` |
 | **Pages** | `/landing-page-generator`, `/homepage-generator`, `/pricing-page-generator`, `/blog-page-generator` |
 | **Channels** | `/email-marketing`, `/affiliate-marketing`, `/influencer-marketing`, `/distribution-channels` |

@@ -6,7 +6,7 @@
 # 2.1.273): skills are discovered only as direct children of a listed
 # directory (<dir>/<skill>/SKILL.md, no recursion), and a plugin skill's slash
 # name is the DIRECTORY basename, not the frontmatter `name:`. marketing-skills
-# nests skills 1–3 deep and 100 of its 174 directory names differ from the
+# nests skills 1–3 deep and 100 of its 175 directory names differ from the
 # frontmatter name users know (`seo/local` → `/local-seo`, and two skills share
 # the basename `article`). So the plugin points at one generated directory,
 # plugin-skills/, holding a relative symlink <frontmatter-name> → ../<path>
@@ -39,7 +39,7 @@ skill_entries() {
 # skill, named by frontmatter name. Returns 1 on a duplicate name (two skills
 # would collide as one slash command) so the caller can fail loudly.
 # [entries] is skill_entries output already computed by the caller (walking
-# 174 SKILL.md files takes ~1 s); omitted, it is computed here.
+# 175 SKILL.md files takes ~1 s); omitted, it is computed here.
 write_marketing_shims() {
   local root="$1" entries="${2-}" name rel shim
   shim="$root/$MARKETING_SHIM_DIR"   # separate line: `local a=$1 b=$a` expands b before a is set
