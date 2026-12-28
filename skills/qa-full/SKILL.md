@@ -2,19 +2,18 @@
 name: qa-full
 version: 2.0.1
 description: |
-  Full per-feature QA pipeline: audit → fix → verify. Runs the complete
+  Full pre-ship QA pipeline: audit → fix → verify. Runs the complete
   multi-dimensional fan-out (tests, correctness, security, DB, frontend perf,
-  browser QA, design, accessibility, coverage) scoped to the current branch's
-  diff, FIXES what each check finds, re-verifies the fixes, then emits a
-  pass/fail ship-readiness verdict on the repaired branch. Run it when a
-  feature is finished, before /finish-branch and /ship. Use when asked to
-  "run full QA", "qa-full", "feature done — check it", "is this ready to
-  ship", "pre-ship check", "full quality gate", or "fix everything before
-  ship".
+  browser QA, design, accessibility, hostile conditions, coverage) on the
+  branch diff, FIXES what each check finds, re-verifies, then emits a pass/fail
+  ship-readiness verdict. Run it once, when all development work is finished
+  and every parallel branch is merged in, just before a PR, merge or deploy.
+  Not after each task, and not on a lane that will be merged with others first.
+  Use when asked to "run full QA", "qa-full", "is this ready to ship",
+  "pre-ship check", "full quality gate", or "fix everything before ship".
 triggers:
   - run full qa
   - qa full
-  - feature done check it
   - is this ready to ship
   - pre-ship check
   - full quality gate
@@ -35,15 +34,16 @@ allowed-tools:
 
 # /qa-full
 
-The per-feature QA **pipeline**. Where `/daily-qa` is the unattended, repo-wide,
-time-windowed **background** sweep that only *reports*, `/qa-full` is the
-**present-human, branch-scoped, audit → fix → verify** pipeline you run the
-moment a feature is done — before `/finish-branch` and `/ship`.
+The pre-ship QA **pipeline**: branch-scoped, with a human present. (`/daily-qa` is
+the unattended, repo-wide sweep that only *reports*.)
 
 ```
-implement → /qa-full → /finish-branch → /ship
-            (audit → fix → verify)
+all work done → integrate branches → /qa-full → /finish-branch → /ship
 ```
+
+**When:** once, before a PR, merge or deploy. If tasks remain, or other branches
+will be merged into this one before it ships, say so and wait for that.
+If the user asks for it now anyway, run it.
 
 It reuses `/daily-qa`'s trigger matrix (which checks to run based on what
 changed) with three deliberate differences:
@@ -58,10 +58,6 @@ changed) with three deliberate differences:
   `/daily-qa` leaves at report-only or only recommends (the browser test with
   its fixes, `/web-perf`, the visual check, the dynamic `/a11y` pass) run here
   when their triggers fire.
-
-This is not an audit skill. It is a full security pipeline, a full performance
-pipeline, a full correctness/test pipeline, and a full browser/design pipeline,
-selected per-diff and driven to green.
 
 ## How sub-skills run
 
@@ -262,6 +258,11 @@ Read `steps/07-browser-qa.md` and follow it in full.
 Trigger: the visual check (desktop and phone width, before/after screenshots) when the diff includes UI changes (unless `CLAUDE.md` opts out); `/a11y` when the UI change is heavy and likely to affect assistive tech. Neither ⇒ NOT-TRIGGERED. Otherwise Read the file.
 Read `steps/08-design-a11y.md` and follow it in full.
 
+## Step 8b: Hostile QA pipeline — `/hostile-qa` (auto-run if triggered)
+
+Trigger: the diff changes what a program does when it runs. Only docs, comments, styling or tests ⇒ NOT-TRIGGERED. Triggered ⇒ Read the file.
+Read `steps/08b-hostile-qa.md` and follow it in full.
+
 ## Step 9: Coverage pipeline — `/test-coverage` + `/playwright`
 
 Always.
@@ -284,16 +285,15 @@ Read `steps/10-final-verdict-report.md` and follow it in full.
 
 ## Anti-patterns (do not do)
 
+- Running before the work is finished and integrated.
 - Ending a turn while steps remain, or writing an interim report to dodge the hook.
-- Stopping at the report. A triggered check that found something and did not
-  attempt a fix has not run `/qa-full`.
-- Ending the browser test or visual check at a report. Report-only is for
-  discovery inside a step, never the step's end.
+- Stopping at a report. A finding with no attempted fix has not run `/qa-full`.
+- Ending the browser test or visual check at a report. Report-only is discovery,
+  never a step's end.
 - Claiming a finding is fixed without re-running the check that found it and
   the fast test tier (fresh evidence, not assertion).
 - Pushing, opening PRs, or merging — that's `/finish-branch` / `/ship`.
-- Fixing outside the diff: refactoring untouched modules, bumping deps, or
-  "while I'm here" changes. Every commit must trace to a finding.
+- Fixing outside the diff. Every commit must trace to a finding.
 - Landing a fix that itself breaks the bar — untested public surface, a
   duplicated helper, a symptom patch over an unknown root cause.
 - Looping without bound. Two fix rounds per check, one final pass, then report

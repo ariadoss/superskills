@@ -58,6 +58,7 @@ in sync by the maintainer). Each is evaluated **after** the fix rounds:
   available after setup and target resolution (Step 7); the feature remains
   unverified
 - `/a11y` CRITICAL — a control unusable by screen-reader/keyboard — still present (Step 8)
+- `/hostile-qa` HIGH — a broken promise, lost data, a hang, or success reported on failure — still reproducible (Step 8b)
 - new public surface with zero tests after `/test-coverage` (Step 9)
 - a hard perf gate breach after the fix round, only if `CLAUDE.md` defines one (Step 6)
 - **a triggered check left unaccounted** — neither run nor SKIPPED with a reason
@@ -104,6 +105,7 @@ HEAD before fixes: <sha>  HEAD after: <sha>  Fix commits: K
 | Browser test (Step 7)    | … / SKIPPED(reason) / NOT-TRIGGERED | tier, flows with screenshot or console output, fix SHAs |
 | Visual check (Step 8)    | … / SKIPPED(reason) / NOT-TRIGGERED | screens, before/after screenshots, fix SHAs |
 | /a11y (Step 8)           | … / SKIPPED(reason) / NOT-TRIGGERED | static + dynamic, fix SHAs |
+| /hostile-qa (Step 8b)    | … / SKIPPED(reason) / NOT-TRIGGERED | matrix path, rows run / failed / inconclusive, fix SHAs |
 | /test-coverage + /playwright (Step 9) | RAN-CLEAN / FIXED(n) / UNFIXED | tests added, suite result |
 | /humanize (Step 9b)      | … / SKIPPED(reason) / NOT-TRIGGERED | prose files in scope, flags fixed (SHAs), warnings carried |
 | /eval (Step 9c)          | … / SKIPPED(reason: not authorized) / NOT-TRIGGERED | behavior files in scope, before/after metrics or the ask-first outcome |

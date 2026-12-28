@@ -22,6 +22,7 @@ qfs_step_for_skill() {
     # Steps 7 and 8 both drive the browser, and Step 8 has no skill of its own.
     browse) echo "07-browser-qa.md 08-design-a11y.md" ;;
     a11y) echo "08-design-a11y.md" ;;
+    hostile-qa) echo "08b-hostile-qa.md" ;;
     test-coverage | playwright) echo "09-coverage.md" ;;
     humanize) echo "09b-prose.md" ;;
     eval) echo "09c-ai-behavior.md" ;;
@@ -32,7 +33,7 @@ qfs_step_for_skill() {
 # qfs_all_skills — every skill qfs_step_for_skill maps (for the drift test).
 qfs_all_skills() {
   echo review basic-review clean-code defense iac-scan pentest fuzz cso \
-    db-optimize web-perf perf-profile browse a11y test-coverage \
+    db-optimize web-perf perf-profile browse a11y hostile-qa test-coverage \
     playwright humanize eval
 }
 

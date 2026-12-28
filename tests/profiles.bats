@@ -51,7 +51,7 @@ setup() {
   for name in $PACK_CODING_GSTACK; do
     skill_selected "$name" gstack || false
   done
-  [ "$count" -eq 45 ] || false
+  [ "$count" -eq 47 ] || false
   run skill_selected tapestry core
   [ "$status" -eq 1 ] || false
   run skill_selected retro gstack

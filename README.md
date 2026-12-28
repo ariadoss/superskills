@@ -2,7 +2,7 @@
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-49 in-repo skills + 64 gstack skills + 174 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+51 in-repo skills + 64 gstack skills + 174 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -25,7 +25,7 @@ Setup will:
 ### Packs: choose what gets installed
 
 Every skill belongs to exactly one pack. `./setup` installs the **coding pack
-by default** (45 skills: 41 in-repo + 4 via gstack when a clone exists). It includes the
+by default** (47 skills: 43 in-repo + 4 via gstack when a clone exists). It includes the
 spec → plan → TDD → QA → ship spine **plus the security, database, and
 web/QA skills**, because most builds are web apps and a default install with
 `/qa-full`'s domain checks disarmed would be a trap, not a smaller install.
@@ -36,7 +36,7 @@ pack is always on: no pack list excludes it.
 
 | Pack | Contents |
 |------|----------|
-| `coding` (default, always on) | The workflow spine — `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the four gstack skills the QA gate executes through (`/review`, `/gstack-ship`, `/browse`, `/setup-browser-cookies`) |
+| `coding` (default, always on) | The workflow spine — `/autopilot`, `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/hostile-qa`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the four gstack skills the QA gate executes through (`/review`, `/gstack-ship`, `/browse`, `/setup-browser-cookies`) |
 | `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer` |
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
@@ -137,7 +137,7 @@ The plugin `version` is driven by the repo's `VERSION` file via
 watch. The `./setup` install above remains the way to get a chosen pack
 selection across every supported tool.
 
-## Skills (49)
+## Skills (51)
 
 ### Dev Methodology (from [superpowers](https://github.com/obra/superpowers))
 | Command | Description |
@@ -149,12 +149,14 @@ selection across every supported tool.
 | `/cli-for-agent` | Design or review CLIs so coding agents can run them reliably: non-interactive flags first, layered --help with copy-pasteable examples, fail-fast errors carrying a correct invocation, idempotency, --dry-run/--yes |
 | `/diff-walkthrough` | Present a changeset for comprehension: core logic first, wiring condensed, boilerplate summarized; pseudocode for dense hunks, old-vs-new traces on surprising changes |
 | `/basic-review` | Read-only correctness review (correctness, security, reliability, contract risk) with `file:line` findings; the fallback `/qa-full` and `/daily-qa` use when gstack's `/review` is unavailable |
-| `/qa-full` | Per-feature QA pipeline: audit → fix → verify across the full fan-out (tests, correctness, security, DB, perf, browser QA, design, a11y, coverage) on the branch diff; fixes what it finds, re-verifies, then emits a pass/fail ship-readiness verdict |
+| `/qa-full` | Pre-ship QA pipeline: audit → fix → verify across the full fan-out (tests, correctness, security, DB, perf, browser QA, design, a11y, hostile conditions, coverage) on the branch diff; fixes what it finds, re-verifies, then emits a pass/fail ship-readiness verdict. Run it once, after all work is finished and integrated, before a PR or deploy |
+| `/hostile-qa` | Runs a finished change under bad conditions (malformed input, interruption, stale state, hangs, false success), fixes what breaks and proves the fix; `/qa-full` runs it as Step 8b |
 | `/worktrees` | Git Worktrees: isolated parallel development |
 | `/quota-resilience` | Usage-limit hard stops, handled: commit complete work, clean tree, committed `QUOTA-RESUME.md`, exact-state report, one bounded auto-restart where the host can schedule one; resume sessions pick up from the note |
 | `/finish-branch` | Branch cleanup and merge decisions |
 | `/verify` | Pre-merge validation |
 | `/eval` | Measure whether a change to AI behavior (prompt wording, skill body, agent loop, RAG pipeline) actually helped: grid-sampled synthetic eval set, hand-labeled answer key, an LLM judge written like code, calibrated with TPR/TNR/accuracy/precision and a harsh/lenient bias reading before gating |
+| `/autopilot` | Takes one feature from request to a shippable branch by running the existing workflow in order: plan, engineering and design review, build, integrate, `/qa-full`, then the `/finish-branch` choice |
 | `/deep-interview` | Clarify vague requirements one question at a time and save a spec for approval before planning |
 | `/write-plan` | Detailed implementation planning |
 | `/skillify` | Turn a hard-won procedure from a finished session into a reusable skill after a quality gate |
@@ -483,6 +485,7 @@ Written by [Danilo Stern-Sapad](https://danilosapad.com):
 - [`/eval`](https://github.com/ariadoss/eval) (also a standalone repo)
 - the ten [`design-*` skills](https://github.com/ariadoss/design-skills) (also a standalone repo): `/design-principles`, `/design-brief`, `/design-direction`, `/design-variations`, `/design-prototype`, `/design-system-extract`, `/design-slop-check`, `/design-hierarchy`, `/design-states`, `/design-polish`
 - `/qa-full`, `/daily-qa`, `/clean-code`, `/test-coverage`, `/a11y`, `/iac-scan`, `/db-optimize`, `/perf-profile`, `/cache-strategy`, `/basic-review`, `/handoff`, `/quota-resilience`, `/debrief`, `/prune-skills`, `/vet-skill`, `/pentest`, `/defense`, `/fuzz`, `/playwright`, `/kb-advisor`, `/content-writer`, `/superskills`, `/superskills-doctor`, `/superskills-upgrade`
+- `/autopilot` and `/hostile-qa`, adapted from [oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) (MIT)
 - the statusline (`scripts/statusline.sh`)
 
 Skills curated from:
