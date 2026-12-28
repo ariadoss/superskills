@@ -126,6 +126,7 @@ need_ffmpeg() {
 generate() {
   tts --text-file "$T/work/in.txt" --out "$T/work/voice.mp3" --words "$T/work/words.json" "$@"
 }
+generate_from() { tts --text-file "$@"; }
 
 # --- align.py ---------------------------------------------------------------
 
@@ -547,6 +548,62 @@ PY
   WHISPER_HEARD="one two three banana banana" run generate
   [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
   [[ "$output" == *"heard 3 of 5 words"* ]] || { echo "$output"; return 1; }
+}
+
+@test "an output that is one of the inputs exits 2 and leaves the input alone" {
+  installed
+  cd "$T/work"
+  echo "Hello there." > s.txt; echo "Hi." > ref.txt; echo "not really audio" > me.mp3
+  ln s.txt hard.json; ln -s me.mp3 soft.mp3
+  before="$(cat s.txt ref.txt me.mp3; ls)"
+  clone="--ref-audio me.mp3 --ref-text ref.txt"
+  for case in \
+    "--out v.mp3 --words s.txt" \
+    "--out me.mp3 --words w.json $clone" \
+    "--out v.mp3 --words ref.txt $clone" \
+    "--out v.mp3 --words hard.json" \
+    "--out soft.mp3 --words w.json $clone" \
+    "--out S.TXT --words w.json"; do
+    run generate_from s.txt $case
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"is also an input"* ]] || { echo "[$case] $output"; return 1; }
+    [ "$(cat s.txt ref.txt me.mp3; ls)" = "$before" ] || { echo "[$case]"; ls; return 1; }
+  done
+}
+
+@test "outputs that differ only in case are the same file" {
+  installed
+  echo "Hello." > "$T/work/in.txt"
+  cd "$T/work"
+  run tts_stubbed --text-file in.txt --out A.json --words a.json
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"must be different files"* ]] || { echo "$output"; return 1; }
+  [ "$(ls)" = in.txt ]
+}
+
+@test "an output under a file exits 2 before any generation" {
+  installed
+  echo "Hello there." > "$T/work/in.txt"
+  cd "$T/work"
+  for case in "--out in.txt/v.mp3 --words w.json" "--out v.mp3 --words in.txt/new/w.json"; do
+    run generate_from in.txt $case
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"cannot write to"* ]] || { echo "[$case] $output"; return 1; }
+    [ ! -e "$STATE/gen.log" ] && [ "$(ls)" = in.txt ] || { ls; return 1; }
+  done
+}
+
+@test "an output in an unwritable folder exits 2 before any generation" {
+  [ "$(id -u)" -ne 0 ] || skip "root can write anywhere"
+  installed
+  echo "Hello there." > "$T/work/in.txt"
+  mkdir "$T/work/locked"; chmod 500 "$T/work/locked"
+  cd "$T/work"
+  run generate_from in.txt --out v.mp3 --words locked/new/w.json
+  chmod 700 locked
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"cannot write to"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$STATE/gen.log" ] && [ ! -e v.mp3 ] && [ -z "$(ls locked)" ] || false
 }
 
 # --- the skill ---------------------------------------------------------------

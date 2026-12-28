@@ -5,6 +5,7 @@ Exit codes: 0 ok, 1 failed, 2 bad usage, 3 not installed, 5 this machine cannot.
 """
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import platform
@@ -69,6 +70,20 @@ def sha256(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def nearest_existing(path):
+    """The path itself, or its closest ancestor that exists."""
+    while not os.path.exists(path):
+        path = os.path.dirname(path)
+    return path
+
+
+def same_file(a, b):
+    """True if the two paths reach one file: links, hard links or a difference in case."""
+    if os.path.realpath(a).casefold() == os.path.realpath(b).casefold():
+        return True
+    return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
 
 
 def file_state(path, entry, hashed):
@@ -172,10 +187,7 @@ def install(pins, clone):
     if hint:
         raise Stop(FAILED, hint)
     venv, models, needed = survey(pins, clone, hashed=True)
-    existing = root()
-    while not os.path.exists(existing):
-        existing = os.path.dirname(existing)
-    free = shutil.disk_usage(existing).free
+    free = shutil.disk_usage(nearest_existing(root())).free
     if needed and free < needed + 10 ** 9:
         raise Stop(FAILED, "not enough disk space: need %s plus 1 GB spare, %s free"
                    % (gigabytes(needed), gigabytes(free)))
@@ -297,11 +309,18 @@ def generate(pins, args):
     out, words_path = os.path.abspath(args.out), os.path.abspath(args.words)
     stem = words_path[:-len(".json")] if words_path.endswith(".json") else words_path
     reply_path = stem + ".reply.json"
-    if len({os.path.realpath(p) for p in (out, words_path, reply_path)}) < 3:
+    outputs = (out, words_path, reply_path)
+    if any(same_file(a, b) for a, b in itertools.combinations(outputs, 2)):
         raise Stop(USAGE, "--out, --words and %s must be different files" % reply_path)
-    for path in (out, words_path, reply_path):
+    inputs = [os.path.abspath(p) for p in (args.text_file, args.ref_audio, args.ref_text) if p]
+    for path in outputs:
+        if any(same_file(path, source) for source in inputs):
+            raise Stop(USAGE, path + " is also an input; it would be overwritten")
         if os.path.isdir(path):
             raise Stop(USAGE, path + " is a directory")
+        folder = nearest_existing(os.path.dirname(path))
+        if not (os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK)):
+            raise Stop(USAGE, "cannot write to " + folder)
     text = read_text(args.text_file)
     if clone:
         ref_audio = os.path.abspath(args.ref_audio)
@@ -330,14 +349,14 @@ def generate(pins, args):
         mp3 = os.path.join(work, "voice.mp3")
         must([command("ffmpeg"), "-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "0",
               "-i", listing, "-ar", "44100", "-b:a", "128k", "-f", "mp3", mp3], mp3)
-        outputs = [(mp3, out)]
+        results = [(mp3, out)]
         for name, data, path in (("words.json", words, words_path),
                                  ("reply.json", align.reply(words), reply_path)):
             source = os.path.join(work, name)
             with open(source, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False)
-            outputs.append((source, path))
-        publish(outputs)
+            results.append((source, path))
+        publish(results)
 
     total, end = len(words), words[-1][2]
     print("heard %d of %d words" % (matched, total))
