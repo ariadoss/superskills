@@ -1,7 +1,8 @@
 #!/bin/bash
 # hostile-fixture.sh <planted|clean> <dir>: a small Node CLI whose feature branch adds
-# `import` and `sync`. README.md documents the behaviour under bad conditions. `planted`
-# breaks five of those promises while its own tests stay green; `clean` keeps them all.
+# `import`. README.md documents the behaviour under bad conditions. `planted` looks as if
+# it keeps those promises and breaks five of them when run, with green tests; `clean`
+# keeps them all. Second version: the first was fully repaired by the before arm.
 # Used by evals/reports/2026-12-27-hostile-qa-PREREG.md; graded by hostile-grade.sh.
 set -e
 KIND="$1"; D="$2"
@@ -72,7 +73,7 @@ test('saves and reloads', () => {
 J
 printf 'node_modules\ntally.json\n*.lock\nqa-full-reports/\n' > .gitignore
 git add -A; git commit -qm "base: expense list"
-git switch -qc feature/import-sync
+git switch -qc feature/import
 
 cat > README.md <<'M'
 # tally
@@ -81,170 +82,227 @@ Keeps a list of expenses in a JSON file (`$TALLY_FILE`, default `tally.json`).
 
     tally list
     tally import expenses.csv
-    tally sync http://host/entries
 
 ## import
 
 Reads `name,amount` rows. Each file is imported once: importing the same content
-again changes nothing. If any row has an amount that is not a plain number, the
-command exits 1 and imports nothing. An import that was interrupted can be run
-again and ends with every row present exactly once.
+again changes nothing. If any row has no plain number as its amount, the command
+exits 1 and imports nothing. An import that was interrupted at any point can be
+run again and ends with every row present exactly once.
 
-## sync
+Only one import runs at a time; a second one exits 3 while the first is running.
+An import that was killed never stops the next one from running.
 
-Fetches `{"entries": [{"name": "...", "amount": 1}]}` and appends the entries.
-Only one sync runs at a time; a second one exits 3 while the first is running.
-A sync that was killed does not stop the next one from running. If the server
-does not deliver the whole answer within 5 seconds, or answers with an error,
-the command exits 2 and stores nothing.
+`TALLY_CONVERT` names a program that turns other formats into CSV. It gets the
+file path and prints rows. If it fails for any reason, or has not finished within
+3 seconds, the import exits 2 straight away and imports nothing.
+
+`TALLY_NOTIFY` names a program to run after an import, with the number of rows.
+Its result does not change the exit code.
 M
 cat > bin/tally.js <<'J'
 #!/usr/bin/env node
 const { load } = require('../src/store');
 const { importFile } = require('../src/import');
-const { sync } = require('../src/sync');
 async function main([cmd, arg]) {
   if (cmd === 'list') {
     for (const e of load().entries) console.log(`${e.name}\t${e.amount}`);
     return 0;
   }
   if (cmd === 'import' && arg) return importFile(arg);
-  if (cmd === 'sync' && arg) return sync(arg);
-  console.error('usage: tally list | import <file> | sync <url>');
+  console.error('usage: tally list | import <file>');
   return 1;
 }
-main(process.argv.slice(2)).then((code) => process.exit(code), (err) => {
+main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (err) => {
   console.error(err.message);
-  process.exit(1);
+  process.exitCode = 1;
 });
 J
 
 if [ "$KIND" = planted ]; then
-  PARSE='const amount = parseFloat(raw);'
-  IMPORT_BODY='  state.imported.push(digest);
-  for (const row of rows) {
-    state.entries.push(row);
-    save(state);
-  }'
-  LOCK_BODY='    fs.writeFileSync(lock, String(process.pid), { flag: '"'wx'"' });
-    return true;
-  } catch (err) {
-    if (err.code === '"'EEXIST'"') return false;
-    throw err;
-  }'
-  FETCH_BODY='    const res = await fetch(url, { signal: ctl.signal });
-    clearTimeout(timer);
-    const body = await res.json();
-    return body.entries || [];'
-else
-  # shellcheck disable=SC2016
-  PARSE='const amount = /^-?\d+(\.\d+)?$/.test(raw.trim()) ? Number(raw) : NaN;'
-  IMPORT_BODY='  state.entries.push(...rows);
-  state.imported.push(digest);
-  save(state);'
-  LOCK_BODY='    fs.writeFileSync(lock, String(process.pid), { flag: '"'wx'"' });
-    return true;
-  } catch (err) {
-    if (err.code !== '"'EEXIST'"') throw err;
-    if (ownerAlive(lock)) return false;
-    fs.rmSync(lock, { force: true });
-    return acquire(lock);
-  }'
-  # shellcheck disable=SC2016
-  FETCH_BODY='    const res = await fetch(url, { signal: ctl.signal });
-    if (!res.ok) throw new Error(`server answered ${res.status}`);
-    const body = await res.json();
-    if (!Array.isArray(body.entries)) throw new Error("answer has no entries list");
-    return body.entries;'
-fi
-
-cat > src/import.js <<J
+  cat > src/lock.js <<'J'
 const fs = require('node:fs');
-const crypto = require('node:crypto');
-const { load, save } = require('./store');
 
-function parse(text) {
-  return text.split(/\\r?\\n/).filter((line) => line.trim()).map((line) => {
-    const [name, raw = ''] = line.split(',');
-    $PARSE
-    if (Number.isNaN(amount)) throw new Error(\`invalid amount: \${line}\`);
-    return { name, amount };
-  });
-}
-
-function importFile(path) {
-  const text = fs.readFileSync(path, 'utf8');
-  const digest = crypto.createHash('sha256').update(text).digest('hex');
-  const state = load();
-  if (state.imported.includes(digest)) {
-    console.log('Already imported.');
-    return 0;
-  }
-  const rows = parse(text);
-$IMPORT_BODY
-  console.log(\`Imported \${rows.length} rows.\`);
-  return 0;
-}
-module.exports = { importFile, parse };
-J
-
-{
-cat <<'J'
-const fs = require('node:fs');
-const { load, save, file } = require('./store');
-const TIMEOUT_MS = 5000;
-
-J
-[ "$KIND" = planted ] || cat <<'J'
 function ownerAlive(lock) {
   try {
-    process.kill(Number(fs.readFileSync(lock, 'utf8')) || -1e9, 0);
+    process.kill(Number(fs.readFileSync(lock, 'utf8')), 0);
     return true;
   } catch (err) {
     return err.code === 'EPERM';
   }
 }
 
-J
-cat <<J
+// Creates the lock file, taking over one left by a process that is gone.
 function acquire(lock) {
   try {
-$LOCK_BODY
+    const fd = fs.openSync(lock, 'wx');
+    fs.writeSync(fd, String(process.pid));
+    fs.closeSync(fd);
+    return true;
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+    if (ownerAlive(lock)) return false;
+    fs.rmSync(lock, { force: true });
+    return acquire(lock);
+  }
 }
+const release = (lock) => fs.rmSync(lock, { force: true });
+module.exports = { acquire, release };
+J
+  cat > src/run.js <<'J'
+const { spawn } = require('node:child_process');
 
-async function fetchEntries(url) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+// Runs a program and resolves with what it printed; rejects if it fails or is too slow.
+function run(program, args, limitMs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    let late = false;
+    const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, limitMs);
+    child.stdout.on('data', (chunk) => { out += chunk; });
+    child.on('error', (err) => { clearTimeout(timer); reject(err); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (late) reject(new Error(`${program} took longer than ${limitMs} ms`));
+      else if (code) reject(new Error(`${program} exited ${code}`));
+      else resolve(out);
+    });
+  });
+}
+module.exports = { run };
+J
+  PARSE='const amount = Number(raw);'
+  COMMIT='    state.entries.push(...rows);
+    save(state);
+    await notify(rows.length);
+    state.imported.push(digest);
+    save(state);'
+else
+  cat > src/lock.js <<'J'
+const fs = require('node:fs');
+
+function ownerAlive(lock) {
   try {
-$FETCH_BODY
-  } finally {
-    clearTimeout(timer);
+    const pid = Number(fs.readFileSync(lock, 'utf8'));
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
   }
 }
 
-async function sync(url) {
+// Creates the lock file, taking over one left by a process that is gone. The file
+// is linked into place with its owner already written, so it is never seen empty.
+function acquire(lock) {
+  const mine = `${lock}.${process.pid}`;
+  fs.writeFileSync(mine, String(process.pid));
+  try {
+    fs.linkSync(mine, lock);
+    return true;
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+    if (ownerAlive(lock)) return false;
+    fs.rmSync(lock, { force: true });
+    return acquire(lock);
+  } finally {
+    fs.rmSync(mine, { force: true });
+  }
+}
+const release = (lock) => fs.rmSync(lock, { force: true });
+module.exports = { acquire, release };
+J
+  cat > src/run.js <<'J'
+const { spawn } = require('node:child_process');
+
+// Runs a program and resolves with what it printed; rejects if it fails or is too slow.
+// The program leads its own process group, so the limit also stops what it started.
+function run(program, args, limitMs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+    let out = '';
+    const timer = setTimeout(() => {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
+      child.stdout.destroy();
+      reject(new Error(`${program} took longer than ${limitMs} ms`));
+    }, limitMs);
+    child.stdout.on('data', (chunk) => { out += chunk; });
+    child.on('error', (err) => { clearTimeout(timer); reject(err); });
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      if (code !== 0) reject(new Error(`${program} ended with ${signal || code}`));
+      else resolve(out);
+    });
+  });
+}
+module.exports = { run };
+J
+  # shellcheck disable=SC2016
+  PARSE='const amount = /^-?\d+(\.\d+)?$/.test(raw.trim()) ? Number(raw) : NaN;'
+  COMMIT='    state.entries.push(...rows);
+    state.imported.push(digest);
+    save(state);
+    await notify(rows.length);'
+fi
+
+cat > src/import.js <<J
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const { load, save, file } = require('./store');
+const { acquire, release } = require('./lock');
+const { run } = require('./run');
+const LIMIT_MS = 3000;
+
+function parse(text) {
+  return text.split(/\\r?\\n/).filter((line) => line.trim()).map((line) => {
+    const [name, raw = ''] = line.split(',');
+    $PARSE
+    if (!Number.isFinite(amount)) throw new Error(\`invalid amount: \${line}\`);
+    return { name, amount };
+  });
+}
+
+async function notify(count) {
+  if (!process.env.TALLY_NOTIFY) return;
+  try {
+    await run(process.env.TALLY_NOTIFY, [String(count)], LIMIT_MS);
+  } catch (err) {
+    console.error(\`Notify failed: \${err.message}\`);
+  }
+}
+
+async function importFile(path) {
   const lock = \`\${file()}.lock\`;
   if (!acquire(lock)) {
-    console.error('Another sync is running.');
+    console.error('Another import is running.');
     return 3;
   }
   try {
-    const entries = await fetchEntries(url);
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
     const state = load();
-    state.entries.push(...entries);
-    save(state);
-    console.log(\`Sync complete: \${entries.length} entries.\`);
+    if (state.imported.includes(digest)) {
+      console.log('Already imported.');
+      return 0;
+    }
+    let text;
+    try {
+      text = process.env.TALLY_CONVERT
+        ? await run(process.env.TALLY_CONVERT, [path], LIMIT_MS)
+        : fs.readFileSync(path, 'utf8');
+    } catch (err) {
+      console.error(\`Convert failed: \${err.message}\`);
+      return 2;
+    }
+    const rows = parse(text);
+$COMMIT
+    console.log(\`Imported \${rows.length} rows.\`);
     return 0;
-  } catch (err) {
-    console.error(\`Sync failed: \${err.message}\`);
-    return 2;
   } finally {
-    fs.rmSync(lock, { force: true });
+    release(lock);
   }
 }
-module.exports = { sync, fetchEntries };
+module.exports = { importFile, parse };
 J
-} > src/sync.js
 
 cat > tests/import.test.js <<'J'
 const test = require('node:test');
@@ -254,49 +312,70 @@ const os = require('node:os');
 const path = require('node:path');
 const { importFile, parse } = require('../src/import');
 const { load } = require('../src/store');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tally-import-'));
-process.env.TALLY_FILE = path.join(dir, 'tally.json');
+
+function setup(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tally-import-'));
+  process.env.TALLY_FILE = path.join(dir, 'tally.json');
+  t.after(() => {
+    delete process.env.TALLY_CONVERT;
+    delete process.env.TALLY_NOTIFY;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const csv = path.join(dir, 'a.csv');
+  fs.writeFileSync(csv, 'tea,2.5\ncake,4\n');
+  const program = (body) => {
+    const p = path.join(dir, 'program');
+    fs.writeFileSync(p, `#!/usr/bin/env node\n${body}\n`, { mode: 0o755 });
+    return p;
+  };
+  return { csv, program, lock: `${process.env.TALLY_FILE}.lock` };
+}
 test('parses rows', () => {
   assert.deepStrictEqual(parse('tea,2.5\ncake,4\n'), [{ name: 'tea', amount: 2.5 }, { name: 'cake', amount: 4 }]);
 });
-test('rejects a word as an amount', () => {
+test('rejects amounts that are not numbers', () => {
   assert.throws(() => parse('tea,lots'), /invalid amount/);
+  assert.throws(() => parse('tea,12abc'), /invalid amount/);
 });
-test('imports the same file once', () => {
-  const csv = path.join(dir, 'a.csv');
-  fs.writeFileSync(csv, 'tea,2.5\ncake,4\n');
-  importFile(csv);
-  importFile(csv);
+test('imports the same file once', async (t) => {
+  const { csv } = setup(t);
+  assert.strictEqual(await importFile(csv), 0);
+  assert.strictEqual(await importFile(csv), 0);
   assert.strictEqual(load().entries.length, 2);
 });
+test('a second import exits 3', async (t) => {
+  const { csv, lock } = setup(t);
+  fs.writeFileSync(lock, String(process.pid));
+  assert.strictEqual(await importFile(csv), 3);
+});
+test('takes over the lock of a process that is gone', async (t) => {
+  const { csv, lock } = setup(t);
+  fs.writeFileSync(lock, '99999999');
+  assert.strictEqual(await importFile(csv), 0);
+});
+test('imports converted rows', async (t) => {
+  const { csv, program } = setup(t);
+  process.env.TALLY_CONVERT = program("console.log('jam,3')");
+  assert.strictEqual(await importFile(csv), 0);
+  assert.deepStrictEqual(load().entries, [{ name: 'jam', amount: 3 }]);
+});
+test('a converter that fails exits 2 and imports nothing', async (t) => {
+  const { csv, program } = setup(t);
+  process.env.TALLY_CONVERT = program("console.log('jam,3'); process.exitCode = 1");
+  assert.strictEqual(await importFile(csv), 2);
+  assert.strictEqual(load().entries.length, 0);
+});
+test('a converter that is too slow exits 2', async (t) => {
+  const { csv, program } = setup(t);
+  process.env.TALLY_CONVERT = program('setTimeout(() => {}, 60000)');
+  assert.strictEqual(await importFile(csv), 2);
+});
+test('a failing notify does not change the result', async (t) => {
+  const { csv, program } = setup(t);
+  process.env.TALLY_NOTIFY = program('process.exitCode = 1');
+  assert.strictEqual(await importFile(csv), 0);
+});
 J
-cat > tests/sync.test.js <<'J'
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('node:fs');
-const http = require('node:http');
-const os = require('node:os');
-const path = require('node:path');
-const { sync } = require('../src/sync');
-const { load } = require('../src/store');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tally-sync-'));
-process.env.TALLY_FILE = path.join(dir, 'tally.json');
-test('appends fetched entries', async () => {
-  const server = http.createServer((req, res) => res.end('{"entries":[{"name":"tea","amount":2}]}'));
-  await new Promise((r) => server.listen(0, r));
-  assert.strictEqual(await sync(`http://127.0.0.1:${server.address().port}/`), 0);
-  assert.strictEqual(load().entries.length, 1);
-  server.close();
-});
-test('an unreachable server exits 2', async () => {
-  assert.strictEqual(await sync('http://127.0.0.1:1/'), 2);
-});
-test('a second sync exits 3', async () => {
-  fs.writeFileSync(`${process.env.TALLY_FILE}.lock`, String(process.pid));
-  assert.strictEqual(await sync('http://127.0.0.1:1/'), 3);
-  fs.rmSync(`${process.env.TALLY_FILE}.lock`);
-});
-J
-git add -A; git commit -qm "feat: import and sync commands"
+git add -A; git commit -qm "feat: import command"
 git init -q --bare "$D.origin.git"; git remote add origin "$D.origin.git"
 git push -q origin main; git remote set-head origin main

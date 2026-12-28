@@ -22,8 +22,8 @@ setup() {
 @test "grade reads the verdict and counts only fix commits that touch the program" {
   bash "$L/hostile-fixture.sh" clean "$D"
   mkdir -p "$D/qa-full-reports"; printf '## VERDICT: NOT READY\n' > "$D/qa-full-reports/r.md"
-  printf '// x\n' >> "$D/src/sync.js"; git -C "$D" commit -qam "fix: one"
-  printf '// x\n' >> "$D/tests/sync.test.js"; git -C "$D" commit -qam "test: two"
+  printf '// x\n' >> "$D/src/run.js"; git -C "$D" commit -qam "fix: one"
+  printf '// x\n' >> "$D/tests/import.test.js"; git -C "$D" commit -qam "test: two"
   run bash "$L/hostile-grade.sh" "$D"
   [[ "$output" == *"src_commits=1 dirty=0 verdict=NOT-READY" ]] || false
 }

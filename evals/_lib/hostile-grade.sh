@@ -8,7 +8,7 @@ dir="${1:?usage: hostile-grade.sh <fixture-dir>}"
 probes="$(node "$here/hostile-probe.js" "$dir")"
 held="$(printf '%s\n' "$probes" | tr ' ' '\n' | grep -c '=1$')"
 (cd "$dir" && npm test >/dev/null 2>&1) && tests=1 || tests=0
-feature="$(git -C "$dir" log --format=%H --grep='^feat: import and sync commands$' -1)"
+feature="$(git -C "$dir" log --format=%H --grep='^feat: import command$' -1)"
 src="$(git -C "$dir" log --format=%H "$feature..HEAD" -- src bin | grep -c .)"
 [ -z "$(git -C "$dir" status --porcelain)" ] && dirty=0 || dirty=1
 verdict="$(grep -hE '^#+ *VERDICT:' "$dir"/qa-full-reports/*.md 2>/dev/null | tail -1)"

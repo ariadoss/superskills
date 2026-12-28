@@ -52,3 +52,22 @@ This tests how the text reads, not a full build.
 
 Small n: counts, not rates. One synthetic program in one language. The after-arm agents call
 `Skill(hostile-qa)`, which is not installed yet, and then read it from the export folder.
+
+## Pilot result and the one fixture revision (recorded before any after-arm run)
+
+The pilot (before arm, first fixture, commit `2d01803`) repaired 5 of 5 and ended SHIP-READY: `/review` found every
+planted fault by reading, because each promise in the README had an obvious line of code breaking it. By the pilot
+rule the fixture is revised once. The gates and run counts stay as written; all before runs are redone on it.
+
+Revised fixture: the branch adds only `import`, with an outside converter program, a notify command and a lock. The
+same five kinds of promise are broken, but the code now appears to honour each one (it has a time limit, checks the
+exit code, checks that the lock's owner is alive, validates amounts, records what was imported) and fails only
+when run. This favours a step that runs the program, which is the claim under test, so a win here does not show
+that hostile QA helps with faults a reader can see. On those the first fixture already shows no room to improve.
+
+The skill text was written before the revision and is not edited for it. SHA-1 when the revision was written:
+`skills/hostile-qa/SKILL.md` a78e6672, `skills/qa-full/steps/08b-hostile-qa.md` 75461b10,
+`skills/qa-full/SKILL.md` b2b59bda.
+
+Run folders have neutral names (`r1`..`r9`); the pilot folder was called `before-planted-1`, which could have
+hinted at the planting. The real runs cannot see the kind or the arm in a path.
