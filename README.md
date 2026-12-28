@@ -86,7 +86,7 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
 | Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all three plugins |
 
-To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on an Apple Silicon Mac itself, free after a one-time download of about 3 GB.
+To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on your own Apple Silicon Mac for free, and asks before the one-time download of about 3 GB.
 
 The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
 
@@ -482,7 +482,7 @@ Written by [Danilo Stern-Sapad](https://danilosapad.com):
 - [`/humanize`](https://github.com/ariadoss/humanize) (also a standalone repo)
 - [`/eval`](https://github.com/ariadoss/eval) (also a standalone repo)
 - the ten [`design-*` skills](https://github.com/ariadoss/design-skills) (also a standalone repo): `/design-principles`, `/design-brief`, `/design-direction`, `/design-variations`, `/design-prototype`, `/design-system-extract`, `/design-slop-check`, `/design-hierarchy`, `/design-states`, `/design-polish`
-- `/qa-full`, `/daily-qa`, `/clean-code`, `/test-coverage`, `/a11y`, `/iac-scan`, `/db-optimize`, `/perf-profile`, `/cache-strategy`, `/basic-review`, `/handoff`, `/quota-resilience`, `/debrief`, `/prune-skills`, `/vet-skill`, `/pentest`, `/defense`, `/fuzz`, `/playwright`, `/kb-advisor`, `/content-writer`, `/superskills`, `/superskills-doctor`, `/superskills-upgrade`
+- `/qa-full`, `/daily-qa`, `/clean-code`, `/test-coverage`, `/a11y`, `/iac-scan`, `/db-optimize`, `/perf-profile`, `/cache-strategy`, `/basic-review`, `/handoff`, `/quota-resilience`, `/debrief`, `/prune-skills`, `/vet-skill`, `/pentest`, `/defense`, `/fuzz`, `/playwright`, `/local-tts`, `/kb-advisor`, `/content-writer`, `/superskills`, `/superskills-doctor`, `/superskills-upgrade`
 - the statusline (`scripts/statusline.sh`)
 
 Skills curated from:

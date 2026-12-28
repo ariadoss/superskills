@@ -19,6 +19,16 @@ Speech made on this Mac by a Qwen3-TTS model. Nothing is sent anywhere and nothi
 - The key is set: the paid service stays available. Say this one is free. Price the paid call and wait for a typed yes before making it.
 - The user asked for free or local: use this, whatever the key.
 
+"Not set" means not in the environment and not in a `.env` the calling skill reads (for video-editing: its own folder's `.env` and `./.env`).
+
+`<key-name>` is the key the description names. `<calling-skill-dir>` is the folder of the skill that sent you here; drop that argument if none did. This prints only where the key was found, never its value; no output means not set:
+
+```bash
+K="<key-name>"
+grep -lsE "^[[:space:]]*${K}[[:space:]]*=[[:space:]]*[\"']*[^\"'[:space:]]" "<calling-skill-dir>/.env" ./.env
+[ -n "$(printenv "$K")" ] && echo "set in the environment" || true
+```
+
 `<skill-dir>` below is the directory this SKILL.md was loaded from. Run the tool as `python3 -I <skill-dir>/tools/local_tts.py`.
 
 ## 1. Check
@@ -30,7 +40,7 @@ python3 -I <skill-dir>/tools/local_tts.py --check
 Add `--clone` only for a cloned voice.
 
 - **0**: go to step 2.
-- **3**: not installed. Tell the user once what will be downloaded and the size it prints (about 3 GB for preset voices, 4.5 GB more for cloning), that it lands in `~/.superskills/local-media` and costs nothing to run. Wait for an explicit yes, then run the same command with `--install` in place of `--check`. Never install without that yes. A yes covers that set only.
+- **3**: not installed. Tell the user once what will be downloaded and the size it prints (about 3 GB for preset voices, 4.5 GB more for cloning), that it lands in `~/.superskills/local-media` and costs nothing to run. Wait for an explicit yes, then run the same command with `--install` in place of `--check`. Never install without that yes. A yes covers that set only. If they say no, offer the paid service at its price or a voice the user records, and do not ask again.
 - **5**: this machine cannot run it. Say so, and offer the paid service at its price or a voice the user records. Do not suggest another tool you have not checked.
 - **1**: report the printed error.
 

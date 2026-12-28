@@ -476,7 +476,7 @@ An outside Sonnet reviewer read this plan against the code and the MengTo clone.
 
 ## Voice amendments (2026-12-27, binding, override everything above)
 
-Basis: the user's message of 2026-12-27: "similar to how we have clearing run on the locals sub agent running it instead of using an API key using a bridge, we also if the the user doesn't have an 11 lab skill we should use a local model like Qwen or kokoro".
+Basis: the user's instruction of 2026-12-27: use the paid voice when there is a key, otherwise a local model automatically.
 
 - **Scope:** voice only. Tasks 6 and 7 stay deferred: their downloads are not approved.
 - **Automatic, not offered:** key unset means the agent uses `/superskills local-tts` and never asks for the ElevenLabs key. The one question left is a one-time yes to the install, quoting its full size. Key set means the paid step stays available behind its price and a typed yes, with the free option named. Machine that cannot run it means saying so, with no invented substitute.

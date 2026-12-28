@@ -365,6 +365,7 @@ Historical: `/repomap` (+ its auto toggles) and `/graphify` were removed in 2.39
 | `/podcast-marketing` | Plan, create, or market a podcast (strategy, SEO, show notes, distribution) |
 | `/translation` | Translate content, manage terminology, and optimize translation quality |
 | `/video-editing` | Edit raw video by conversation: cut filler/dead space, color grade, burn subtitles, generate overlay animations. Wraps [browser-use/video-use](https://github.com/browser-use/video-use). Requires ffmpeg + uv + a transcription backend (ElevenLabs Scribe key OR local mlx-whisper on Apple Silicon, auto-selected) |
+| `/local-tts` | Make a free English voiceover with word timings on an Apple Silicon Mac, no API key. Asks before the one-time model download of about 3 GB |
 | `/video-marketing` | Plan video marketing, create video scripts, and optimize short/long-form video |
 | `/visual-content` | Plan, create, or repurpose visual content across channels |
 

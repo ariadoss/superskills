@@ -639,3 +639,32 @@ print('\\n'.join(local_tts.VOICES))" | sort | tr '\n' ' ')"
   [[ "$output" == *"qwen3-tts-preset: missing"* ]] || { echo "$output"; return 1; }
   [ ! -e "$LOCAL_MEDIA_HOME" ]
 }
+
+# The command SKILL.md gives for finding the paid key, with its placeholders filled.
+key_check() {
+  skill_body | awk '/^```bash$/ { block = ""; on = 1; next }
+    /^```$/ { if (on && block ~ /printenv/) printf "%s", block; on = 0; next }
+    on { block = block $0 "\n" }' |
+    sed -e "s|<key-name>|PAID_KEY|" -e "s|<calling-skill-dir>|$T/calling skill|"
+}
+
+@test "the key check in SKILL.md says where the key is set and never prints it" {
+  cmd="$(key_check)"
+  [ -n "$cmd" ] || false
+  mkdir -p "$T/calling skill" "$T/project"
+  cd "$T/project"
+  unset PAID_KEY
+  for shell in bash zsh; do
+    command -v "$shell" >/dev/null || continue
+    printf '# PAID_KEY=hidden\nPAID_KEY=\nPAID_KEY=""\nOTHER_PAID_KEY=x\n' > .env
+    rm -f "$T/calling skill/.env"
+    run "$shell" -c "$cmd"
+    [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$shell unset: $status $output"; return 1; }
+    echo 'PAID_KEY="s3cret"' > "$T/calling skill/.env"
+    run "$shell" -c "$cmd"
+    [ "$output" = "$T/calling skill/.env" ] || { echo "$shell skill: $output"; return 1; }
+    echo ' PAID_KEY = s3cret' > .env
+    PAID_KEY=s3cret run "$shell" -c "$cmd"
+    [ "$output" = "$T/calling skill/.env"$'\n'"./.env"$'\n'"set in the environment" ] || { echo "$shell all: $output"; return 1; }
+  done
+}
