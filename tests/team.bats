@@ -37,10 +37,10 @@ commit_in() { echo "$3" > "$1/$2" && git -C "$1" add "$2" && git -C "$1" commit 
   one=$(bash "$L" add p-t1) && two=$(bash "$L" add p-t2)
   commit_in "$one" one.txt 1 && commit_in "$two" two.txt 2
   bash "$L" merge p-t1 && bash "$L" merge p-t2
-  [ -f one.txt ] && [ -f two.txt ]
+  [ -f one.txt ] && [ -f two.txt ] || false
   [ "$(git log --merges --oneline | wc -l | tr -d ' ')" = 2 ]
   bash "$L" drop p-t1 && bash "$L" drop p-t2
-  [ ! -e "$one" ] && [ ! -e "$two" ]
+  [ ! -e "$one" ] && [ ! -e "$two" ] || false
   [ -z "$(git branch --list 'team/*')" ]
 }
 
