@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# team-lane add|merge|drop NAME
+# One /team lane: a worktree at .worktrees/team-NAME on branch team/NAME. Run it
+# from the feature branch's checkout. It never forces anything, so uncommitted or
+# unmerged work in a lane survives every command.
+#   add    create the lane from HEAD (or print the existing one) and print its path
+#   merge  merge the lane into the current branch with a merge commit
+#   drop   remove the lane, only once it is merged and clean
+set -u
+
+die() { echo "team-lane: $1" >&2; exit "${2:-1}"; }
+
+[ $# -eq 2 ] || die "usage: team-lane add|merge|drop NAME" 2
+cmd=$1 name=$2
+[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || die "bad lane name: $name" 2
+top=$(git rev-parse --show-toplevel) || die "not in a git work tree"
+branch="team/$name" dir="$top/.worktrees/team-$name"
+
+# Anything in the lane that no commit holds yet (ignored files aside).
+lane_clean() {
+  [ -d "$dir" ] || return 0
+  local left
+  left=$(git -C "$dir" status --porcelain) || die "cannot read $dir"
+  [ -z "$left" ] || die "uncommitted work in $dir:
+$left"
+}
+tracked_clean() {
+  [ -z "$(git -C "$top" status --porcelain --untracked-files=no)" ] \
+    || die "uncommitted changes in $top; commit them first"
+}
+
+case "$cmd" in
+  add)
+    if [ -d "$dir" ]; then
+      [ "$(git -C "$dir" branch --show-current)" = "$branch" ] || die "$dir is not on $branch"
+    else
+      tracked_clean
+      git -C "$top" check-ignore -q .worktrees/x \
+        || echo '.worktrees/' >> "$(cd "$top" && cd "$(git rev-parse --git-common-dir)" && pwd)/info/exclude"
+      if git -C "$top" show-ref -q --verify "refs/heads/$branch"; then
+        git -C "$top" worktree add -q "$dir" "$branch" || die "cannot reopen $branch"
+      else
+        git -C "$top" worktree add -q "$dir" -b "$branch" || die "cannot create $branch"
+      fi
+    fi
+    echo "$dir"
+    ;;
+  merge)
+    git -C "$top" show-ref -q --verify "refs/heads/$branch" || die "no lane $name"
+    tracked_clean
+    lane_clean
+    git -C "$top" merge -q --no-ff -m "Merge lane $name" "$branch" \
+      || die "merge stopped; resolve and commit. Conflicts:
+$(git -C "$top" diff --name-only --diff-filter=U)"
+    ;;
+  drop)
+    git -C "$top" merge-base --is-ancestor "$branch" HEAD || die "$branch is not merged; kept"
+    lane_clean
+    if [ -d "$dir" ]; then git -C "$top" worktree remove "$dir" || die "kept $dir"; fi
+    git -C "$top" branch -q -d "$branch" || die "kept $branch"
+    ;;
+  *) die "usage: team-lane add|merge|drop NAME" 2 ;;
+esac

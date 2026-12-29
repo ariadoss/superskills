@@ -82,8 +82,9 @@ skip it and say so in the final report. If it changed the plan's tasks or struct
 `/plan-eng-review` once more on those changes.
 
 **3. Build.** Work on a feature branch, never the main one (`/worktrees` if isolation is
-needed). Invoke `/subagent-driven-development` with the plan. Its last instruction is to
-use `finish-branch`: **do not do that yet**. Go to stage 4.
+needed). Invoke `/team` with the plan: it builds independent tasks side by side, and
+hands a plan with none to `/subagent-driven-development`. Either one ends by pointing to
+`finish-branch`: **do not do that yet**. Go to stage 4.
 
 **4. Integrate.** List the lanes: every other branch or worktree building part of this
 feature that must ship in the same PR, from the plan, the user and your own dispatches.

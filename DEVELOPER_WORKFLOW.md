@@ -154,7 +154,7 @@ Each feature is scoped end-to-end on its own isolated branch. Nothing touches th
 
 | Command | Role |
 |---------|------|
-| `/autopilot` | Run the whole chain for one feature: `/write-plan` (with `/plan-eng-review`) → `/plan-design-review` when there is UI → `/subagent-driven-development` → integrate → `/qa-full` → `/finish-branch`. Questions come before building; you make the merge or PR choice at the end |
+| `/autopilot` | Run the whole chain for one feature: `/write-plan` (with `/plan-eng-review`) → `/plan-design-review` when there is UI → `/team` (or `/subagent-driven-development` when nothing is independent) → integrate → `/qa-full` → `/finish-branch`. Questions come before building; you make the merge or PR choice at the end |
 | `/write-plan` | Generate a detailed implementation plan from the spec: TDD tasks, DRY/SOLID/YAGNI principles, a required Test Plan & Verification section + coverage target; auto-chains to `/plan-eng-review` to double-check and emit the Test Plan Artifact |
 | `/autoplan` | Run automated CEO, design, and eng review chain on the plan |
 | `/plan-eng-review` | Architecture, data flow, and test planning review |
@@ -168,6 +168,7 @@ Each agent works independently and spawns subagents. Exponentially faster than p
 |---------|------|
 | `/worktrees` | Create isolated git worktrees so each agent works on its own branch without interfering with others |
 | `/pair-agent` | Coordinate multiple AI agents sharing browser and context across workspaces |
+| `/team` | Run one plan's independent tasks side by side inside one branch: a worktree and implementer per lane, at most three at once, merged and verified before the next step |
 
 > **Delegation rule: delegate for reasoning, never for fetching.** Spawn a
 > subagent only when the task needs its specialist judgment, a review rubric,
