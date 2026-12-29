@@ -64,6 +64,18 @@ commit_in() { echo "$3" > "$1/$2" && git -C "$1" add "$2" && git -C "$1" commit 
   git rev-parse -q --verify MERGE_HEAD
 }
 
+@test "a lead that is itself a linked worktree can run a lane" {
+  git worktree add -q "$BATS_TEST_TMPDIR/lead" -b lead && cd "$BATS_TEST_TMPDIR/lead" || return 1
+  one=$(bash "$L" add p-t1)
+  [[ "$one" == */lead/.worktrees/team-p-t1 ]] || false
+  [ -z "$(git status --porcelain)" ]
+  commit_in "$one" one.txt 1
+  bash "$L" merge p-t1
+  [ -f one.txt ]
+  bash "$L" drop p-t1
+  [ ! -e "$one" ]
+}
+
 @test "drop never removes unmerged or uncommitted work" {
   one=$(bash "$L" add p-t1)
   commit_in "$one" one.txt 1

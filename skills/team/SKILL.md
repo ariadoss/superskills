@@ -21,6 +21,7 @@ allowed-tools:
   - Grep
   - Glob
   - Task
+  - Skill
   - AskUserQuestion
 ---
 
@@ -38,16 +39,18 @@ Run once, and keep the printed path as `ROOT` (later commands start a new shell)
 ```bash
 SKILL_DIR="<this skill's base directory>"
 ROOT="$(perl -MCwd=realpath -e 'print realpath("$ARGV[0]/SKILL.md")' "$SKILL_DIR")"; ROOT="${ROOT%/skills/team/SKILL.md}"
-echo "$ROOT"
+[ -x "$ROOT/scripts/team-lane" ] && echo "$ROOT" || echo "superskills scripts not found from $SKILL_DIR" >&2
 ```
+
+No path printed: invoke `/subagent-driven-development` instead and say why.
 
 Then `$ROOT/scripts/validate-plan-graph --lanes <plan>`. It prints each layer's
 `WAVE:` lines (tasks that may start together), lanes split by ` | `, and the
 layer's `GATE:` command. Tasks joined by `,` share files and run in order.
 
-- A FAIL line is a plan defect: report it and stop.
-- No `plan-graph` block, or no wave with a ` | `: there is nothing to run side by
-  side. Say so and invoke `/subagent-driven-development` instead.
+If it prints any FAIL line (no `plan-graph` block included), or no wave has a
+` | `, independent work cannot be shown. Say why in one line, naming the FAIL
+lines, and invoke `/subagent-driven-development` instead.
 
 ## 2. Set up
 
@@ -71,7 +74,9 @@ A wave with more lanes:
    five): `$ROOT/scripts/team-lane add <plan-name>-t<first task id>`. It prints the
    lane's worktree. Install dependencies there if the project needs them.
 2. Dispatch all of those lanes' implementers **in one message**, each told to work
-   only in its own worktree, with an explicit model.
+   only in its own worktree, with an explicit model. A lane of several tasks
+   (`1,3`) takes them in order in that one worktree, a fresh implementer for each
+   once the one before is reviewed.
 3. Review each task once its implementer has returned, and run its fix loop in its
    worktree. Your `HEAD` does not move while a lane works, so give `review-package`
    the lane's commits (`git -C <worktree> rev-parse HEAD`, base: where the lane

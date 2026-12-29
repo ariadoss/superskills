@@ -72,8 +72,9 @@ first.
 
 **1. Plan.** If the goal or the success check is missing, offer `/deep-interview` once.
 Then invoke `/write-plan`. It runs `/plan-eng-review` itself, so do not run that again.
-When it asks "Which approach?", stage 3 has already answered it: do not ask the
-user, and do not start building until stage 2 is settled.
+When it asks "Which approach?", or the plan's header names a skill to execute it
+with, stage 3 decides instead: do not ask the user, and do not start building until
+stage 2 is settled.
 
 **2. Design review.** If the plan adds or changes anything a user sees, invoke
 `/plan-design-review` and give the plan's path as the target, so it does not stop to ask
