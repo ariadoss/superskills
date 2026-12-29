@@ -72,8 +72,11 @@ A wave with more lanes:
    lane's worktree. Install dependencies there if the project needs them.
 2. Dispatch all of those lanes' implementers **in one message**, each told to work
    only in its own worktree, with an explicit model.
-3. Review each task as it comes back, and run its fix loop in its worktree. Record
-   `Task <N>: approved in lane <name>`, not yet complete.
+3. Review each task once its implementer has returned, and run its fix loop in its
+   worktree. Your `HEAD` does not move while a lane works, so give `review-package`
+   the lane's commits (`git -C <worktree> rev-parse HEAD`, base: where the lane
+   started) and tell the reviewer the worktree path. Record
+   `Task <N>: approved in lane <name>` with that range, not yet complete.
 4. When every lane is approved, take them one at a time in task order, from this
    checkout: `$ROOT/scripts/team-lane merge <name>`, run that lane's `verify`
    commands, then record `Task <N>: complete` and `$ROOT/scripts/team-lane drop <name>`.
@@ -88,7 +91,8 @@ After a layer's last wave, run its `GATE:` command. Red means stop and report.
 
 ## 4. Finish
 
-Run the final whole-branch review once, on the merged branch. No `/qa-full` per
+Run the final whole-branch review once, on the merged branch, and handle its
+findings and clean up the ledger folder as that skill says. No `/qa-full` per
 task or per lane. Report what ran side by side, any merge that needed fixing, and
 any lane still on disk.
 

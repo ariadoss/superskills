@@ -4,8 +4,8 @@ description: |
   Take one feature from request to a branch that is ready to ship, by running the
   existing workflow in order without the user starting each step: /write-plan (which
   runs /plan-eng-review), /plan-design-review when there is UI,
-  /subagent-driven-development, integration of any parallel branches, /qa-full once,
-  then the /finish-branch choice. Use when asked to "autopilot this", "build this start
+  /team (independent tasks side by side), integration of any parallel branches,
+  /qa-full once, then the /finish-branch choice. Use when asked to "autopilot this", "build this start
   to finish", or "plan it, build it and check it". It never pushes, merges or opens a PR
   by itself. Not for one small fix, brainstorming, or reviewing a plan without building
   it (/autoplan); use /write-plan when only a plan is wanted.
@@ -72,7 +72,7 @@ first.
 
 **1. Plan.** If the goal or the success check is missing, offer `/deep-interview` once.
 Then invoke `/write-plan`. It runs `/plan-eng-review` itself, so do not run that again.
-When it asks "Which approach?", the answer is already subagent-driven: do not ask the
+When it asks "Which approach?", stage 3 has already answered it: do not ask the
 user, and do not start building until stage 2 is settled.
 
 **2. Design review.** If the plan adds or changes anything a user sees, invoke
