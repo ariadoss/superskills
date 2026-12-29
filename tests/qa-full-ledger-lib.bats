@@ -525,14 +525,27 @@ same_file() {
   [ -z "$output" ] || { echo "stale report accepted: $output"; return 1; }
 }
 
-@test "report_path: the cwd's own fresh report wins over another worktree's" {
+@test "report_path: the cwd's own fresh report wins over another worktree's when the session named it" {
   make_worktree_pair
   stamped_call "2020-01-01T00:00:00.000Z" qa-full
   write_report "$WT" wt.md
-  : > "$WT/qa-full-reports/wt.md"
-  : > "$PROJ/qa-full-reports/own.md"; touch -t 202101010000 "$PROJ/qa-full-reports/own.md"
+  : > "$WT/qa-full-reports/wt.md"; touch -t 202101010000 "$WT/qa-full-reports/wt.md"
+  write_report "$PROJ" own.md
+  : > "$PROJ/qa-full-reports/own.md"
   run qfl_report_path "$PROJ" "$T"
-  [ "$output" = "$PROJ/qa-full-reports/own.md" ] || { echo "got: $output"; return 1; }
+  same_file "$output" "$PROJ/qa-full-reports/own.md"
+}
+
+@test "report_path: a parallel session's newer report in the cwd loses to the one this session named" {
+  # 2026-12-29: another session wrote its report into the shared main checkout after
+  # this session wrote its own in a worktree; the stop hook then demanded checks for it.
+  make_worktree_pair
+  stamped_call "2020-01-01T00:00:00.000Z" qa-full
+  write_report "$WT" mine.md
+  : > "$WT/qa-full-reports/mine.md"; touch -t 202101010000 "$WT/qa-full-reports/mine.md"
+  : > "$PROJ/qa-full-reports/other-session.md"
+  run qfl_report_path "$PROJ" "$T"
+  same_file "$output" "$WT/qa-full-reports/mine.md"
 }
 
 @test "report_path: another worktree's report is ignored when this session never named it" {
