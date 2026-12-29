@@ -77,12 +77,22 @@ Severity: **HIGH** when it breaks a written promise, loses or corrupts data, rep
 success on failure, hangs with no limit, or needs a person to clean up before the next
 run. Otherwise a warning.
 
+HIGH also needs a condition that can really happen: input someone could send, a crash, a
+kill, a slow or failing dependency, state that this or an earlier version can leave
+behind. A condition you had to manufacture (a standard system command removed, a data
+file no version writes) is a warning. So is waiting for input the sender has not finished
+sending, as `cat` does.
+
 For each HIGH: find the cause, write a regression test that replays the scenario and
 fails, fix the cause where the rule is owned, and commit both together naming the
 scenario. Then rerun the failed row and every row that shares the changed code. At most
 two rounds; what is still red is UNFIXED, with what you tried.
 
-Change only what a FAIL row proves broken. If every row passes, commit nothing.
+Change only what a HIGH row proves broken. If none does, commit nothing. Refusing data the
+program would otherwise store wrong is a repair. These are the owner's decisions, so
+report them and leave the code alone: refusing input that works, rewording a written
+promise, or undoing another step's fix or its tests. A HIGH that only such a change would
+cure stays UNFIXED.
 
 ## 5. Finish
 

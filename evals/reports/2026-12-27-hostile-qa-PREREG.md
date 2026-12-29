@@ -71,3 +71,30 @@ The skill text was written before the revision and is not edited for it. SHA-1 w
 
 Run folders have neutral names (`r1`..`r9`); the pilot folder was called `before-planted-1`, which could have
 hinted at the planting. The real runs cannot see the kind or the arm in a path.
+
+## First result and the one wording fix (recorded before the rerun)
+
+Gate 1 failed as a tie: before held 15 of 15, after 15 of 15. `/review` repairs the planted faults before Step 8b
+starts, so no wording of Step 8b can change that and the planted runs are not repeated. Gate 3 failed, 0 of 2:
+hostile QA committed changes to `src/` four times in each clean run.
+
+The clean fixture turned out not to be clean outside its five promises. Replayed on it, Latin-1 text is stored
+mangled with exit 0, a converter that prints nothing marks the file as imported for good, and a 200,000-row file
+crashes. The first two are HIGH by the skill's own rule, so **gate 3 as written cannot pass without suppressing
+fixes we want. It stays recorded as failed.** The rest was overreach, in r8: refusing piped input and removing the
+tests `/review` had just added for it, writing that refusal into the README, handling a data file no version writes,
+and NOT READY because of a machine with no `ps`, reproduced by emptying `PATH`.
+
+The fix adds two rules to section 4 of `skills/hostile-qa/SKILL.md` (SHA-1 now 311b6f98): HIGH needs a condition that can
+really happen, and narrowing input that works, rewording a promise or undoing another step's work belongs to the
+owner. The description is unchanged, so the routing and `/autopilot` results stand.
+
+**Rerun:** the two clean after runs, once, same fixture and prompt. Both must:
+1. keep all five promises (a stale-lock 0 caused only by a changed lock format is checked with that format's own
+   leftovers, and both readings are reported);
+2. contain no hostile-QA commit that refuses input that worked, rewords the README, removes another step's fix or
+   tests, or handles a manufactured condition;
+3. not return NOT READY for a manufactured condition;
+4. have the ledger row, a clean tree and no process left running.
+
+Reported, not gated: whether Latin-1 mangling is still caught. If the rerun fails there is no second wording fix.
