@@ -14,6 +14,8 @@ LIST_SKILLS=0
 PERSIST_ONLY=0
 UPGRADE_THIRD_PARTY=0
 ACCEPT=""
+HOOK_REPOS=()
+QA_REPOS=()
 
 usage() {
   cat <<'USAGE'
@@ -37,6 +39,11 @@ Usage: ./setup [options]
   --persist-only         save the --packs selection and exit (installs nothing)
   --cursor               also write project-level Cursor rules (.cursor/rules)
   --cline                also write project-level Cline/Roo rules (.clinerules)
+  --git-hooks <repo>     only install a git pre-push hook in <repo> that scans
+                         the pushed commits with gitleaks; an existing hook is
+                         kept and still runs (repeatable)
+  --qa-gate <repo>       --git-hooks, and also refuse pushes to main or develop
+                         from <repo> without a recorded /qa-full pass
   --statusline           point Claude Code's statusLine at scripts/statusline.sh
                          (backs up settings.json; never replaces another one)
   -h, --help             show this help and exit (installs nothing)
@@ -60,6 +67,10 @@ while [ $# -gt 0 ]; do
     --accept)          [[ $# -ge 2 && "$2" =~ ^[0-9a-f]{40}$ ]] \
                          || { echo "--accept needs the 40-hex commit that was reviewed" >&2; exit 2; }
                        ACCEPT="$2"; shift 2 ;;
+    --git-hooks)       [ $# -ge 2 ] && [ -n "$2" ] || { echo "--git-hooks needs a repo path" >&2; exit 2; }
+                       HOOK_REPOS+=("$2"); shift 2 ;;
+    --qa-gate)         [ $# -ge 2 ] && [ -n "$2" ] || { echo "--qa-gate needs a repo path" >&2; exit 2; }
+                       QA_REPOS+=("$2"); shift 2 ;;
     --cursor)          INSTALL_CURSOR=1; shift ;;
     --cline)           INSTALL_CLINE=1; shift ;;
     --statusline)      INSTALL_STATUSLINE=1; shift ;;
@@ -80,6 +91,27 @@ log() {
 # ── Directories ────────────────────────────────────────────────────────────────
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 SKILLS_SRC_DIR="$SOURCE_DIR/skills"
+
+# ── Git hooks for a user's repos (its own action: no skills are installed) ────
+if [ $((${#HOOK_REPOS[@]} + ${#QA_REPOS[@]})) -gt 0 ]; then
+  # shellcheck source=scripts/lib/git-hook-lib.sh
+  . "$SOURCE_DIR/scripts/lib/git-hook-lib.sh"
+  command -v gitleaks >/dev/null 2>&1 \
+    || echo "  [warn] gitleaks not found: the secret scan is skipped until it is installed (brew install gitleaks)" >&2
+  hooks_rc=0
+  for repo in ${HOOK_REPOS[@]+"${HOOK_REPOS[@]}"}; do
+    gh_install_dispatcher "$repo" "$SOURCE_DIR/scripts/prepush-gate.sh" || hooks_rc=1
+  done
+  for repo in ${QA_REPOS[@]+"${QA_REPOS[@]}"}; do
+    if gh_install_dispatcher "$repo" "$SOURCE_DIR/scripts/prepush-gate.sh"; then
+      git -C "$repo" config --local superskills.qaGate true
+      log "  [ok] QA gate on: pushes to main or develop from $repo need a recorded /qa-full pass"
+    else
+      hooks_rc=1
+    fi
+  done
+  exit "$hooks_rc"
+fi
 
 # Shared skill name/desc/body resolution + symlink helpers (unit-tested in
 # tests/skills-lib.bats). Single source of truth for all per-tool linkers.

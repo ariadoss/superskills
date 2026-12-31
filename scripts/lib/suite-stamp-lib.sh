@@ -46,8 +46,15 @@ ssl_has() {
   [ -f "$f" ] && SSL_T="$1" SSL_C="$c" awk -F'\t' '$1 == ENVIRON["SSL_T"] && $3 == ENVIRON["SSL_C"] { found = 1; exit } END { exit !found }' "$f"
 }
 
+# shellcheck source=scripts/lib/git-hook-lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/git-hook-lib.sh"
+
+# ssl_hook_slot <hook> — where the suite gate belongs: behind the superskills
+# pre-push dispatcher when that is installed, else the hook itself.
+ssl_hook_slot() { if gh_is_dispatcher "$1"; then printf '%s.chained' "$1"; else printf '%s' "$1"; fi; }
+
 # ssl_hook_active <hook> — true when the hook is ours or calls our gate script.
-ssl_hook_active() { grep -qE "superskills suite gate|suite-gate-prepush\.sh" "$1" 2>/dev/null; }
+ssl_hook_active() { grep -qE "superskills suite gate|suite-gate-prepush\.sh" "$(ssl_hook_slot "$1")" 2>/dev/null; }
 
 # ssl_hook_advice <hook> <why> <here> — tell the user how to wire the gate by hand.
 ssl_hook_advice() {
@@ -73,7 +80,7 @@ ssl_in_worktree() {
 ssl_install_hook() {
   local dir hook here
   dir="$(git rev-parse --path-format=absolute --git-path hooks)" || return 1
-  hook="$dir/pre-push"
+  hook="$(ssl_hook_slot "$dir/pre-push")"
   here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   if ssl_in_worktree "$dir"; then
     ssl_hook_advice "$dir" "is inside the work tree" "$here"
