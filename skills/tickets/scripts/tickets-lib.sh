@@ -113,3 +113,23 @@ criteria_sha:
 TICKET
   printf '%s\n' "$f"
 }
+
+# tk_ready_ok <file> — 0 if the ticket can go to ready-for-agent; otherwise
+# 1 and one stderr line naming every missing piece.
+tk_ready_ok() {
+  local missing=""
+  tk_section "$1" "Done when" | grep '^- \[[ xX]\] [^[:space:]]' >/dev/null \
+    || missing="$missing 'Done when' needs at least one '- [ ] <check>' line;"
+  tk_section "$1" "Out of scope" | grep '[^[:space:]]' >/dev/null \
+    || missing="$missing 'Out of scope' is empty;"
+  [ -n "$(tk_get "$1" touches)" ] \
+    || missing="$missing 'touches' lists no paths;"
+  [ -z "$missing" ] || { echo "tickets: not ready:$missing" >&2; return 1; }
+}
+
+# tk_criteria_sha <file> — short hash of "## Done when" with checkboxes
+# normalized (indented ones too), so ticking a box never reads as editing the
+# criteria.
+tk_criteria_sha() {
+  tk_section "$1" "Done when" | sed 's/^\([[:space:]]*\)- \[[ xX]\]/\1- [ ]/' | shasum -a 256 | cut -c1-16
+}

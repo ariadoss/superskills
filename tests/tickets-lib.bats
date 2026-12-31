@@ -112,3 +112,52 @@ write_fixture() { # <id> <state> <extra front-matter lines...>
   a="$(tk_new one P2 planner)"; b="$(tk_new two P2 planner)"
   [ "$a" != "$b" ] || false
 }
+
+@test "a complete ticket is ready" {
+  write_fixture T1 triage "touches: a"
+  run tk_ready_ok "$TICKETS_DIR/T1.md"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "readiness names every missing piece at once" {
+  mkdir -p "$TICKETS_DIR"
+  printf -- '---\nid: T2\nstate: triage\ntouches:\n---\n\n## Goal\ng\n\n## Done when\n\n## Out of scope\n\n## Log\n' > "$TICKETS_DIR/T2.md"
+  run tk_ready_ok "$TICKETS_DIR/T2.md"
+  [ "$status" -eq 1 ] || false
+  [[ "$output" == *"Done when"* ]] || false
+  [[ "$output" == *"Out of scope"* ]] || false
+  [[ "$output" == *"touches"* ]] || false
+}
+
+@test "a very long Done when section is still ready under pipefail" {
+  write_fixture T1 triage "touches: a"
+  awk '/^## Done when/ { print; for (i = 0; i < 20000; i++) print "- [ ] check number " i " passes"; next } { print }' \
+    "$TICKETS_DIR/T1.md" > "$BATS_TEST_TMPDIR/big" && cp "$BATS_TEST_TMPDIR/big" "$TICKETS_DIR/T1.md"
+  set -o pipefail
+  run tk_ready_ok "$TICKETS_DIR/T1.md"
+  set +o pipefail
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "ticking a Done-when box does not change the criteria hash" {
+  write_fixture T1 triage "touches: a"
+  local before; before="$(tk_criteria_sha "$TICKETS_DIR/T1.md")"
+  sed -i.bak 's/^- \[ \]/- [x]/' "$TICKETS_DIR/T1.md"
+  [ "$(tk_criteria_sha "$TICKETS_DIR/T1.md")" = "$before" ] || false
+}
+
+@test "ticking an indented sub-check does not change the criteria hash" {
+  write_fixture T1 triage "touches: a"
+  awk '{ print } /^- \[ \]/ { print "  - [ ] and logs it" }' "$TICKETS_DIR/T1.md" > "$BATS_TEST_TMPDIR/n" \
+    && cp "$BATS_TEST_TMPDIR/n" "$TICKETS_DIR/T1.md"
+  local before; before="$(tk_criteria_sha "$TICKETS_DIR/T1.md")"
+  sed -i.bak 's/^  - \[ \]/  - [X]/' "$TICKETS_DIR/T1.md"
+  [ "$(tk_criteria_sha "$TICKETS_DIR/T1.md")" = "$before" ] || false
+}
+
+@test "rewording a Done-when check changes the criteria hash" {
+  write_fixture T1 triage "touches: a"
+  local before; before="$(tk_criteria_sha "$TICKETS_DIR/T1.md")"
+  sed -i.bak 's/exits 0/prints ok/' "$TICKETS_DIR/T1.md"
+  [ "$(tk_criteria_sha "$TICKETS_DIR/T1.md")" != "$before" ] || false
+}
