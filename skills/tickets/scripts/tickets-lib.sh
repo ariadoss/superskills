@@ -296,3 +296,44 @@ _tk_claim_locked() { # <dir> <actor> [id]
   done
   echo "tickets: nothing claimable" >&2; return 4
 }
+
+# tk_renew <id> <actor> — push the lease out by TK_LEASE_SECONDS; owner only.
+tk_renew() {
+  local dir lock; dir="$(tk_dir)" || return; lock="$dir/.locks/$1"
+  [ "$(cat "$lock/owner" 2>/dev/null)" = "$2" ] \
+    || { echo "tickets: $2 does not hold $1" >&2; return 3; }
+  printf '%s\n' "$(( $(tk_epoch) + TK_LEASE_SECONDS ))" > "$lock/expires"
+}
+
+# tk_reap — on demand only. Print each ticket returned to ready-for-agent
+# because its lease expired; silently drop locks whose ticket is not active.
+# It holds the board mutex: a claim in progress has made its lock but not yet
+# moved the ticket, which would otherwise look like an orphan. Exit 4 if the
+# board stays busy, 3 if a rule refused to requeue an expired ticket.
+tk_reap() {
+  local dir rc
+  dir="$(tk_dir)" || return
+  _tk_board_lock "$dir" || { echo "tickets: board busy, try again" >&2; return 4; }
+  _tk_reap_locked "$dir" && rc=0 || rc=$?
+  rm -rf "$dir/.locks/.board"
+  return "$rc"
+}
+
+_tk_reap_locked() { # <dir>
+  local dir="$1" lock id exp owner st now rc=0; now="$(tk_epoch)"
+  for lock in "$dir"/.locks/*; do
+    [ -d "$lock" ] || continue
+    id="$(basename "$lock")"
+    st="$(tk_get "$dir/$id.md" state 2>/dev/null)"
+    if ! _tk_active "$st"; then rm -rf "$lock"; continue; fi
+    exp="$(cat "$lock/expires" 2>/dev/null)"
+    [ -n "$exp" ] && [ "$exp" -gt "$now" ] && continue
+    owner="$(cat "$lock/owner" 2>/dev/null)"
+    if tk_move "$id" ready-for-agent reaper "lease expired (owner ${owner:-unknown}, whose worker may still be running)" >/dev/null; then
+      printf '%s\n' "$id"
+    else
+      rc=3
+    fi
+  done
+  return "$rc"
+}

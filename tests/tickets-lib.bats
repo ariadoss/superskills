@@ -394,3 +394,50 @@ ready_fixture() { # <id> <priority> <touches>
   [ "$status" -eq 4 ] || { echo "$output"; return 1; }
   [ -d "$m" ] || false
 }
+
+@test "renew extends the lease for the owner only" {
+  ready_fixture A P2 a; tk_claim w1 >/dev/null
+  TK_NOW_EPOCH=$((TK_NOW_EPOCH + 100)) tk_renew A w1
+  [ "$(cat "$TICKETS_DIR/.locks/A/expires")" -eq $((TK_NOW_EPOCH + 100 + TK_LEASE_SECONDS)) ] || false
+  run tk_renew A w2
+  [ "$status" -eq 3 ] || false
+}
+
+@test "reap returns an expired claim to ready-for-agent and says why" {
+  ready_fixture A P2 a; tk_claim w1 >/dev/null
+  TK_NOW_EPOCH=$((TK_NOW_EPOCH + TK_LEASE_SECONDS + 1)) run tk_reap
+  [ "$output" = A ] || { echo "$output"; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = ready-for-agent ] || false
+  grep -q "lease expired (owner w1, whose worker may still be running)" "$TICKETS_DIR/A.md" || false
+  [ ! -d "$TICKETS_DIR/.locks/A" ] || false
+}
+
+@test "reap leaves a live lease alone" {
+  ready_fixture A P2 a; tk_claim w1 >/dev/null
+  run tk_reap
+  [ -z "$output" ] || false
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = agent-working ] || false
+}
+
+@test "reap clears an orphan lock whose ticket is not active" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/A"
+  tk_reap >/dev/null
+  [ ! -d "$TICKETS_DIR/.locks/A" ] || false
+}
+
+@test "reap waits for a claim in progress instead of deleting its new lock" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/A" "$TICKETS_DIR/.locks/.board"   # mid-claim
+  date -u +%s > "$TICKETS_DIR/.locks/.board/at"
+  run tk_reap
+  [ "$status" -eq 4 ] || false
+  [ -d "$TICKETS_DIR/.locks/A" ] || false
+}
+
+@test "reap succeeds and releases the board mutex" {
+  ready_fixture A P2 a; tk_claim w1 >/dev/null
+  run tk_reap
+  [ "$status" -eq 0 ] || false
+  [ ! -d "$TICKETS_DIR/.locks/.board" ] || false
+}
