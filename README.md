@@ -149,8 +149,8 @@ selection across every supported tool.
 | `/cli-for-agent` | Design or review CLIs so coding agents can run them reliably: non-interactive flags first, layered --help with copy-pasteable examples, fail-fast errors carrying a correct invocation, idempotency, --dry-run/--yes |
 | `/diff-walkthrough` | Present a changeset for comprehension: core logic first, wiring condensed, boilerplate summarized; pseudocode for dense hunks, old-vs-new traces on surprising changes |
 | `/basic-review` | Read-only correctness review (correctness, security, reliability, contract risk) with `file:line` findings; the fallback `/qa-full` and `/daily-qa` use when gstack's `/review` is unavailable |
-| `/qa-full` | Pre-ship QA pipeline: audit → fix → verify across the full fan-out (tests, correctness, security, DB, perf, browser QA, design, a11y, hostile conditions, coverage) on the branch diff; fixes what it finds, re-verifies, then emits a pass/fail ship-readiness verdict. Run it once, after all work is finished and integrated, before a PR or deploy |
-| `/hostile-qa` | Runs a finished change under bad conditions (malformed input, interruption, stale state, hangs, false success), fixes what breaks and proves the fix; `/qa-full` runs it as Step 8b |
+| `/qa-full` | Pre-ship QA pipeline: audit → fix → verify across the full fan-out (tests, correctness, security, DB, perf, browser QA, design, a11y, coverage) on the branch diff; fixes what it finds, re-verifies, then emits a pass/fail ship-readiness verdict. Run it once, after all work is finished and integrated, before a PR or deploy |
+| `/hostile-qa` | Optional, run by hand: puts a finished change under bad conditions (malformed input, interruption, stale state, hangs, false success), fixes what breaks and proves the fix. Not part of `/qa-full` |
 | `/worktrees` | Git Worktrees: isolated parallel development |
 | `/quota-resilience` | Usage-limit hard stops, handled: commit complete work, clean tree, committed `QUOTA-RESUME.md`, exact-state report, one bounded auto-restart where the host can schedule one; resume sessions pick up from the note |
 | `/finish-branch` | Branch cleanup and merge decisions |

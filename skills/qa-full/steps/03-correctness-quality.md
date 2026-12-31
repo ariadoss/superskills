@@ -92,6 +92,14 @@ and put the reason `/review` was unavailable in its evidence. The row's status
 is the fallback's result (RAN-CLEAN, FIXED(n) or UNFIXED), never SKIPPED: the
 correctness check ran.
 
+**Outside text — always, after the correctness review.** For each place the diff
+reads text it did not write (a file, stdin, a request body, another program's
+output), run that path once with a byte that is invalid in the expected encoding
+(`printf 'caf\351\n'` for UTF-8). It must refuse with an error or keep the bytes
+intact. Replacing or dropping them while reporting success is a CRITICAL: write
+the failing test, fix it, commit. No such read in the diff ⇒ say so in the
+evidence.
+
 **Quality — `/clean-code`.** After correctness is green and committed, run
 `/clean-code <diff-ref> [--scope <paths>]` with the diff ref and scope this
 pipeline resolved. It audits KISS / DRY / SOLID / YAGNI against `ENGINEERING_STANDARDS.md`,

@@ -156,8 +156,8 @@ A change is **NOT READY** if any of these is true:
 8. Tests/build not freshly run in the gate invocation (no stale "should pass").
 9. An `/a11y` CRITICAL finding: a control unusable by screen-reader or
    keyboard users.
-10. A `/hostile-qa` HIGH finding: under a bad condition the change breaks a
-    written promise, loses data, hangs, or reports success on failure.
+10. Outside text decoded lossily: text read from a file, a request or another
+    program is refused or kept intact, never silently replaced or dropped.
 11. Any **triggered** check left unaccounted, neither run with evidence nor
     explicitly skipped with a stated reason. (Projects may mark a check
     MANDATORY in `CLAUDE.md`; then a skip is itself a blocker.)

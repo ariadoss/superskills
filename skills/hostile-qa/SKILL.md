@@ -1,18 +1,10 @@
 ---
 name: hostile-qa
 description: |
-  Run a finished change under bad conditions and repair what breaks: malformed input,
-  interruption, stale state, a dirty working tree, hangs, flaky tests, output that says
-  success when the work failed, and hostile text reaching a model. Every scenario is a
-  real command with a timeout, an exit code and a saved artifact. /qa-full runs it as
-  Step 8b before a PR or deploy. Use alone when asked to "break this", "hostile QA",
-  "adversarial QA", or "what happens if it is killed halfway". Not for a code read
-  (/review), web endpoint fuzzing (/fuzz), or exploit hunting (/pentest).
-triggers:
-  - hostile qa
-  - adversarial qa
-  - try to break this
-  - what happens if it is killed halfway
+  Optional, run only when you type /hostile-qa: runs a finished change under bad
+  conditions (malformed input, interruption, stale state, hangs, false success),
+  fixes what breaks and proves the fix. /qa-full does not run it.
+disable-model-invocation: true
 allowed-tools:
   - Bash
   - Read

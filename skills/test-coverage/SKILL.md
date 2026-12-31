@@ -104,7 +104,8 @@ function actually branches on. Common classes to check against:
 - single-element and duplicate-element collections
 - malformed / unexpected-shape input (extra fields, wrong type, truncated)
 - concurrent or repeated calls (double-submit, idempotency)
-- unicode/encoding edge cases in string handling
+- unicode/encoding edge cases in string handling; for text read from outside,
+  a byte that is invalid in the expected encoding must be refused or kept
 - timezone/DST boundaries and leap years in date logic
 - floating-point precision in money/percentage math
 - combinations of two+ conditions that individually pass but together hit an

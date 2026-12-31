@@ -308,8 +308,8 @@ A PreToolUse hook also scans every `git push` Claude runs. It blocks the push wh
 
 | Command | Role |
 |---------|------|
-| `/qa-full` | Pre-ship QA pipeline: audit → fix → verify. Full fan-out (tests, `/review` + `/clean-code`, `/defense`, `/db-optimize`, `/web-perf`, browser test, visual check, `/a11y`, `/hostile-qa`, `/test-coverage`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) on the branch diff, fixes what it finds, re-verifies, → pass/fail ship-readiness verdict, with an **accounting ledger** that blocks if a triggered check wasn't run, was left unfixed, or wasn't explicitly skipped-with-reason. Run once, after all work is integrated, before `/finish-branch` and `/ship` |
-| `/hostile-qa` | Runs the change under bad conditions and repairs what breaks; `/qa-full` Step 8b, also usable alone |
+| `/qa-full` | Pre-ship QA pipeline: audit → fix → verify. Full fan-out (tests, `/review` + `/clean-code`, `/defense`, `/db-optimize`, `/web-perf`, browser test, visual check, `/a11y`, `/test-coverage`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) on the branch diff, fixes what it finds, re-verifies, → pass/fail ship-readiness verdict, with an **accounting ledger** that blocks if a triggered check wasn't run, was left unfixed, or wasn't explicitly skipped-with-reason. Run once, after all work is integrated, before `/finish-branch` and `/ship` |
+| `/hostile-qa` | Optional, run by hand: puts a finished change under bad conditions (malformed input, interruption, stale state, hangs, false success), fixes what breaks and proves the fix. Not part of `/qa-full` |
 | `/ship` | Sync tests, automate CI/CD, and submit the PR |
 | `/land-and-deploy` | Merge, deploy, and verify production |
 

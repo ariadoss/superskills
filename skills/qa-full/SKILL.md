@@ -4,7 +4,7 @@ version: 2.0.1
 description: |
   Full pre-ship QA pipeline: audit → fix → verify. Runs the complete
   multi-dimensional fan-out (tests, correctness, security, DB, frontend perf,
-  browser QA, design, accessibility, hostile conditions, coverage) on the
+  browser QA, design, accessibility, coverage) on the
   branch diff, FIXES what each check finds, re-verifies, then emits a pass/fail
   ship-readiness verdict. Run it once, when all development work is finished
   and every parallel branch is merged in, just before a PR, merge or deploy.
@@ -257,11 +257,6 @@ Read `steps/07-browser-qa.md` and follow it in full.
 
 Trigger: the visual check (desktop and phone width, before/after screenshots) when the diff includes UI changes (unless `CLAUDE.md` opts out); `/a11y` when the UI change is heavy and likely to affect assistive tech. Neither ⇒ NOT-TRIGGERED. Otherwise Read the file.
 Read `steps/08-design-a11y.md` and follow it in full.
-
-## Step 8b: Hostile QA pipeline — `/hostile-qa` (auto-run if triggered)
-
-Trigger: the diff changes what a program does when it runs. Only docs, comments, styling or tests ⇒ NOT-TRIGGERED. Triggered ⇒ Read the file.
-Read `steps/08b-hostile-qa.md` and follow it in full.
 
 ## Step 9: Coverage pipeline — `/test-coverage` + `/playwright`
 
