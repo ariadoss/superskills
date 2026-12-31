@@ -265,3 +265,132 @@ write_fixture() { # <id> <state> <extra front-matter lines...>
   grep -qx -- '- created' "$TICKETS_DIR/T1.md" || false
   tail -1 "$TICKETS_DIR/T1.md" | grep -q '^- .* w1: next$' || false
 }
+
+ready_fixture() { # <id> <priority> <touches>
+  write_fixture "$1" ready-for-agent "touches: $3" "criteria_sha:"
+  tk_set "$TICKETS_DIR/$1.md" priority "$2"
+  tk_set "$TICKETS_DIR/$1.md" criteria_sha "$(tk_criteria_sha "$TICKETS_DIR/$1.md")"
+}
+
+@test "tk_ls prints id, state, priority, title as tab rows, filtered by state" {
+  ready_fixture A P2 a; write_fixture B triage "touches: b"
+  run tk_ls ready-for-agent
+  [ "$output" = "$(printf 'A\tready-for-agent\tP2\tfixture A')" ] || { echo "$output"; return 1; }
+}
+
+@test "claim takes the highest priority, oldest first" {
+  ready_fixture 20251206-000002-aaaa P2 a
+  ready_fixture 20251206-000001-bbbb P2 b
+  ready_fixture 20251206-000003-cccc P0 c
+  [ "$(tk_claim w1)" = 20251206-000003-cccc ] || false
+  [ "$(tk_claim w2)" = 20251206-000001-bbbb ] || false
+}
+
+@test "a claim writes owner and lease and moves the ticket to agent-working" {
+  ready_fixture A P2 a
+  tk_claim w1 >/dev/null
+  [ "$(cat "$TICKETS_DIR/.locks/A/owner")" = w1 ] || false
+  [ "$(cat "$TICKETS_DIR/.locks/A/expires")" -eq $((TK_NOW_EPOCH + TK_LEASE_SECONDS)) ] || false
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = agent-working ] || false
+}
+
+@test "a ticket whose touches overlap active work is skipped" {
+  write_fixture ACTIVE agent-working "touches: skills/x"
+  ready_fixture OVER P0 skills/x/SKILL.md
+  ready_fixture FREE P3 skills/y
+  [ "$(tk_claim w1)" = FREE ] || false
+}
+
+@test "a sibling path with a shared prefix is not an overlap" {
+  write_fixture ACTIVE agent-working "touches: skills/x"
+  ready_fixture SIB P0 skills/xy
+  [ "$(tk_claim w1)" = SIB ] || false
+}
+
+@test "an empty board exits 4" {
+  run tk_claim w1
+  [ "$status" -eq 4 ] || false
+}
+
+@test "five racing claimers on one ticket: exactly one wins" {
+  ready_fixture ONLY P1 a
+  local i
+  for i in 1 2 3 4 5; do ( tk_claim "w$i" ONLY > "$BATS_TEST_TMPDIR/out$i" 2>/dev/null ) & done
+  wait
+  [ "$(cat "$BATS_TEST_TMPDIR"/out* | grep -c ONLY)" -eq 1 ] || { cat "$BATS_TEST_TMPDIR"/out*; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/ONLY.md" state)" = agent-working ] || false
+}
+@test "racing claimers on two overlapping tickets: exactly one starts" {
+  ready_fixture A P1 skills/x
+  ready_fixture B P1 skills/x/sub
+  ( tk_claim w1 A > "$BATS_TEST_TMPDIR/o1" 2>/dev/null ) &
+  ( tk_claim w2 B > "$BATS_TEST_TMPDIR/o2" 2>/dev/null ) &
+  wait
+  [ "$(cat "$BATS_TEST_TMPDIR"/o1 "$BATS_TEST_TMPDIR"/o2 | wc -l | tr -d ' ')" -eq 1 ] || false
+  [ ! -d "$TICKETS_DIR/.locks/.board" ] || false
+}
+
+@test "a crashed claimer's stale board mutex is cleared" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/.board"
+  echo $(( $(date -u +%s) - 60 )) > "$TICKETS_DIR/.locks/.board/at"
+  run tk_claim w1
+  [ "$status" -eq 0 ] && [ "$output" = A ] || false
+}
+
+@test "a live board mutex makes claim give up with exit 4" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/.board"
+  date -u +%s > "$TICKETS_DIR/.locks/.board/at"
+  run tk_claim w1
+  [ "$status" -eq 4 ] || false
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = ready-for-agent ] || false
+}
+@test "a board mutex left without its timestamp is cleared after a short wait" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/.board"
+  run tk_claim w1
+  [ "$status" -eq 0 ] && [ "$output" = A ] || false
+}
+
+
+
+@test "leaving active work releases the lock" {
+  ready_fixture A P2 a
+  tk_claim w1 >/dev/null
+  tk_move A ready-for-human w1 "Q? Tried x. Default y."
+  [ ! -d "$TICKETS_DIR/.locks/A" ] || false
+}
+
+@test "a touches path with glob characters is compared literally" {
+  write_fixture ACTIVE agent-working "touches: app/[id]/page.tsx"
+  ready_fixture OVER P0 'app/[id]'
+  mkdir -p "$BATS_TEST_TMPDIR/cwd/app/i"   # what app/[id] would glob to
+  cd "$BATS_TEST_TMPDIR/cwd"
+  run tk_claim w1 OVER
+  [ "$status" -eq 4 ] || false
+}
+
+@test "a trailing slash or leading ./ does not hide an overlap" {
+  write_fixture ACTIVE agent-working "touches: ./skills/x/"
+  ready_fixture OVER P0 skills/x/SKILL.md
+  run tk_claim w1 OVER
+  [ "$status" -eq 4 ] || false
+}
+
+@test "a new holder's not-yet-stamped mutex is not cleared after a long wait" {
+  ready_fixture A P2 a
+  local m="$TICKETS_DIR/.locks/.board"
+  mkdir -p "$m"; date -u +%s > "$m/at"
+  # The waiter has waited over 1 s when the mutex changes hands and is seen
+  # once between the new holder's mkdir and its stamp.
+  ticks=0
+  sleep() {
+    ticks=$((ticks + 1))
+    if [ "$ticks" -eq 15 ]; then rm "$m/at"; fi
+    if [ "$ticks" -eq 16 ]; then date -u +%s > "$m/at"; fi
+  }
+  run tk_claim w1
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [ -d "$m" ] || false
+}

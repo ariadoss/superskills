@@ -196,3 +196,103 @@ tk_move() {
   tk_set "$f" state "$to"
   tk_log "$id" "$actor" "$from -> $to by $actor${note:+: $note}"
 }
+
+# tk_ls [state] — "<id>\t<state>\t<priority>\t<title>" per ticket, sorted by id.
+tk_ls() {
+  local dir f st; dir="$(tk_dir)" || return
+  for f in "$dir"/*.md; do
+    [ -f "$f" ] || continue
+    st="$(tk_get "$f" state)"
+    [ -z "${1:-}" ] || [ "$st" = "$1" ] || continue
+    printf '%s\t%s\t%s\t%s\n' "$(tk_get "$f" id)" "$st" "$(tk_get "$f" priority)" "$(tk_get "$f" title)"
+  done | sort
+}
+
+# _tk_paths_overlap <a> <b> — equal, or one is a directory prefix of the other.
+# A leading ./ or trailing / is ignored.
+_tk_paths_overlap() {
+  local a="${1#./}" b="${2#./}"
+  a="${a%/}"; b="${b%/}"
+  [ "$a" = "$b" ] && return 0
+  case "$b" in "$a"/*) return 0 ;; esac
+  case "$a" in "$b"/*) return 0 ;; esac
+  return 1
+}
+
+# tk_touches_free <id> — 0 if no active ticket's touches overlap this one's.
+# The body is a subshell so `set -f` stays local: splitting a touches list must
+# never expand a path like app/[id] against the current directory.
+tk_touches_free() (
+  set -f
+  dir="$(tk_dir)" || exit
+  mine="$(tk_get "$dir/$1.md" touches)"
+  set +f; files=("$dir"/*.md); set -f
+  for f in "${files[@]}"; do
+    [ "$f" = "$dir/$1.md" ] && continue
+    _tk_active "$(tk_get "$f" state)" || continue
+    other="$(tk_get "$f" touches)"
+    for p in $mine; do for q in $other; do
+      _tk_paths_overlap "$p" "$q" && exit 1
+    done; done
+  done
+  exit 0
+)
+
+_tk_try_claim() { # <dir> <id> <actor>
+  local f="$1/$2.md" lock="$1/.locks/$2"
+  [ -f "$f" ] && [ "$(tk_get "$f" state)" = ready-for-agent ] || return 1
+  tk_touches_free "$2" || return 1
+  mkdir "$lock" 2>/dev/null || return 1
+  printf '%s\n' "$3" > "$lock/owner"
+  printf '%s\n' "$(( $(tk_epoch) + TK_LEASE_SECONDS ))" > "$lock/expires"
+  # The state may have changed between the read above and winning mkdir.
+  [ "$(tk_get "$f" state)" = ready-for-agent ] || { rm -rf "$lock"; return 1; }
+  tk_move "$2" agent-working "$3" >/dev/null || { rm -rf "$lock"; return 1; }
+}
+
+# _tk_board_lock <dir> — serialize check-and-claim across processes, so the
+# overlap guard cannot be passed by two claimers at once. A mutex older than
+# 30 s (by the wall clock, never TK_NOW_EPOCH) is a crashed claimer's: clear it.
+# So is one seen without its `at` stamp for 1 s running (crash between the
+# mkdir and the write); the count restarts whenever a stamp is seen, so a long
+# queue never clears a new holder's mutex.
+_tk_board_lock() {
+  local m="$1/.locks/.board" i=0 bare=0 at
+  mkdir -p "$1/.locks"
+  until mkdir "$m" 2>/dev/null; do
+    at="$(cat "$m/at" 2>/dev/null)"
+    if [ -n "$at" ]; then bare=0; else bare=$((bare + 1)); fi
+    if { [ -n "$at" ] && [ $(( $(date -u +%s) - at )) -gt 30 ]; } \
+      || [ "$bare" -gt 10 ]; then
+      rm -rf "$m"; bare=0; continue
+    fi
+    i=$((i + 1)); [ "$i" -ge 50 ] && return 1
+    sleep 0.1
+  done
+  date -u +%s > "$m/at"
+}
+
+# tk_claim <actor> [id] — claim one ticket (the given one, else the best
+# candidate) and print its id. Exit 4 when nothing is claimable or the board
+# stays busy for 5 s.
+tk_claim() {
+  local dir rc
+  dir="$(tk_dir)" || return
+  _tk_board_lock "$dir" || { echo "tickets: board busy, try again" >&2; return 4; }
+  # `&& rc=0 || rc=$?` keeps a set -e caller from skipping the release.
+  _tk_claim_locked "$dir" "$@" && rc=0 || rc=$?
+  rm -rf "$dir/.locks/.board"
+  return "$rc"
+}
+
+_tk_claim_locked() { # <dir> <actor> [id]
+  local dir="$1" actor="$2" want="${3:-}" id
+  if [ -n "$want" ]; then
+    _tk_try_claim "$dir" "$want" "$actor" && { printf '%s\n' "$want"; return 0; }
+    echo "tickets: $want is not claimable" >&2; return 4
+  fi
+  for id in $(tk_ls ready-for-agent | awk -F'\t' '{print $3"\t"$1}' | sort | cut -f2); do
+    _tk_try_claim "$dir" "$id" "$actor" && { printf '%s\n' "$id"; return 0; }
+  done
+  echo "tickets: nothing claimable" >&2; return 4
+}
