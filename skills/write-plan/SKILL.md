@@ -221,7 +221,13 @@ Expected: PASS
 git add tests/path/test.py src/path/file.py
 git commit -m "feat: add specific feature"
 ```
+
+**Done when:**
+- [ ] `pytest tests/path/test.py -v` → all pass
+- [ ] [observable result a reviewer can check] → [expected]
 ````
+
+Every task ends with a `Done when` block: one to three checks, each a runnable command or an observable result with its expected outcome. `/verify` runs these lines, and a check nobody can run does not belong there.
 
 **Graph metadata lives in the plan-graph block — not in the task sections.** The block's `TASK <id>` line is the only carrier of layer, deps, covers, grain and verify. Consumers grep it by id: `grep "^TASK 7 |" docs/superpowers/plans/<plan>.md`. The validator enforces id↔`### Task N:` heading sync, so id lookup is reliable; a per-task Graph line would be a second hand-synced list — never add one.
 
@@ -284,7 +290,7 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 
-**4. TDD & test-plan completeness:** Does every task that writes code have a failing-test-first step? Is the `## Test Plan & Verification` section present with a concrete coverage target, critical paths, edge cases, and exact verification commands? If any task ships code with no test, fix it.
+**4. TDD & test-plan completeness:** Does every task that writes code have a failing-test-first step? Is the `## Test Plan & Verification` section present with a concrete coverage target, critical paths, edge cases, and exact verification commands? If any task ships code with no test, fix it. Does every task end with a `Done when` block whose checks a stranger could run?
 
 **5. Principles check (DRY / SOLID / YAGNI):** For each new unit, can you name its single responsibility (SRP) and the existing helper it reuses (DRY)? Any duplicated logic across tasks, god-object, or speculative extensibility (YAGNI)? Fix or justify inline.
 

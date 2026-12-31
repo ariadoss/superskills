@@ -104,6 +104,13 @@ Skip any step = lying, not verifying
 ❌ "Tests pass, phase complete"
 ```
 
+**Done-when checks (plans and tickets):**
+```
+✅ Run each `Done when` line from the task or ticket → quote its output → tick it only on the expected result
+❌ "All Done-when items satisfied" without one command's output per line
+```
+A check you cannot run (a missing tool or service) is not done. Say which one and why.
+
 **Agent delegation:**
 ```
 ✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
