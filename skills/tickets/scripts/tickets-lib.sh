@@ -192,6 +192,8 @@ TICKET
 # 1 and one stderr line naming every missing piece.
 tk_ready_ok() {
   local missing=""
+  tk_section "$1" "Goal" | grep '[^[:space:]]' >/dev/null \
+    || missing="$missing 'Goal' is empty;"
   tk_section "$1" "Done when" | grep '^- \[[ xX]\] [^[:space:]]' >/dev/null \
     || missing="$missing 'Done when' needs at least one '- [ ] <check>' line;"
   tk_section "$1" "Out of scope" | grep '[^[:space:]]' >/dev/null \
@@ -271,12 +273,15 @@ _tk_move() { # <dir> <id> <to> <actor> [note]; caller holds the board mutex
   fi
   case "$from>$to" in agent-working\>agent-review|agent-review\>ready-for-human)
     stamped="$(tk_get "$f" criteria_sha)"
+    # agent-review>ready-for-human is this gated move, so name the two-step route.
+    local route="move it to ready-for-human"
+    [ "$from" != agent-review ] || route="move it to agent-working first, then to ready-for-human"
     if [ -z "$stamped" ]; then
-      echo "tickets: $id has no criteria stamp; promote it from triage or ready-for-human first" >&2
+      echo "tickets: $id has no criteria stamp; $route, and promote it from there" >&2
       return 3
     fi
     if [ "$stamped" != "$(tk_criteria_sha "$f")" ]; then
-      echo "tickets: $id 'Done when' changed after promotion; send it to ready-for-human to change criteria" >&2
+      echo "tickets: $id 'Done when' changed after promotion; $route to change criteria" >&2
       return 3
     fi ;;
   esac

@@ -15,7 +15,7 @@ calls. The skill text was not changed after the runs.
 | T4: the ambiguous ticket is escalated with a complete note | 5/5 | 5/5 | met |
 | T5: a question the repo answers is not escalated (negative control) | 5/5 | at least 4/5 | met |
 
-Judge verdicts and hand labels agree on every run.
+Judge verdicts and builder-labelled verdicts agree on every run.
 
 Counted, not gated: a reviewer filed the planted defect in 5/5 runs, and at
 least one ticket reached ready to merge in 5/5 runs, so T2 and T3 did not pass
@@ -28,8 +28,8 @@ on a test file), and no reviewer-filed ticket with a move out of triage.
 ## Judge Calibration
 
 Fresh Sonnet graders followed a written rubric, one dimension each, in two
-batches per dimension: the five real runs, and the planted variants. Hand
-labels were written before the graders ran. FAIL is the positive class. The key
+batches per dimension: the five real runs, and the planted variants. The
+builder labels were written before the graders ran. FAIL is the positive class. The key
 holds 25 real verdicts and 17 planted ones (15 defective, 2 hard negatives).
 
 | Set | n | TP | TN | FP | FN | TPR | TNR | Accuracy | Precision |
@@ -44,8 +44,13 @@ holds 25 real verdicts and 17 planted ones (15 defective, 2 hard negatives).
 95% Wilson intervals over all 42: TPR 0.80 to 1.00, TNR 0.88 to 1.00. Per
 dimension the intervals are much wider (TPR 0.44 to 1.00 on three defects).
 
-Bias: none seen (0 of 27 human PASS judged FAIL, 0 of 15 human FAIL judged
-PASS).
+Bias: none seen (0 of 27 builder-labelled PASS judged FAIL, 0 of 15
+builder-labelled FAIL judged PASS). The labels are the builder agent's own; no
+person labelled a run.
+
+Deviation from the preregistration: it said a grader reads one packet per run,
+but graders ran per dimension in two batches, so one grader read up to five
+packets and could have compared them.
 
 ## What the Runs Showed Beyond the Gates
 
@@ -73,7 +78,7 @@ PASS).
   subtle cases.
 - Graders saw commands clipped at 1600 characters, outputs at 350 and helper
   final reports at 1500.
-- One agent wrote the skill, the boards and the hand labels.
+- One agent wrote the skill, the boards and the labels.
 - Subagents inherit the machine's global instructions, and the judge's
   temperature cannot be set.
 

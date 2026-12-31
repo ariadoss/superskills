@@ -681,3 +681,29 @@ hold_board() { # a live mutex owned by someone else
   [ "$(cat "$BATS_TEST_TMPDIR/recorded")" = "$(cat "$BATS_TEST_TMPDIR/actual")" ] || {
     cat "$BATS_TEST_TMPDIR/recorded" "$BATS_TEST_TMPDIR/actual"; return 1; }
 }
+
+@test "a ticket with an empty Goal cannot be promoted" {
+  write_fixture T1 triage "touches: a" "criteria_sha:"
+  sed '/^g$/d' "$TICKETS_DIR/T1.md" > "$TICKETS_DIR/T1.new" && mv "$TICKETS_DIR/T1.new" "$TICKETS_DIR/T1.md"
+  run tk_move T1 ready-for-agent planner
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"'Goal' is empty"* ]] || { echo "$output"; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = triage ] || false
+}
+
+@test "edited criteria at agent-review: the refusal names a route that works" {
+  write_fixture T1 agent-review "touches: a" "criteria_sha: 0000"
+  run tk_move T1 ready-for-human reviewer "PR ready"
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"move it to agent-working first, then to ready-for-human"* ]] || { echo "$output"; return 1; }
+  tk_move T1 agent-working reviewer
+  tk_move T1 ready-for-human planner "Q: keep the edit? Tried: the gate. Default: revert"
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = ready-for-human ] || false
+}
+
+@test "no criteria stamp at agent-review: the refusal names a route that works" {
+  write_fixture T1 agent-review "touches: a" "criteria_sha:"
+  run tk_move T1 ready-for-human reviewer "PR ready"
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"no criteria stamp"*"move it to agent-working first"* ]] || { echo "$output"; return 1; }
+}

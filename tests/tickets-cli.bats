@@ -35,7 +35,7 @@ setup() {
   cd "$REPO"
   f="$("$CLI" new "needs a call" P1 planner "" "a")"
   # fill the sections so it can be promoted
-  awk '/^## Done when/{print;print "- [ ] `true` exits 0";next} /^## Out of scope/{print;print "nothing";next} {print}' "$f" > "$f.n" && mv "$f.n" "$f"
+  awk '/^## Goal/{print;print "retry";next} /^## Done when/{print;print "- [ ] `true` exits 0";next} /^## Out of scope/{print;print "nothing";next} {print}' "$f" > "$f.n" && mv "$f.n" "$f"
   id="$(basename "$f" .md)"
   "$CLI" move "$id" ready-for-agent planner
   "$CLI" claim w1 >/dev/null

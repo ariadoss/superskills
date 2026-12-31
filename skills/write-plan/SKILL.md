@@ -227,7 +227,7 @@ git commit -m "feat: add specific feature"
 - [ ] [observable result a reviewer can check] → [expected]
 ````
 
-Every task ends with a `Done when` block: one to three checks, each a runnable command or an observable result with its expected outcome. `/verify` runs these lines, and a check nobody can run does not belong there.
+Every task ends with a `Done when` block: one to three checks, each a runnable command or an observable result with its expected outcome. `/verify` runs these lines, and a check nobody can run does not belong there. The graph line's `verify:` is the one command among them that the executor runs to close the task, so `verify:` repeats one of the `Done when` commands; the other checks are what `/verify` grades on top.
 
 **Graph metadata lives in the plan-graph block — not in the task sections.** The block's `TASK <id>` line is the only carrier of layer, deps, covers, grain and verify. Consumers grep it by id: `grep "^TASK 7 |" docs/superpowers/plans/<plan>.md`. The validator enforces id↔`### Task N:` heading sync, so id lookup is reliable; a per-task Graph line would be a second hand-synced list — never add one.
 
