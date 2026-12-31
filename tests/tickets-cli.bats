@@ -117,3 +117,41 @@ sparse_worktree() { # <repo to add it to>
   run bash -c "cd '$BATS_TEST_TMPDIR/sp' && '$CLI' path"
   [ "$output" = "$(cd "$BATS_TEST_TMPDIR/proj" && pwd -P)/.superpowers/tickets" ] || { echo "$output"; return 1; }
 }
+
+# Ticket text is data: a byte that is not valid UTF-8 (latin-1 é) must survive
+# every path under a UTF-8 locale.
+_bad_byte_ticket() { # sets f and id; the ticket is promotable
+  export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+  cd "$REPO"
+  f="$("$CLI" new "$(printf 'caf\351 retry')" P1 planner "" "a")"
+  LC_ALL=C awk '/^## Goal/{print;print "retry";next} /^## Done when/{print;print "- [ ] `true` exits 0";next} /^## Out of scope/{print;print "nothing";next} {print}' "$f" > "$f.n" && mv "$f.n" "$f"
+  id="$(basename "$f" .md)"
+}
+
+@test "a non-UTF-8 byte does not blank the board or block promote and claim" {
+  _bad_byte_ticket
+  run "$CLI" ls
+  [ "$status" -eq 0 ] || false
+  [[ "$output" == *"$id"* ]] || { echo "ls: $output"; return 1; }
+  run "$CLI" move "$id" ready-for-agent planner
+  [ "$status" -eq 0 ] || { echo "move: $output"; return 1; }
+  run "$CLI" claim w1
+  [ "$status" -eq 0 ] || { echo "claim: $output"; return 1; }
+}
+
+@test "log keeps a non-UTF-8 byte instead of truncating the note" {
+  _bad_byte_ticket
+  "$CLI" log "$id" w1 "$(printf 'before caf\351 after')"
+  LC_ALL=C grep -q "$(printf 'before caf\351 after')" "$f" || { LC_ALL=C tail -2 "$f"; return 1; }
+}
+
+@test "a criteria edit after a non-UTF-8 byte still blocks review" {
+  _bad_byte_ticket
+  LC_ALL=C awk '/^- \[ \] `true`/{print; printf "- [ ] caf\351\n- [ ] `false` exits 1\n"; next} {print}' "$f" > "$f.n" && mv "$f.n" "$f"
+  "$CLI" move "$id" ready-for-agent planner
+  "$CLI" claim w1 "$id" >/dev/null
+  LC_ALL=C sed 's/`false` exits 1/`true` exits 0/' "$f" > "$f.n" && mv "$f.n" "$f"
+  run "$CLI" move "$id" agent-review w1
+  [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"changed after promotion"* ]] || { echo "$output"; return 1; }
+}

@@ -11,6 +11,10 @@
 # a self-ignoring .gitignore: tickets stay out of commits by default.
 # Unit-tested in tests/tickets-lib.bats. bash 3.2 compatible.
 
+# Ticket text is bytes. Under a UTF-8 locale macOS awk, sort, tr and sed abort
+# on one invalid byte, which emptied `ls` and truncated `log` with exit 0.
+export LC_ALL=C
+
 TK_LEASE_SECONDS="${TK_LEASE_SECONDS:-28800}"
 TK_REVIEW_CAP="${TK_REVIEW_CAP:-3}"
 
