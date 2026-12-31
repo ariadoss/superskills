@@ -359,12 +359,6 @@ _tk_free() {
   ' "${TK_FILES[@]}"
 }
 
-# tk_touches_free <id> — 0 if no active ticket's touches overlap this one's.
-tk_touches_free() {
-  local dir; dir="$(tk_dir)" || return
-  [ -n "$(_tk_free "$dir" "$1")" ]
-}
-
 _tk_try_claim() { # <dir> <id> <actor>; caller holds the mutex and ran _tk_free
   local f="$1/$2.md" lock="$1/.locks/$2"
   [ -f "$f" ] && [ "$(tk_get "$f" state)" = ready-for-agent ] || return 1
