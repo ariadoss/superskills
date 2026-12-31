@@ -11,7 +11,8 @@
 3. **Verify:** re-run `/defense` on the same files; the finding must be gone.
 
 **`/iac-scan` (when infra/deploy config changed).** Trigger on `Dockerfile`,
-`docker-compose*`, `*.tf`/`*.tfvars`, k8s/Helm manifests, `.github/workflows/**`,
+`docker-compose*`, `*.tf`/`*.tfvars`, Pulumi (`Pulumi*.yaml`, `*.ts` importing
+`@pulumi/`), `*.bicep`, k8s/Helm manifests, `.github/workflows/**`,
 `.gitlab-ci.yml`, `Jenkinsfile`, nginx/cloud config (see `/iac-scan`'s trigger
 section for the authoritative list). Audit with the local static linters, **fix**
 CRITICAL/HIGH misconfigs (root container → non-root user, `0.0.0.0/0` ingress →

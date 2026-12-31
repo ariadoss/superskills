@@ -269,6 +269,8 @@ Each agent works independently and spawns subagents. Exponentially faster than p
 
 A PreToolUse hook also scans every `git push` Claude runs. It blocks the push when an unpushed local commit holds a secret, using its own gitleaks config so a repo's allowlist cannot hide a key. It needs `gitleaks` installed and skips with a note when it is missing. Bypass once with `SECRETS_PREPUSH=0`. It covers pushes Claude runs; terminal pushes stay with the git pre-push hook.
 
+**Git pre-push hook for your own repos (opt-in).** `./setup --git-hooks <repo>` installs a real git hook, so it covers pushes from a terminal or any tool. It scans the commits being sent with gitleaks (new branches included, and secrets added while resolving a merge; repo attributes and `.gitleaksignore` cannot hide one; commit and tag messages are not scanned), keeps any existing pre-push hook as `pre-push.chained` and still runs it, and installs nothing where the hooks directory is inside the work tree (husky) or shared through `core.hooksPath`; it prints how to call `scripts/prepush-gate.sh` yourself instead. Without `gitleaks` installed it warns and lets the push through. `./setup --qa-gate <repo>` also refuses pushes to `main` or `develop` unless `/qa-full` recorded a SHIP-READY pass for that exact commit (turn it off with `git config --unset superskills.qaGate`). Bypass once with `SECRETS_PREPUSH=0`, `QA_GATE=0` or `--no-verify`. The hook points at this checkout, so re-run the command if you move it. To remove it, move `pre-push.chained` back to `pre-push`, or delete `pre-push` if there is none.
+
 ### 6. Ship
 
 > **Gate the feature before you ship it.** The commands in steps 3–5 are run

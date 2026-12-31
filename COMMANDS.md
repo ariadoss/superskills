@@ -62,7 +62,7 @@ Core skills live in the default `coding` pack; `content` and `startup` are the o
 | `/pentest` | Authorized security testing — in-harness pipeline by default; clearwing optional: agent-driven on the session via the bundled bridge (no provider spend; session tokens only), MCP network machinery, or provider-driven runs (billed, ask-first); against a live authorized web app, vendored Shannon (Mode 5) attacks it agent-driven on the session and keeps only PoC-proven findings |
 | `/fuzz` | Web fuzzing via ffuf |
 | `/defense` | Defense-in-depth: OWASP Top 10, secrets, auth, encryption |
-| `/iac-scan` | Infrastructure-as-Code security scan: Dockerfiles, docker-compose, Terraform, Kubernetes/Helm, CI/CD workflows; flags root containers, open ingress, wildcard IAM, exposed secrets |
+| `/iac-scan` | Infrastructure-as-Code security scan: Dockerfiles, docker-compose, Terraform, Pulumi, Bicep, Kubernetes/Helm, CI/CD workflows; flags root containers, open ingress, wildcard IAM, exposed secrets; `drift` compares live settings and ports with the code, read-only and only when asked |
 | `/vet-skill` | Vets a third-party skill, plugin or MCP server before install: a read-only scanner plus a reviewer pass that ends in a block, caution or clean verdict with cited lines |
 
 ### Startup

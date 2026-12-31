@@ -182,7 +182,7 @@ selection across every supported tool.
 | `/vet-skill` | Vets a third-party skill, plugin or MCP server before install: a read-only scanner plus a reviewer pass that ends in a block, caution or clean verdict with cited lines; not for your own diff (use `/defense` or `/code-review`) or a running app (use `/pentest`) |
 | `/fuzz` | Web fuzzing via [ffuf](https://github.com/ffuf/ffuf) |
 | `/defense` | Defense-in-depth: OWASP Top 10, secrets, auth, encryption |
-| `/iac-scan` | Infrastructure-as-Code security scan: Dockerfiles, Terraform, Kubernetes/Helm, CI/CD workflows |
+| `/iac-scan` | Infrastructure-as-Code security scan: Dockerfiles, Terraform, Pulumi, Bicep, Kubernetes/Helm, CI/CD workflows; opt-in read-only live-versus-code drift check |
 
 ### Startup (from [slavingia/skills](https://github.com/slavingia/skills))
 | Command | Description |

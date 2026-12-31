@@ -122,6 +122,27 @@ HEAD before fixes: <sha>  HEAD after: <sha>  Fix commits: K
 - `/finish-branch` → `/ship` — (only if VERDICT is SHIP-READY)
 ```
 
+## Record the Verdict for the Push Gate
+
+A repo can opt into a git pre-push gate that refuses pushes to `main` or
+`develop` without a recorded pass for that exact commit. After the report is
+written and every commit is made, find the script (trusted install first, the
+repo under review only when no install has it) and record the result:
+
+```bash
+for d in "$SUPERSKILLS_DIR" ~/Sites/superskills ~/.claude/skills/superskills ~/.codex/skills/superskills .; do
+  [ -n "$d" ] && [ -x "$d/scripts/qa-stamp.sh" ] && { qa="$d"; break; }
+done
+# SHIP-READY only:
+"$qa/scripts/qa-stamp.sh" record "$(git rev-parse HEAD)" qa-full-reports/<report>.md
+# NOT READY:
+"$qa/scripts/qa-stamp.sh" revoke "$(git rev-parse HEAD)"
+```
+
+Never record anything but this run's SHIP-READY verdict on the commit it
+verified. If `record` refuses (uncommitted changes), say so in the summary: the
+gate will block the push.
+
 Print the verdict, the fixed count, the remaining-blocker count, and a 5-line
 summary to the chat.
 

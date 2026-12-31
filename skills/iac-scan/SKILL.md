@@ -1,14 +1,14 @@
 ---
 name: iac-scan
-version: 1.0.0
+version: 1.1.0
 description: |
   Infrastructure-as-Code security scan for changed deploy config — Dockerfiles,
-  docker-compose, Terraform, Kubernetes/Helm, and CI/CD workflows. Flags
+  docker-compose, Terraform, Pulumi, Bicep, Kubernetes/Helm, and CI/CD. Flags
   misconfigurations and exposed secrets (root containers, open ingress, wildcard
   IAM, privileged pods, untrusted CI triggers). Static diff-scoped analysis (safe
   to auto-run); uses tfsec/checkov/hadolint/actionlint when present. Use when asked
   to "scan infra", "IaC scan", "check the Dockerfile/terraform/k8s", "CI security",
-  or after changing deploy/infra config.
+  or after changing deploy/infra config. Live-versus-code drift only on request.
 triggers:
   - iac scan
   - scan infra
@@ -17,7 +17,7 @@ triggers:
   - terraform security
   - kubernetes security
   - ci security review
-argument-hint: '<optional: paths/globs to scope (defaults to changed infra files)>'
+argument-hint: '<optional: paths/globs to scope (defaults to changed infra files); "drift" to also compare live settings>'
 allowed-tools:
   - Bash
   - Read
@@ -62,6 +62,8 @@ checks instead and recommend the networked scan separately.
 
 - Containers: `Dockerfile`, `*.dockerfile`, `docker-compose*.y*ml`, `.dockerignore`
 - Terraform: `*.tf`, `*.tfvars`
+- Pulumi (TypeScript): `Pulumi.yaml`, `Pulumi.*.yaml`, and any `*.ts` that imports `@pulumi/`
+- Bicep: `*.bicep`, `*.bicepparam`
 - Kubernetes / Helm: `*.y*ml` with `kind:` under `k8s/`, `manifests/`, `charts/`,
   `helm/`, or `deploy/`
 - CI/CD: `.github/workflows/**`, `.gitlab-ci.yml`, `Jenkinsfile`, `*.circleci/*`
@@ -83,6 +85,16 @@ unnecessary `EXPOSE`; `--no-install-recommends`/cleaned caches. *(hadolint)*
 encryption at rest + in transit enabled; no hardcoded secrets/keys; remote state
 with locking; logging/versioning on. *(tfsec / checkov)*
 
+**Pulumi / Bicep** — the same questions as Terraform, in their own words:
+`securityRules` / `ingress` open to `*` or `0.0.0.0/0`; `publicNetworkAccess` or
+public ACLs on storage, databases and vaults; TLS minimums and `httpsOnly`;
+wildcard or owner-level role assignments; keys used where a managed identity
+would do. Pulumi: a secret passed as a plain string rather than
+`config.requireSecret` / `pulumi.secret`, or plaintext in `Pulumi.*.yaml`.
+Bicep: a secret parameter without `@secure()`, a secret in an `output`,
+`listKeys()` results copied into app settings.
+*(checkov covers Bicep; `bicep lint` / `az bicep lint` when installed)*
+
 **Kubernetes / Helm** — `runAsNonRoot`, drop `privileged`/`allowPrivilegeEscalation`;
 no `hostPath`/`hostNetwork`/`hostPID`; resource `limits`/`requests` set;
 `readOnlyRootFilesystem`; no `default` ServiceAccount with broad RBAC / `cluster-admin`;
@@ -100,6 +112,15 @@ no directory listing; no server tokens leaking versions.
 ## Steps
 
 1. **Scope** — resolve changed infra files (or `$ARGUMENTS`). None → stop.
+   **Inventory the declared resources** in them (the script sits in this skill's
+   folder, the "Base directory for this skill" line):
+   `python3 <skill-dir>/tools/resources.py <files…>` prints `file:line`, flavor,
+   type and name for Terraform, Bicep, Pulumi, Kubernetes and compose. Review
+   **each listed resource** by what it is (network rule, storage, database,
+   identity, compute, secret store), whether or not the lists above name its
+   type: exposure, identity, encryption, secrets, logging. It reads text only, so
+   resources built by custom components or helper functions are not listed: read
+   those files too.
 2. **Tool pass** — for each file type, if the matching scanner is installed, run it
    scoped to the changed files and capture findings verbatim. Note which tools ran.
 3. **Signature pass** — for file types with no installed scanner, Grep/Read for the
@@ -108,6 +129,35 @@ no directory listing; no server tokens leaking versions.
    `AKIA…`, private keys, tokens, `password=`/`secret=` literals. (Complements
    `/defense`'s app-code secret scan.)
 5. **Report** — group by severity; smallest fix per finding as a diff.
+
+## Live-versus-code drift (opt-in)
+
+Only when the user asks for it ("drift", "compare with live") and says which
+environment. It is never part of the auto-run or of another skill's pipeline,
+because it uses their cloud or host credentials.
+
+- **Read-only commands only:** `list` / `show` / `describe` / `get` / `inspect`
+  (`az … list|show`, `aws … describe-*|get-*|list-*`, `gcloud … list|describe`,
+  `kubectl get`, `docker inspect`). Never create, set, update, restart or delete.
+- **Live values must never reach the chat, a file or a log.** Pipe the command
+  through `jq` straight into the tool, with `set -o pipefail`. Never run it on its
+  own, `cat` or `tee` it, or turn on `set -x`. Keep jq's `2>/dev/null`: its
+  error messages quote the input.
+- **Declared side:** write `declared.json` from the code: resource names, ports
+  with sources, and setting **names** (never values).
+
+```bash
+set -o pipefail
+<read-only command> | jq '{resources: [{name: "api", env: "prod",
+    settings: <name/value or name/secretRef pairs>, ports: <port/source pairs>}]}' 2>/dev/null \
+  | python3 <skill-dir>/tools/drift.py --declared declared.json --live -
+```
+
+It reports ports open live but not declared, sensitive ports open to the world,
+settings present live but not declared (and the reverse), literal secrets where a
+reference belongs, and one secret serving two purposes (compared by a per-run
+keyed hash). Exit 2 means it could not read the data: report that, never "clean".
+Do not re-run a command by hand to "see" a flagged value.
 
 ## Report format
 
@@ -130,6 +180,7 @@ Scanners run: hadolint ✓ / tfsec ✗ (signature mode) / actionlint ✓ …
 
 - Claiming a misconfig without quoting the directive and naming the risk.
 - Scanning the whole repo instead of the changed infra files.
+- Printing a live setting's value, or changing anything live during a drift check.
 - Applying fixes or rewriting manifests — this scans and drafts; the user applies.
 - Treating a pinning/style nit as CRITICAL, or burying an open-to-the-world port.
 
