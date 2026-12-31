@@ -162,3 +162,20 @@ _bad_byte_ticket() { # sets f and id; the ticket is promotable
   "$CLI" log "$(basename "$f" .md)" "$(printf 'w1\n## Done when')" note
   [ "$(grep -c '^## Done when' "$f")" -eq 1 ] || { cat "$f"; return 1; }
 }
+
+@test "claiming a named ticket that is not ready exits 4 and leaves no lock" {
+  cd "$REPO"
+  f="$("$CLI" new "still in triage" P2 planner)"
+  run "$CLI" claim w1 "$(basename "$f" .md)"
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"is not claimable"* ]] || false
+  [ ! -d "$REPO/.superpowers/tickets/.locks/$(basename "$f" .md)" ] || false
+}
+
+@test "outside a git repository the board is refused with exit 2" {
+  mkdir "$BATS_TEST_TMPDIR/plain"
+  cd "$BATS_TEST_TMPDIR/plain"
+  GIT_CEILING_DIRECTORIES="$BATS_TEST_TMPDIR" run "$CLI" ls
+  [ "$status" -eq 2 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"not inside a git repository"* ]] || false
+}
