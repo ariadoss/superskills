@@ -76,3 +76,44 @@ setup() {
   run bash -c "cd '$BATS_TEST_TMPDIR/subwt' && '$CLI' path"
   [ "$output" = "$(cd "$REPO/sub" && pwd -P)/.superpowers/tickets" ] || { echo "$output"; return 1; }
 }
+
+@test "show rejects an id that is not a plain name" {
+  cd "$REPO"
+  f="$("$CLI" new "t" P2 planner)"
+  run "$CLI" show "../tickets/$(basename "$f" .md)"
+  [ "$status" -eq 2 ] || { echo "$output"; return 1; }
+  run "$CLI" show ""
+  [ "$status" -eq 2 ] || false
+}
+
+sparse_worktree() { # <repo to add it to>
+  git -C "$1" worktree add -q "$BATS_TEST_TMPDIR/sp" -b sp
+  git -C "$BATS_TEST_TMPDIR/sp" sparse-checkout set nothing
+}
+
+@test "a sparse linked worktree of a submodule still finds the board" {
+  git init -q "$BATS_TEST_TMPDIR/dep" && git -C "$BATS_TEST_TMPDIR/dep" commit -q --allow-empty -m i
+  git -C "$REPO" -c protocol.file.allow=always submodule add -q "$BATS_TEST_TMPDIR/dep" sub
+  sparse_worktree "$REPO/sub"
+  # git moves core.worktree into config.worktree once worktreeConfig is on
+  local common="$REPO/.git/modules/sub" wt
+  wt="$(git config --file "$common/config" core.worktree || true)"
+  if [ -n "$wt" ]; then
+    git config --file "$common/config.worktree" core.worktree "$wt"
+    git config --file "$common/config" --unset core.worktree
+  fi
+  run bash -c "cd '$BATS_TEST_TMPDIR/sp' && '$CLI' path"
+  [ "$output" = "$(cd "$REPO/sub" && pwd -P)/.superpowers/tickets" ] || { echo "$output"; return 1; }
+}
+
+@test "a sparse linked worktree of a bare repo still finds the board" {
+  git clone -q --bare "$REPO" "$BATS_TEST_TMPDIR/proj/.bare"
+  sparse_worktree "$BATS_TEST_TMPDIR/proj/.bare"
+  local common="$BATS_TEST_TMPDIR/proj/.bare"
+  if [ "$(git config --file "$common/config" core.bare || true)" = true ]; then
+    git config --file "$common/config.worktree" core.bare true
+    git config --file "$common/config" --unset core.bare
+  fi
+  run bash -c "cd '$BATS_TEST_TMPDIR/sp' && '$CLI' path"
+  [ "$output" = "$(cd "$BATS_TEST_TMPDIR/proj" && pwd -P)/.superpowers/tickets" ] || { echo "$output"; return 1; }
+}

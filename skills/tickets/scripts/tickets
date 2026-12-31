@@ -27,7 +27,7 @@ cmd="${1:-}"; [ $# -gt 0 ] && shift
 case "$cmd" in
   new)   [ $# -ge 3 ] || usage; tk_new "$@" ;;
   ls)    tk_ls "${1:-}" ;;
-  show)  [ $# -eq 1 ] || usage; d="$(tk_dir)" || exit
+  show)  [ $# -eq 1 ] || usage; _tk_valid_id "$1" || exit; d="$(tk_dir)" || exit
          [ -f "$d/$1.md" ] || { echo "tickets: no ticket $1" >&2; exit 2; }
          cat "$d/$1.md" ;;
   path)  tk_dir ;;

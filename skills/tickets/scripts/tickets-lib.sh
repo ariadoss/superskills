@@ -25,6 +25,14 @@ tk_now() {
   fi
 }
 
+# _tk_common_config <common dir> <key> — read the repo's own config. With
+# extensions.worktreeConfig (sparse checkout turns it on) git moves core.bare
+# and core.worktree into config.worktree.
+_tk_common_config() {
+  git config --file "$1/config.worktree" "$2" 2>/dev/null \
+    || git config --file "$1/config" "$2" 2>/dev/null
+}
+
 # _tk_main_root — print the directory that holds the shared board: the main
 # worktree's root. The git common dir is <root>/.git only in a plain checkout;
 # a submodule's lives under the superproject's .git/modules and records its
@@ -34,10 +42,10 @@ _tk_main_root() {
   common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
     || { echo "tickets: not inside a git repository" >&2; return 2; }
   case "$common" in */.git) dirname "$common"; return ;; esac
-  wt="$(git config --file "$common/config" core.worktree 2>/dev/null)"
+  wt="$(_tk_common_config "$common" core.worktree)"
   if [ -n "$wt" ]; then ( cd "$common" && cd "$wt" && pwd -P ); return; fi
   # Bare repo with linked worktrees: they share the directory around it.
-  if [ "$(git config --file "$common/config" core.bare 2>/dev/null)" = true ]; then
+  if [ "$(_tk_common_config "$common" core.bare)" = true ]; then
     dirname "$common"; return
   fi
   gitdir="$(git rev-parse --path-format=absolute --git-dir 2>/dev/null)"
@@ -57,6 +65,22 @@ tk_dir() {
   mkdir -p "$d/.locks" || return 2
   [ -f "$d/.gitignore" ] || printf '*\n' > "$d/.gitignore"
   printf '%s\n' "$d"
+}
+
+# _tk_valid_id <id> — an id names one file in the board, never a path.
+_tk_valid_id() {
+  case "$1" in ""|*/*|.*) echo "tickets: bad ticket id '$1'" >&2; return 2 ;; esac
+}
+
+# _tk_files <dir> — set TK_FILES to the readable ticket files; 1 if none. awk
+# aborts on a dangling link or unreadable file, which would blank the board.
+_tk_files() {
+  local f
+  TK_FILES=()
+  for f in "$1"/*.md; do
+    [ -f "$f" ] && [ -r "$f" ] && TK_FILES[${#TK_FILES[@]}]="$f"
+  done
+  [ "${#TK_FILES[@]}" -gt 0 ]
 }
 
 # tk_get <file> <key> — value of a front-matter key (empty if absent).
@@ -204,6 +228,7 @@ _tk_active() { case "$1" in agent-working|agent-review) return 0 ;; esac; return
 # section). Newlines in the text become spaces: the log is one line per entry,
 # and a note must not be able to add headings to the ticket.
 tk_log() {
+  _tk_valid_id "${1:-}" || return
   local dir; dir="$(tk_dir)" || return
   _tk_locked "$dir" _tk_log "$dir" "$@"
 }
@@ -219,6 +244,7 @@ _tk_log() { # <dir> <id> <actor> <text>; caller holds the board mutex
 # tk_move <id> <to> <actor> [note] — validated transition.
 # Exit: 0 moved, 2 bad input / missing ticket, 3 refused by a rule.
 tk_move() {
+  _tk_valid_id "${1:-}" || return
   local dir; dir="$(tk_dir)" || return
   _tk_locked "$dir" _tk_move "$dir" "$@"
 }
@@ -263,9 +289,8 @@ _tk_move() { # <dir> <id> <to> <actor> [note]; caller holds the board mutex
 # One awk pass over the board, however many tickets it holds.
 tk_ls() {
   local dir; dir="$(tk_dir)" || return
-  set -- "${1:-}" "$dir"/*.md
-  [ -f "$2" ] || return 0
-  awk -v want="$1" '
+  _tk_files "$dir" || return 0
+  awk -v want="${1:-}" '
     function emit() {
       if (seen && (want=="" || v["state"]==want))
         printf "%s\t%s\t%s\t%s\n", v["id"], v["state"], v["priority"], v["title"]
@@ -274,7 +299,7 @@ tk_ls() {
     fm && $0=="---" { fm=0 }
     fm && (i=index($0, ": ")) { k=substr($0, 1, i-1); if (!(k in v)) v[k]=substr($0, i+2) }
     END { emit() }
-  ' "${@:2}" | sort
+  ' "${TK_FILES[@]}" | sort
 }
 
 # _tk_free <dir> [id] — the overlap guard, in one pass over the board. Print
@@ -285,8 +310,7 @@ tk_ls() {
 # systems ignore it too). Paths are split by awk, so app/[id] is never globbed.
 _tk_free() {
   local dir="$1" want="${2:-}"
-  set -- "$dir"/*.md
-  [ -f "$1" ] || return 0
+  _tk_files "$dir" || return 0
   awk -v want="$want" '
     function norm(p) {
       p=tolower(p); gsub(/\/+/, "/", p)
@@ -323,7 +347,7 @@ _tk_free() {
         if (!busy) printf "%s\t%s\n", prio[i], name[i]
       }
     }
-  ' "$@"
+  ' "${TK_FILES[@]}"
 }
 
 # tk_touches_free <id> — 0 if no active ticket's touches overlap this one's.
@@ -342,8 +366,9 @@ _tk_try_claim() { # <dir> <id> <actor>; caller holds the mutex and ran _tk_free
 }
 
 # The board mutex (.locks/.board) serializes every check-then-write. It holds
-# `at` (wall-clock stamp, never TK_NOW_EPOCH) and `owner` (its holder's token).
-# A mutex older than 30 s is a crashed holder's: clear it. So is one seen
+# `at` (wall-clock stamp, never TK_NOW_EPOCH), `owner` (its holder's token) and
+# `pid`. A mutex whose holder process is alive is never cleared, however old.
+# Otherwise one older than 30 s is a crashed holder's: clear it. So is one seen
 # without its stamp for 1 s running (crash between the mkdir and the write);
 # the count restarts whenever a stamp is seen, so a long queue never clears a
 # new holder's mutex.
@@ -362,6 +387,14 @@ _tk_break_stale() {
   rmdir "$b"
 }
 
+# _tk_holder_alive <mutex> — 0 if the recorded holder process still runs.
+_tk_holder_alive() {
+  local pid; pid="$(cat "$1/pid" 2>/dev/null)"
+  # kill -0 0 and non-numbers must not count as a live holder.
+  case "$pid" in ""|0*|*[!0-9]*) return 1 ;; esac
+  kill -0 "$pid" 2>/dev/null
+}
+
 _tk_board_lock() { # <dir>
   local m="$1/.locks/.board" i=0 bare=0 at stale
   mkdir -p "$1/.locks"
@@ -375,12 +408,14 @@ _tk_board_lock() { # <dir>
       *[!0-9]*) stale=1 ;;
       *) [ $(( $(date -u +%s) - at )) -le 30 ] || stale=1 ;;
     esac
-    if [ -n "$stale" ] && _tk_break_stale "$m" "$at"; then bare=0; continue; fi
+    if [ -n "$stale" ] && ! _tk_holder_alive "$m" && _tk_break_stale "$m" "$at"; then bare=0; continue; fi
     i=$((i + 1)); [ "$i" -ge 50 ] && return 1
     sleep 0.1
   done
   TK_LOCK_TOKEN="$$.$RANDOM$RANDOM"
   printf '%s\n' "$TK_LOCK_TOKEN" > "$m/owner"
+  # $$ names the parent shell inside a subshell; ask a child for its parent.
+  ( exec sh -c 'echo "$PPID"' ) > "$m/pid"
   date -u +%s > "$m/at"
 }
 
@@ -429,6 +464,7 @@ _tk_claim_locked() { # <dir> <actor> [id]
 # tk_renew <id> <actor> — push the lease out by TK_LEASE_SECONDS; owner only,
 # and only while the ticket is active.
 tk_renew() {
+  _tk_valid_id "${1:-}" || return
   local dir; dir="$(tk_dir)" || return
   _tk_locked "$dir" _tk_renew_locked "$dir" "$@"
 }

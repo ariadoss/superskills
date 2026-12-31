@@ -630,3 +630,54 @@ hold_board() { # a live mutex owned by someone else
   [ "$(tk_claim w1)" = ZFREE ] || false
   [ "$SECONDS" -le 5 ] || { echo "claim took ${SECONDS}s"; return 1; }
 }
+
+@test "a dangling or unreadable ticket file does not blank the board" {
+  ready_fixture A P2 a
+  ln -s "$BATS_TEST_TMPDIR/nowhere" "$TICKETS_DIR/0dangling.md"
+  printf 'x\n' > "$TICKETS_DIR/0locked.md"; chmod 000 "$TICKETS_DIR/0locked.md"
+  run tk_ls ready-for-agent
+  [ "$output" = "$(printf 'A\tready-for-agent\tP2\tfixture A')" ] || { echo "$output"; return 1; }
+  run tk_claim w1
+  chmod 600 "$TICKETS_DIR/0locked.md"
+  [ "$status" -eq 0 ] && [ "$output" = A ] || { echo "$output"; return 1; }
+}
+
+@test "move, log and renew reject ids that are not plain names" {
+  ready_fixture A P2 a
+  local id
+  for id in "" ../board/A sub/A .hidden; do
+    run tk_move "$id" done planner x
+    [ "$status" -eq 2 ] || { echo "move [$id] $status $output"; return 1; }
+    run tk_log "$id" w x
+    [ "$status" -eq 2 ] || { echo "log [$id] $status $output"; return 1; }
+    run tk_renew "$id" w
+    [ "$status" -eq 2 ] || { echo "renew [$id] $status $output"; return 1; }
+  done
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = ready-for-agent ] || false
+}
+
+@test "a stale-looking mutex whose holder is still alive is not broken" {
+  ready_fixture A P2 a
+  local m="$TICKETS_DIR/.locks/.board" holder
+  mkdir -p "$m"; echo 1 > "$m/at"
+  sleep 60 3>&- & holder=$!
+  echo "$holder" > "$m/pid"
+  run tk_claim w1
+  kill "$holder"; wait "$holder" 2>/dev/null || true
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [ -d "$m" ] || false
+  # the holder is gone now, so the same mutex is stale
+  run tk_claim w1
+  [ "$status" -eq 0 ] && [ "$output" = A ] || { echo "$output"; return 1; }
+}
+
+@test "the mutex records the pid of the process holding it, subshells included" {
+  _tk_claim_locked() {
+    cat "$TICKETS_DIR/.locks/.board/pid" > "$BATS_TEST_TMPDIR/recorded"
+    ( exec sh -c 'echo "$PPID"' ) > "$BATS_TEST_TMPDIR/actual"
+  }
+  ( tk_claim w1; true ) &
+  wait
+  [ "$(cat "$BATS_TEST_TMPDIR/recorded")" = "$(cat "$BATS_TEST_TMPDIR/actual")" ] || {
+    cat "$BATS_TEST_TMPDIR/recorded" "$BATS_TEST_TMPDIR/actual"; return 1; }
+}
