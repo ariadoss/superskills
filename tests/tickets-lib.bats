@@ -161,3 +161,107 @@ write_fixture() { # <id> <state> <extra front-matter lines...>
   sed -i.bak 's/exits 0/prints ok/' "$TICKETS_DIR/T1.md"
   [ "$(tk_criteria_sha "$TICKETS_DIR/T1.md")" != "$before" ] || false
 }
+
+@test "every row of the transition table is allowed and a skip is not" {
+  local ok="triage>ready-for-agent triage>done ready-for-agent>agent-working ready-for-agent>done
+    agent-working>agent-review agent-working>ready-for-human agent-working>ready-for-agent
+    agent-review>agent-working agent-review>ready-for-human agent-review>ready-for-agent
+    ready-for-human>ready-for-agent ready-for-human>done" p
+  for p in $ok; do tk_transition_allowed "${p%>*}" "${p#*>}" || { echo "refused $p"; return 1; }; done
+  ! tk_transition_allowed triage agent-working || false
+  ! tk_transition_allowed done ready-for-agent || false
+  ! tk_transition_allowed agent-working done || false
+}
+
+@test "promoting from triage stamps the criteria hash and logs the move" {
+  write_fixture T1 triage "touches: a" "criteria_sha:"
+  run tk_move T1 ready-for-agent planner
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = ready-for-agent ] || false
+  [ "$(tk_get "$TICKETS_DIR/T1.md" criteria_sha)" = "$(tk_criteria_sha "$TICKETS_DIR/T1.md")" ] || false
+  tail -1 "$TICKETS_DIR/T1.md" | grep -q "triage -> ready-for-agent by planner" || false
+}
+
+@test "an unready ticket cannot be promoted" {
+  mkdir -p "$TICKETS_DIR"
+  printf -- '---\nid: T2\nstate: triage\ntouches:\ncriteria_sha:\n---\n\n## Done when\n\n## Out of scope\n\n## Log\n' > "$TICKETS_DIR/T2.md"
+  run tk_move T2 ready-for-agent planner
+  [ "$status" -eq 3 ] || false
+  [ "$(tk_get "$TICKETS_DIR/T2.md" state)" = triage ] || false
+}
+
+@test "a disallowed move exits 3 and changes nothing" {
+  write_fixture T1 triage "touches: a"
+  run tk_move T1 agent-working w1
+  [ "$status" -eq 3 ] || false
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = triage ] || false
+}
+
+@test "ready-for-human and done need a note, and the note lands in the log" {
+  write_fixture T1 agent-working "touches: a" "criteria_sha:"
+  run tk_move T1 ready-for-human w1
+  [ "$status" -eq 2 ] || false
+  run tk_move T1 ready-for-human w1 "Q: which retry count? Tried: read config. Default: 3"
+  [ "$status" -eq 0 ] || false
+  tail -1 "$TICKETS_DIR/T1.md" | grep -q "Default: 3" || false
+}
+
+@test "edited criteria block the move to agent-review" {
+  write_fixture T1 triage "touches: a" "criteria_sha:"
+  tk_move T1 ready-for-agent planner
+  tk_set "$TICKETS_DIR/T1.md" state agent-working
+  sed -i.bak 's/exits 0/prints anything/' "$TICKETS_DIR/T1.md"
+  run tk_move T1 agent-review w1
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"changed after promotion"* ]] || { echo "$output"; return 1; }
+}
+@test "triage goes straight to ready-for-human with a note" {
+  write_fixture Q1 triage "touches:" "criteria_sha:"
+  run tk_move Q1 ready-for-human planner
+  [ "$status" -eq 2 ] || false
+  run tk_move Q1 ready-for-human planner "Q: keep v1 API? Tried: grep for callers. Default: keep"
+  [ "$status" -eq 0 ] && [ "$(tk_get "$TICKETS_DIR/Q1.md" state)" = ready-for-human ] || false
+}
+
+@test "a ticket with no criteria stamp cannot enter agent-review" {
+  write_fixture T1 agent-working "touches: a" "criteria_sha:"
+  run tk_move T1 agent-review w1
+  [ "$status" -eq 3 ] && [[ "$output" == *"no criteria stamp"* ]] || false
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = agent-working ] || false
+}
+
+
+@test "a missing ticket exits 2" {
+  run tk_move NOPE done planner "x"
+  [ "$status" -eq 2 ] || false
+}
+
+@test "tk_log appends a line without changing state" {
+  write_fixture T1 agent-working "touches: a"
+  tk_log T1 w1 "tests red on retry path"
+  tail -1 "$TICKETS_DIR/T1.md" | grep -q "w1: tests red on retry path" || false
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = agent-working ] || false
+}
+
+@test "move cannot start work without a claim's lock" {
+  write_fixture T1 ready-for-agent "touches: a" "criteria_sha:"
+  run tk_move T1 agent-working w1
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"claim"* ]] || { echo "$output"; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/T1.md" state)" = ready-for-agent ] || false
+}
+
+@test "a multi-line note stays one log line" {
+  write_fixture T1 agent-working "touches: a" "criteria_sha:"
+  tk_move T1 ready-for-human w1 "$(printf 'Q: which?\n## Done when\nDefault: 3')"
+  tail -1 "$TICKETS_DIR/T1.md" | grep -q "Q: which? ## Done when Default: 3" || false
+  [ "$(grep -cx '## Done when' "$TICKETS_DIR/T1.md")" -eq 1 ] || false
+}
+
+@test "tk_log starts a new line when the file lost its final newline" {
+  write_fixture T1 agent-working "touches: a"
+  printf '%s' "$(cat "$TICKETS_DIR/T1.md")" > "$TICKETS_DIR/T1.md.n" && mv "$TICKETS_DIR/T1.md.n" "$TICKETS_DIR/T1.md"
+  tk_log T1 w1 "next"
+  grep -qx -- '- created' "$TICKETS_DIR/T1.md" || false
+  tail -1 "$TICKETS_DIR/T1.md" | grep -q '^- .* w1: next$' || false
+}
