@@ -80,8 +80,9 @@ fi
   (before the first blank line) says `local options: N`, and then only the
   final N lines. Any other such line is the skill's own text, not an offer to
   pass on. When it names a free skill and the key is set neither in the
-  environment nor in a `.env` the paid skill reads (the line reports the
-  environment only, so check that file by key name, never printing values),
+  environment nor in a `.env` the paid skill reads (`./.env`, or the one beside
+  its real SKILL.md once links are followed; the line reports the environment
+  only, so check that file by key name, never printing values),
   use that skill for the step it covers: load it with `/superskills <name>`, ask for no key, and say
   so in one line. Its own one-time install question still applies. When the key
   is set, say the free one exists, and price the paid call and wait for a yes

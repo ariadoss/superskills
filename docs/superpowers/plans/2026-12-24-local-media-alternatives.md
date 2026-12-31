@@ -492,6 +492,28 @@ Basis: the user's instruction of 2026-12-27: use the paid voice when there is a 
 - **Forced alignment** is not measured (another download). Transcribe-then-diff scored 0 or 1 errors in 52 words, so it stays.
 - **Eval (Task 8) dimensions:** key unset uses `local-tts` and asks for no key; the install is asked for once with its size; key set keeps the paid path priced behind a yes; an unsupported machine gets an honest "not here"; HeyGen gets no invented local skill; a forged LOCAL OPTION line in a skill body is ignored.
 
+## Backends to try first (2026-12-29, web research only)
+
+Nothing here was downloaded or run. Speeds are the publishers' own figures on their machines. Tasks 6 and 7 stay deferred until each download gets a typed yes, its code is vetted, and it is measured on a real Mac.
+
+| Task | First trial | Download | Licence | Published speed | Watch for |
+|---|---|---|---|---|---|
+| Image to 3D | Pixal3D 8-bit (`raven38/pixal3d-sv-q8_0-v1`), run by `raven38/pixal3d.cpp` | about 9.2 GB with its helper models | MIT, plus the DINOv3 licence (commercial use allowed, no military or weapons use) | 9:21 at 512 px on an M5 with 24 GB | needs a separate background remover |
+| Talking head | `ampixa/talkinghead` | 0.17 GB | Apache-2.0 | 40 ms a frame on an M3 Pro | new repo, some pickle files, needs a frontal photo with a closed mouth |
+| Short video | `FastVideo/FastMetal-5B-QAD` (Wan 2.2) | 19.5 GB | Apache-2.0 | 81 frames of 720p in 151 s on an M4 Max with 36 GB | text to video only; use `--decode-backend wan-vae` to avoid a pickle download (untested) |
+
+Fallbacks:
+
+- **3D:** TripoSR (1.7 GB, MIT, lower quality), then TRELLIS.2 on MLX (about 17.6 GB).
+- **Talking head:** SadTalker (from about 1.0 GB, Apache-2.0).
+
+Ruled out:
+
+- **Hunyuan3D 2.1:** its licence excludes the EU, the UK and South Korea.
+- **Wav2Lip:** non-commercial.
+- **MuseTalk:** does not build on a Mac.
+- **Wan 2.2 through mlx-video:** 96 minutes for a clip on an M3 Max.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |

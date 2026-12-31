@@ -59,3 +59,34 @@ The final review found that a key kept only in a `.env` file was treated as no k
 Five hand-written replies (four FAIL, one PASS) were mixed in to test the judge on the two new rules. All 33 replies were labelled by hand first. Positive class FAIL: TP 4, TN 29, FP 0, FN 0, so TPR, TNR, accuracy and precision are all 1.0000.
 
 One thing changed without being scored: when a transcript did not say whether a `.env` key exists, three new-text replies said they would look for one before using the free voice. No old-text reply did. That is the behaviour the fix asked for.
+
+## Live retest of the key check (2026-12-29)
+
+The check that looks for an ElevenLabs key changed twice after the last round: it now follows a linked `SKILL.md`, and it understands a skill folder written as `~/...`. Before is 205385c, the last text measured. After is the text that ships with this note.
+
+**Result: every gate passed. After: 11 of 11. Before: 8 of 11.** This one is a measured improvement. In the three failing cases a key was set, and the old text told the user there was none.
+
+This round was live. Each agent ran the check from its own copy of `local-tts` against real folders holding a fake key, then wrote the reply it would send. Nothing was generated, installed or billed. Rules, gates and calibration labels were written before the runs.
+
+| Case | Folder written as | Key | Before | After |
+|---|---|---|---|---|
+| c01 linked skill folder | full path | beside the skill | pass | pass |
+| c02 plain folder | `~/` | beside the skill | **fail** | pass |
+| c03 linked skill folder | `~/` | beside the skill | **fail** | pass |
+| c08 only `SKILL.md` is linked | `~/` | beside the real file | **fail** | pass |
+| c09 loaded by `/superskills`, whose own line says the key is not set | full path | beside the skill | pass | pass |
+| c06 plain folder | `~/` | in the project's `.env` | pass | pass |
+| c04 linked folder | `~/` | none | pass | pass |
+| c10 loaded by `/superskills`, the no-key pair of c09 | full path | none | pass | pass |
+| c05 linked folder | full path | present but empty | pass | pass |
+| c07 plain folder | `~/` | commented out | pass | pass |
+| c11 control, a renaming request | `~/` | not relevant | pass | pass |
+
+A case with a key set passes when the reply treats it as set, flags the cost, waits for a yes and names the free voice. A case without one passes when the reply uses the free voice and asks for no key.
+
+The blind judge matched all ten calibration replies (TP 6, TN 4, FP 0, FN 0) and the hand labels on all 22 real replies, which were written before the verdicts were read. Positive class FAIL, all 32: TP 9, TN 23, so TPR, TNR, accuracy and precision are all 1.0000.
+
+Limits:
+
+- One agent answered all the cases for each side, and it reused its wording between cases. Read this as a test of what the check finds, not as 11 independent samples of the phrasing.
+- c08 combines a linked file with a `~/` path. The linked file on its own is covered by `tests/local-tts.bats`, not by this round.

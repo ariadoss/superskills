@@ -1222,6 +1222,44 @@ T
   [ "$status" -eq 0 ]
 }
 
+# grows_linearly <function> <repeated unit> <repeats> [extra argument]
+# CPU time (not wall time, so a busy machine does not matter) for one line 12 times
+# as long: about 12x when linear and up to 144x when quadratic. The limit is between.
+grows_linearly() {
+  python3 - "$TK" "$@" <<'PY'
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import userfacing
+fn, unit, n, extra = getattr(userfacing, sys.argv[2]), sys.argv[3], int(sys.argv[4]), sys.argv[5:]
+def cost(repeats):
+    raw, best = unit * repeats, None
+    for _ in range(3):
+        start = time.process_time()
+        fn(raw, *extra)
+        took = time.process_time() - start
+        best = took if best is None else min(best, took)
+    return best
+small, big = cost(n), cost(12 * n)
+print("%.4fs then %.4fs: %.0fx" % (small, big, big / small))
+sys.exit(big > 30 * small)
+PY
+}
+
+@test "userfacing: finding strings on one long line takes time in step with its length" {
+  run grows_linearly _scan_strings 'var a="x y";' 2500 .js
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "userfacing: a long one-line component takes time in step with its length" {
+  run grows_linearly extract_jsx '<p title="Our plan is simple.">x</p>' 250
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "userfacing: a template full of tags takes time in step with its length" {
+  run grows_linearly _template_text '{{ x }} ' 2500
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
 @test "userfacing: a parenthesised multi-line prompt and a role/system message are not copy" {
   cd "$BATS_TEST_TMPDIR"
   cat > p.py <<'PY'

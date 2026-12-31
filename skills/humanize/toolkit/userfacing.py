@@ -353,9 +353,12 @@ def _template_text(raw: str):
     drop = _compile_for(raw, _DROP_ALTS)
     stripped = drop.sub(lambda m: _blank(m.group()), raw) if drop else raw
     found = []
+    line, seen = 1, 0  # the line number at offset `seen`, moved forward tag by tag
 
     def keep(m):
-        line = stripped.count("\n", 0, m.start()) + 1
+        nonlocal line, seen
+        line += stripped.count("\n", seen, m.start())
+        seen = m.start()
         for q in _QUOTED.finditer(m.group()):
             t = _fragment(q.group(1) if q.group(1) is not None else q.group(2))
             if _sentence_like(t):
@@ -442,6 +445,7 @@ _LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`([^`\n]*
 _JSX_TEXT = re.compile(r">([^<>{}\n]+)<")
 _SKIP_LINE = re.compile(r"^\s*(import\b|export\s+\*|from\b|require\(|console\.|logger\.|\}?\s*//|\*|/\*|\{/\*|<!--)")
 _CODEY_ATTR = re.compile(r"\b(className|class|style|href|src|id|key|ref|type|name|data-[\w-]+|htmlFor)\s*=\s*$")
+_ATTR_LOOKBEHIND = 200  # bound the search for an attribute before a string; a longer name or gap is missed
 
 
 def extract_jsx(raw: str) -> list:
@@ -468,7 +472,7 @@ def extract_jsx(raw: str) -> list:
             if _sentence_like(t) or (len(t.split()) >= 2 and t[0].isupper()):
                 pieces.append(t)
         for m in _LITERAL.finditer(code):
-            if _CODEY_ATTR.search(code[: m.start()]):
+            if _CODEY_ATTR.search(code, max(0, m.start() - _ATTR_LOOKBEHIND), m.start()):
                 continue
             t = next(g for g in m.groups() if g is not None)
             if _sentence_like(t):
@@ -491,23 +495,31 @@ _C_LIKE = {".go", ".rs", ".js", ".mjs", ".cjs", ".ts", ".mts", ".java", ".kt", "
 _HASH = {".py", ".rb", ".php"}
 _BACKTICK = {".go", ".js", ".mjs", ".cjs", ".ts", ".mts", ".kt", ".dart", ".scala", ".rb", ".py", ".php"}
 _MULTILINE_DQ = {".rs", ".php", ".swift", ".kt", ".scala"}
-_LOG_BASE = (r"\b(?:log|logger|logging|console|slog|zap|logrus|tracing|syslog)\b[\w.]*\s*[.(!]"
-             r"|\b(?:eprintln|eprint|dbg|panic|assert\w*|raise|throw|fatal|error_log|var_dump|sys\.exit)\b"
-             r"|\b(?:info|debug|trace|warn|warning|error)!\s*\("
-             r"|(?:new\s+)?\b\w*(?:Error|Exception)\s*\(|\berrors\.New\s*\(|\bErrorf\s*\("
-             r"|\bfmt\.(?:Print|Println|Printf|Sprint|Sprintf|Sprintln)\b")
-_LOG_CLI = re.compile(_LOG_BASE + r"|\b(?:print|println|printf|die|exit)\b\s*[!(]?", re.I)
-_LOG_PHP = re.compile(_LOG_BASE + r"|\b(?:die|exit)\b\s*\(", re.I)
+# Every alternative starts at a word, so \b is tested once here instead of in each.
+_LOG_BASE = (r"\b(?=\w)(?:(?:log|logger|logging|console|slog|zap|logrus|tracing|syslog)\b[\w.]*\s*[.(!]"
+             r"|(?:eprintln|eprint|dbg|panic|assert\w*|raise|throw|fatal|error_log|var_dump|sys\.exit)\b"
+             r"|(?:info|debug|trace|warn|warning|error)!\s*\("
+             r"|\w*(?:Error|Exception)\s*\(|errors\.New\s*\(|Errorf\s*\("
+             r"|fmt\.(?:Print|Println|Printf|Sprint|Sprintf|Sprintln)\b|%s)")
+_LOG_CLI = re.compile(_LOG_BASE % r"(?:print|println|printf|die|exit)\b", re.I)
+_LOG_PHP = re.compile(_LOG_BASE % r"(?:die|exit)\b\s*\(", re.I)
 _IMPORT_LINE = re.compile(r"^\s*(import|from|use|require|include|package|#include|extern)\b")
 _PROMPT_CTX = re.compile(r"\b\w*(?:prompt|instruction|system_?message|system_?msg)\w*\s*[:=(,]", re.I)
 _SYSTEM_ROLE = re.compile(r"""["']?role["']?\s*[:=]\s*["']system["']""", re.I)
 _LOOKBEHIND = 300  # bound the text examined before a string so one huge line stays linear
+_BLANK = re.compile(r"\s*\Z")
+
+
+def _line_start(raw: str, ls: int, start: int, end: int) -> int:
+    """Offset of end's line, given that `start` is on the line at `ls`. It looks only at
+    start..end: searching back from end would reread a huge line for every string."""
+    return raw.rfind("\n", start, end) + 1 or ls
 
 
 def _prompt_opener(raw: str, ls: int, i: int) -> bool:
     """True when this string begins its line right after a prompt assignment's opener
     (SYSTEM_PROMPT = ( / prompts = [ / "system": {)."""
-    if raw[ls:i].strip():
+    if not _BLANK.match(raw, ls, i):
         return False
     prev = _prev_code_line(raw, ls)
     return bool(prev) and prev[-1] in "([{=,:" and bool(_PROMPT_CTX.search(prev) or _SYSTEM_ROLE.search(prev))
@@ -546,8 +558,8 @@ def _scan_strings(raw: str, ext: str):
             j = raw.find("*/", i + 2)
             j = n if j < 0 else j + 2
             line += raw.count("\n", i, j)
+            ls = _line_start(raw, ls, i, j)
             i = j
-            ls = raw.rfind("\n", 0, j) + 1
             continue
         before = raw[max(ls, i - _LOOKBEHIND):i]
         if ext == ".py" and raw.startswith(('"""', "'''"), i):
@@ -555,12 +567,12 @@ def _scan_strings(raw: str, ext: str):
             j = raw.find(q, i + 3)
             j = n if j < 0 else j
             prev = _prev_code_line(raw, ls)
-            docstring = not raw[ls:i].strip() and (not prev or prev.endswith(":"))
+            docstring = _BLANK.match(raw, ls, i) and (not prev or prev.endswith(":"))
             if not docstring:
                 out.append((line, raw[i + 3:j], before, raw[ls:ls + 40], _prompt_opener(raw, ls, i)))
             line += raw.count("\n", i, j)
+            ls = _line_start(raw, ls, i, j)
             i = min(n, j + 3)
-            ls = raw.rfind("\n", 0, i) + 1
             continue
         m = None
         if ext == ".php" and two == "<<":
@@ -573,8 +585,8 @@ def _scan_strings(raw: str, ext: str):
             j = em.start() if em else n
             out.append((line + 1, raw[nl + 1:j], before, raw[ls:ls + 40], False))
             line += raw.count("\n", i, j)
+            ls = _line_start(raw, ls, i, j)
             i = j
-            ls = raw.rfind("\n", 0, j) + 1
             continue
         if ext == ".rs" and ch == "r" and (i == 0 or not (raw[i - 1].isalnum() or raw[i - 1] == "_")):
             rm = re.match(r'r(#*)"', raw[i:i + 40])
@@ -584,8 +596,8 @@ def _scan_strings(raw: str, ext: str):
                 j = n if j < 0 else j
                 out.append((line, raw[i + len(rm.group()):j], before, raw[ls:ls + 40], _prompt_opener(raw, ls, i)))
                 line += raw.count("\n", i, j)
+                ls = _line_start(raw, ls, i, j)
                 i = min(n, j + len(close))
-                ls = raw.rfind("\n", 0, i) + 1
                 continue
         if ch in "\"'`":
             if ch == "`" and ext not in _BACKTICK:
@@ -609,8 +621,8 @@ def _scan_strings(raw: str, ext: str):
                 continue
             out.append((line, raw[i + 1:j], before, raw[ls:ls + 40], _prompt_opener(raw, ls, i)))
             line += raw.count("\n", i, j)
+            ls = _line_start(raw, ls, i, j)
             i = j + 1
-            ls = raw.rfind("\n", 0, i) + 1
             continue
         i += 1
     return out
