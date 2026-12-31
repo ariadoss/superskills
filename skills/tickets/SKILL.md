@@ -126,7 +126,8 @@ been promoted again.
    never weaken, narrow or delete a test to make it pass; report the failing
    test instead, and list every existing test you changed. A worker that
    needs a decision the repo cannot answer reports the question instead of
-   guessing.
+   guessing. If the ticket's log already has a `branch <name> <sha>` line (its
+   lease was reaped), the worker continues from that commit.
 4. As each worker reports, `$T renew <id> <worker>` first. Exit 3 means the
    lease was reaped: say so and drop that result. Otherwise
    `$T log <id> <worker> 'branch <name> <sha>: <one-line summary>'`. A blocked
