@@ -1,0 +1,67 @@
+#!/usr/bin/env bats
+# CLI dispatch for skills/tickets/scripts/tickets, run against a throwaway
+# git repo so the real board location (main worktree) is exercised.
+
+setup() {
+  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  CLI="$REPO_ROOT/skills/tickets/scripts/tickets"
+  unset TICKETS_DIR
+  export TK_NOW_EPOCH=1765035012
+  REPO="$BATS_TEST_TMPDIR/repo"
+  git init -q "$REPO" && git -C "$REPO" commit -q --allow-empty -m init
+}
+
+@test "usage with no subcommand exits 2" {
+  run "$CLI"
+  [ "$status" -eq 2 ] || false
+  [[ "$output" == *"usage"* ]] || false
+}
+
+@test "a linked worktree sees the main worktree's board" {
+  ( cd "$REPO" && "$CLI" new "shared" P2 planner >/dev/null )
+  git -C "$REPO" worktree add -q "$BATS_TEST_TMPDIR/wt" -b wt
+  run bash -c "cd '$BATS_TEST_TMPDIR/wt' && '$CLI' ls"
+  [[ "$output" == *"shared"* ]] || { echo "$output"; return 1; }
+  [ -d "$REPO/.superpowers/tickets" ] || false
+  [ ! -d "$BATS_TEST_TMPDIR/wt/.superpowers/tickets" ] || false
+}
+
+@test "the board never shows up in git status" {
+  ( cd "$REPO" && "$CLI" new "hidden" P2 planner >/dev/null )
+  [ -z "$(git -C "$REPO" status --porcelain)" ] || { git -C "$REPO" status --porcelain; return 1; }
+}
+
+@test "human lists ready-for-human items with their last log line" {
+  cd "$REPO"
+  f="$("$CLI" new "needs a call" P1 planner "" "a")"
+  # fill the sections so it can be promoted
+  awk '/^## Done when/{print;print "- [ ] `true` exits 0";next} /^## Out of scope/{print;print "nothing";next} {print}' "$f" > "$f.n" && mv "$f.n" "$f"
+  id="$(basename "$f" .md)"
+  "$CLI" move "$id" ready-for-agent planner
+  "$CLI" claim w1 >/dev/null
+  "$CLI" move "$id" ready-for-human w1 "Q: retry 3 or 5? Tried: config has none. Default: 3"
+  run "$CLI" human
+  [[ "$output" == *"needs a call"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"Default: 3"* ]] || false
+}
+
+@test "an unknown subcommand exits 2" {
+  run "$CLI" frobnicate
+  [ "$status" -eq 2 ] || false
+}
+
+@test "showing a missing ticket exits 2, inside the CLI's exit codes" {
+  cd "$REPO"
+  run "$CLI" show NOPE
+  [ "$status" -eq 2 ] || { echo "$status: $output"; return 1; }
+  [[ "$output" == *"no ticket NOPE"* ]] || false
+}
+
+@test "claiming from an empty board exits 4 and a refused move exits 3" {
+  cd "$REPO"
+  run "$CLI" claim w1
+  [ "$status" -eq 4 ] || false
+  id="$(basename "$("$CLI" new "t" P2 planner)" .md)"
+  run "$CLI" move "$id" agent-working w1
+  [ "$status" -eq 3 ] || false
+}

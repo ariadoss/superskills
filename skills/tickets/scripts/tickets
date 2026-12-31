@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# tickets — CLI for the markdown ticket board. All rules are in tickets-lib.sh;
+# this file only parses arguments. Exit codes: 0 ok, 2 bad input,
+# 3 refused by a board rule, 4 nothing claimable.
+set -uo pipefail
+# shellcheck source=tickets-lib.sh
+. "$(cd "$(dirname "$0")" && pwd)/tickets-lib.sh"
+
+usage() {
+  cat >&2 <<'EOF'
+usage: tickets <command> [args]
+  new <title> <P0-P3> <filed_by> [parent] [touches]   create a triage ticket, print its path
+  ls [state]                                          list tickets
+  show <id>                                           print a ticket
+  path                                                print the board directory
+  move <id> <state> <actor> [note]                    change state (note required for ready-for-human, done)
+  claim <actor> [id]                                  claim the best ready ticket (or <id>)
+  renew <id> <actor>                                  extend your lease
+  log <id> <actor> <text>                             append to a ticket's log
+  reap                                                return expired claims to ready-for-agent
+  human                                               the queue waiting on a person
+EOF
+  exit 2
+}
+
+cmd="${1:-}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  new)   [ $# -ge 3 ] || usage; tk_new "$@" ;;
+  ls)    tk_ls "${1:-}" ;;
+  show)  [ $# -eq 1 ] || usage; d="$(tk_dir)" || exit
+         [ -f "$d/$1.md" ] || { echo "tickets: no ticket $1" >&2; exit 2; }
+         cat "$d/$1.md" ;;
+  path)  tk_dir ;;
+  move)  [ $# -ge 3 ] || usage; tk_move "$@" ;;
+  claim) [ $# -ge 1 ] || usage; tk_claim "$@" ;;
+  renew) [ $# -eq 2 ] || usage; tk_renew "$@" ;;
+  log)   [ $# -eq 3 ] || usage; tk_log "$@" ;;
+  reap)  tk_reap ;;
+  human)
+    d="$(tk_dir)" || exit
+    tk_ls ready-for-human | while IFS="$(printf '\t')" read -r id _ prio title; do
+      printf '%s  %s  %s\n    %s\n' "$prio" "$id" "$title" "$(tail -1 "$d/$id.md")"
+    done ;;
+  *) usage ;;
+esac
