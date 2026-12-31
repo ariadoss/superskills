@@ -96,7 +96,7 @@ p = subprocess.Popen([sys.executable, os.path.join(d, "serve.py"), "--site", sit
                       "--config", os.path.join(key, "server.json")])
 try:
     base = "http://127.0.0.1:%d" % port
-    for _ in range(50):
+    for _ in range(600):  # a minute: Python can start slowly on a busy machine
         try:
             urllib.request.urlopen(base + "/api/ok.json"); break
         except OSError:
@@ -130,7 +130,7 @@ try:
 finally:
     p.terminate(); p.wait()
 PY
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
 @test "png_info reads width and tells a blank image from a drawn one" {

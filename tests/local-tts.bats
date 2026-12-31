@@ -581,6 +581,73 @@ PY
   [ "$(ls)" = in.txt ]
 }
 
+@test "an output inside another output's path exits 2 before any generation" {
+  installed
+  echo "Hello there." > "$T/work/in.txt"
+  cd "$T/work"
+  for case in "x|x/w.json" "w.json/v.mp3|w.json" "w.reply.json/v.mp3|w.json" "X|x/new/w.json"; do
+    run generate_from in.txt --out "${case%|*}" --words "${case#*|}"
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"must be different files"* ]] || { echo "[$case] $output"; return 1; }
+    [ ! -e "$STATE/gen.log" ] && [ "$(ls)" = in.txt ] || { ls; return 1; }
+  done
+}
+
+@test "outputs that differ only in how an accent is stored are the same file" {
+  installed
+  echo "Hello." > "$T/work/in.txt"
+  cd "$T/work"
+  run generate_from in.txt --out "$(printf 'caf\303\251.json')" --words "$(printf 'cafe\314\201.json')"
+  [ "$status" -eq 2 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"must be different files"* ]] || { echo "$output"; return 1; }
+  [ "$(ls)" = in.txt ]
+}
+
+@test "an output folder that is a broken link exits 2 before any generation" {
+  installed
+  echo "Hello there." > "$T/work/in.txt"
+  cd "$T/work"
+  ln -s "$T/gone" broken
+  for case in "--out broken/v.mp3 --words w.json" "--out v.mp3 --words broken/new/w.json"; do
+    run generate_from in.txt $case
+    [ "$status" -eq 2 ] || { echo "[$case] $status $output"; return 1; }
+    [[ "$output" == *"cannot write to "*"/work/broken"* ]] || { echo "[$case] $output"; return 1; }
+    [ ! -e "$STATE/gen.log" ] || return 1
+  done
+}
+
+@test "--install on a complete install that is read-only ends ready" {
+  [ "$(id -u)" -ne 0 ] || skip "root can write anywhere"
+  run tts_stubbed --install
+  [ "$status" -eq 0 ]
+  chmod -R a-w "$LOCAL_MEDIA_HOME"
+  run tts_stubbed --install
+  chmod -R u+w "$LOCAL_MEDIA_HOME"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"ready: "* ]] || return 1
+}
+
+@test "--install with a broken link below the install folder stops before installing anything" {
+  local link
+  for link in models models/qwen3-tts-preset; do
+    rm -rf "$LOCAL_MEDIA_HOME"
+    mkdir -p "$(dirname "$LOCAL_MEDIA_HOME/$link")"
+    ln -s "$T/gone" "$LOCAL_MEDIA_HOME/$link"
+    run tts_stubbed --install
+    [ "$status" -eq 1 ] || { echo "$link: $status $output"; return 1; }
+    [[ "$output" == *"cannot write to "*"/$link" ]] || { echo "$link: $output"; return 1; }
+    [ ! -e "$UV_LOG" ] && [ ! -e "$CURL_LOG" ] || { echo "$link: something was installed"; return 1; }
+  done
+}
+
+@test "--install into a broken link stops with a plain message and downloads nothing" {
+  ln -s "$T/gone" "$LOCAL_MEDIA_HOME"
+  run tts_stubbed --install
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  [[ "$output" == *"cannot write to $LOCAL_MEDIA_HOME"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$CURL_LOG" ] && [ ! -e "$UV_LOG" ] && [ ! -e "$T/gone" ] || return 1
+}
+
 @test "an output under a file exits 2 before any generation" {
   installed
   echo "Hello there." > "$T/work/in.txt"
@@ -674,6 +741,14 @@ key_check() {
     echo 'PAID_KEY=s3cret' > "$T/checkout skill/.env"
     run "$shell" -c "$cmd"
     [ "$status" -eq 0 ] && [ "$output" = "$real" ] || { echo "$shell linked: $status $output"; return 1; }
+    # The skill's folder written with a tilde, both linked and holding its own .env.
+    tilde="$(sed "s|$T/calling skill|~/calling skill|g" <<<"$cmd")"
+    HOME="$T" run "$shell" -c "$tilde"
+    [ "$status" -eq 0 ] && [ "$output" = "$real" ] || { echo "$shell tilde link: $status $output"; return 1; }
+    echo 'PAID_KEY=s3cret' > "$T/calling skill/.env"
+    HOME="$T" run "$shell" -c "$tilde"
+    [ "$output" = "$T/calling skill/.env"$'\n'"$real" ] || { echo "$shell tilde: $output"; return 1; }
+    rm "$T/calling skill/.env"
     # No calling skill: the placeholder stays unfilled.
     echo 'PAID_KEY=s3cret' > .env
     run "$shell" -c "$(sed "s|$T/calling skill|<calling-skill-dir>|g" <<<"$cmd")"

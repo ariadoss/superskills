@@ -320,19 +320,23 @@ qfl_run_start() {
 # rejected only when the transcript's own timestamps prove it predates the
 # run (qfl_run_start); a transcript without timestamps keeps the old behaviour.
 #
-# When the cwd has no fresh report, the repo's worktrees are tried next (see
-# qfl_worktree_report); with no start time there is no freshness floor, so
-# that search is skipped.
+# Next comes a fresh report that one of this session's own commands named, in
+# any worktree of the cwd's repo, the cwd included (see qfl_worktree_report).
+# Only then the newest fresh report under the cwd that nothing named: a
+# parallel session writing its own report into the shared main checkout used
+# to win here over the report this session wrote in its worktree. With no
+# start time there is no freshness floor, so the named search is skipped.
 qfl_report_path() {
   local cwd="$1"; shift
   local written start found
   start="$(qfl_run_start "$@")"
   written="$(qfl_written_report --since "$start" "$@")"
   if [ -n "$written" ]; then printf '%s\n' "$written"; return 0; fi
-  found="$(qfl_latest_report "$cwd" "$start")"
-  if [ -n "$found" ]; then printf '%s\n' "$found"; return 0; fi
-  [ -n "$start" ] || return 0
-  qfl_worktree_report "$cwd" "$start" "$@"
+  if [ -n "$start" ]; then
+    found="$(qfl_worktree_report "$cwd" "$start" "$@")"
+    if [ -n "$found" ]; then printf '%s\n' "$found"; return 0; fi
+  fi
+  qfl_latest_report "$cwd" "$start"
 }
 
 # _qfl_fresh_worktree_reports <cwd> <min-epoch> — fills _QFL_RM (mtimes) and

@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,17 +74,36 @@ def sha256(path):
 
 
 def nearest_existing(path):
-    """The path itself, or its closest ancestor that exists."""
-    while not os.path.exists(path):
+    """The path itself, or its closest ancestor that exists. A broken link counts:
+    nothing can be created through it."""
+    while not os.path.lexists(path):
         path = os.path.dirname(path)
     return path
 
 
+def writable_folder(path):
+    """The folder that path would be created in, or None when nothing can be."""
+    folder = nearest_existing(path)
+    return folder if os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK) else None
+
+
+def spelling(path):
+    """One form per file name: links resolved, case and accent encoding ignored."""
+    plain = unicodedata.normalize("NFD", os.path.realpath(path)).casefold()
+    return unicodedata.normalize("NFD", plain)
+
+
 def same_file(a, b):
-    """True if the two paths reach one file: links, hard links or a difference in case."""
-    if os.path.realpath(a).casefold() == os.path.realpath(b).casefold():
+    """True for one file spelt two ways: links, letter case, accents or a hard link."""
+    if spelling(a) == spelling(b):
         return True
     return os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b)
+
+
+def collide(a, b):
+    """True when a and b are one file, or one would have to be a folder holding the other."""
+    x, y = spelling(a), spelling(b)
+    return same_file(a, b) or x.startswith(y + os.sep) or y.startswith(x + os.sep)
 
 
 def file_state(path, entry, hashed):
@@ -187,6 +207,12 @@ def install(pins, clone):
     if hint:
         raise Stop(FAILED, hint)
     venv, models, needed = survey(pins, clone, hashed=True)
+    folders = [] if venv else [root()]
+    folders += [os.path.dirname(path) for files in models.values()
+                for path, _, _, state in files if state != "ok"]
+    for folder in folders:
+        if not writable_folder(folder):
+            raise Stop(FAILED, "cannot write to " + nearest_existing(folder))
     free = shutil.disk_usage(nearest_existing(root())).free
     if needed and free < needed + 10 ** 9:
         raise Stop(FAILED, "not enough disk space: need %s plus 1 GB spare, %s free"
@@ -310,17 +336,16 @@ def generate(pins, args):
     stem = words_path[:-len(".json")] if words_path.endswith(".json") else words_path
     reply_path = stem + ".reply.json"
     outputs = (out, words_path, reply_path)
-    if any(same_file(a, b) for a, b in itertools.combinations(outputs, 2)):
-        raise Stop(USAGE, "--out, --words and %s must be different files" % reply_path)
+    if any(collide(a, b) for a, b in itertools.combinations(outputs, 2)):
+        raise Stop(USAGE, "--out, --words and %s must be different files, none inside another" % reply_path)
     inputs = [os.path.abspath(p) for p in (args.text_file, args.ref_audio, args.ref_text) if p]
     for path in outputs:
         if any(same_file(path, source) for source in inputs):
             raise Stop(USAGE, path + " is also an input; it would be overwritten")
         if os.path.isdir(path):
             raise Stop(USAGE, path + " is a directory")
-        folder = nearest_existing(os.path.dirname(path))
-        if not (os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK)):
-            raise Stop(USAGE, "cannot write to " + folder)
+        if not writable_folder(os.path.dirname(path)):
+            raise Stop(USAGE, "cannot write to " + nearest_existing(os.path.dirname(path)))
     text = read_text(args.text_file)
     if clone:
         ref_audio = os.path.abspath(args.ref_audio)

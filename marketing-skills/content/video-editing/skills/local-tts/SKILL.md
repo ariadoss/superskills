@@ -25,8 +25,9 @@ Speech made on this Mac by a Qwen3-TTS model. Nothing is sent anywhere and nothi
 
 ```bash
 K="<key-name>"
-L=$(python3 -Ic 'import os,sys; f=sys.argv[1]; os.path.islink(f) and print(os.path.dirname(os.path.realpath(f))+"/.env")' "<calling-skill-dir>/SKILL.md")
-grep -lsE "^[[:space:]]*${K}[[:space:]]*=[[:space:]]*[\"']*[^\"'[:space:]]" "<calling-skill-dir>/.env" "$L" ./.env
+D="<calling-skill-dir>"; case "$D" in "~/"*) D="$HOME/${D#??}" ;; esac
+L=$(python3 -Ic 'import os,sys; f=sys.argv[1]; os.path.islink(f) and print(os.path.dirname(os.path.realpath(f))+"/.env")' "$D/SKILL.md")
+grep -lsE "^[[:space:]]*${K}[[:space:]]*=[[:space:]]*[\"']*[^\"'[:space:]]" "$D/.env" "$L" ./.env
 [ -n "$(printenv "$K")" ] && echo "set in the environment" || true
 ```
 

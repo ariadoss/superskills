@@ -97,6 +97,8 @@ If you can't tell which agent you're in, ask the user once: "which agent am I ru
 
 Pick **one** (or both — the skill auto-prefers Scribe when present and falls back to MLX otherwise).
 
+`~/Developer/video-use` below is the clone from step 1. When superskills installed this skill there is no such clone: use the folder that holds the real `SKILL.md` instead, with links followed. That is where the helpers look for `.env`.
+
 #### 5a. ElevenLabs Scribe (preferred — verbatim, diarization, audio events)
 
 1. Check existing state in this order and stop at the first hit:

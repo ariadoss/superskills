@@ -6,6 +6,21 @@
 # tests pass and whose docs point at paths that no longer exist. So the central
 # test here compares every exported file byte-for-byte against its source.
 
+# Every export runs the whole toolkit suite, so the tests that only read an
+# export share this one. A test that writes to the tree, or exports again, makes
+# its own with $OUT.
+setup_file() {
+  export SHARED="$BATS_FILE_TMPDIR/shared"
+  local rc=0
+  bash "$BATS_TEST_DIRNAME/../scripts/export-humanize.sh" "$SHARED" > "$SHARED.log" 2>&1 || rc=$?
+  echo "$rc" > "$SHARED.status"
+}
+
+# shared_export: fail, with the export's own output, unless the shared one worked.
+shared_export() {
+  [ "$(cat "$SHARED.status")" = 0 ] || { cat "$SHARED.log"; return 1; }
+}
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   EXPORT="$REPO_ROOT/scripts/export-humanize.sh"
@@ -29,35 +44,33 @@ fake_repo() {
 }
 
 @test "exports the standalone layout" {
-  run bash "$EXPORT" "$OUT"
-  [ "$status" -eq 0 ]
+  shared_export
   for f in SKILL.md README.md LICENSE NOTICE.md .gitignore pyproject.toml MANIFEST.in \
            toolkit/__init__.py \
            toolkit/emdash_fix.py toolkit/slop_report.py toolkit/NOTICE.md \
            tests/humanize-toolkit.bats; do
-    [ -f "$OUT/$f" ] || { echo "missing $f"; return 1; }
+    [ -f "$SHARED/$f" ] || { echo "missing $f"; return 1; }
   done
 }
 
 @test "the export is a pure copy: every file is byte-identical to its source" {
-  bash "$EXPORT" "$OUT" >/dev/null
-  cmp "$OUT/SKILL.md"                  "$REPO_ROOT/skills/humanize/SKILL.md" || return 1
-  cmp "$OUT/LICENSE"                   "$REPO_ROOT/LICENSE" || return 1
-  cmp "$OUT/NOTICE.md"                 "$REPO_ROOT/skills/humanize/toolkit/NOTICE.md" || return 1
-  cmp "$OUT/README.md"                 "$REPO_ROOT/scripts/humanize-dist/README.md" || return 1
-  cmp "$OUT/pyproject.toml"            "$REPO_ROOT/scripts/humanize-dist/pyproject.toml" || return 1
-  cmp "$OUT/MANIFEST.in"               "$REPO_ROOT/scripts/humanize-dist/MANIFEST.in" || return 1
-  cmp "$OUT/tests/humanize-toolkit.bats" "$REPO_ROOT/tests/humanize-toolkit.bats" || return 1
+  shared_export
+  cmp "$SHARED/SKILL.md"                  "$REPO_ROOT/skills/humanize/SKILL.md" || return 1
+  cmp "$SHARED/LICENSE"                   "$REPO_ROOT/LICENSE" || return 1
+  cmp "$SHARED/NOTICE.md"                 "$REPO_ROOT/skills/humanize/toolkit/NOTICE.md" || return 1
+  cmp "$SHARED/README.md"                 "$REPO_ROOT/scripts/humanize-dist/README.md" || return 1
+  cmp "$SHARED/pyproject.toml"            "$REPO_ROOT/scripts/humanize-dist/pyproject.toml" || return 1
+  cmp "$SHARED/MANIFEST.in"               "$REPO_ROOT/scripts/humanize-dist/MANIFEST.in" || return 1
+  cmp "$SHARED/tests/humanize-toolkit.bats" "$REPO_ROOT/tests/humanize-toolkit.bats" || return 1
   for f in "$REPO_ROOT"/skills/humanize/toolkit/*; do
     [ -f "$f" ] || continue   # e.g. a local __pycache__/, which is never exported
-    cmp "$f" "$OUT/toolkit/$(basename "$f")" || { echo "differs: $(basename "$f")"; return 1; }
+    cmp "$f" "$SHARED/toolkit/$(basename "$f")" || { echo "differs: $(basename "$f")"; return 1; }
   done
 }
 
 @test "the exported tree passes its own tests, and the script says so" {
-  run bash "$EXPORT" "$OUT"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"tests pass in the exported tree"* ]] || false
+  shared_export
+  grep -q "tests pass in the exported tree" "$SHARED.log"
 }
 
 @test "re-running is idempotent" {
@@ -81,22 +94,23 @@ fake_repo() {
 }
 
 @test "the exported README points at toolkit/ and never at a humanize_toolkit/ directory the export does not create" {
-  bash "$EXPORT" "$OUT" >/dev/null
-  run grep -c 'humanize_toolkit/' "$OUT/README.md"
+  shared_export
+  run grep -c 'humanize_toolkit/' "$SHARED/README.md"
   [ "$output" = "0" ] || { echo "README references a nonexistent humanize_toolkit/ path"; return 1; }
-  run grep -c 'toolkit/' "$OUT/README.md"
+  run grep -c 'toolkit/' "$SHARED/README.md"
   [ "$output" -ge 1 ] || false
 }
 
 @test "the exported README documents the import name and the tag-pinning release steps" {
-  bash "$EXPORT" "$OUT" >/dev/null
-  grep -q 'humanize_toolkit' "$OUT/README.md" || { echo "import name undocumented"; return 1; }
-  grep -q 'archive/refs/tags/vX.Y.Z.tar.gz' "$OUT/README.md" || { echo "tag tarball pin undocumented"; return 1; }
+  shared_export
+  grep -q 'humanize_toolkit' "$SHARED/README.md" || { echo "import name undocumented"; return 1; }
+  grep -q 'archive/refs/tags/vX.Y.Z.tar.gz' "$SHARED/README.md" || { echo "tag tarball pin undocumented"; return 1; }
 }
 
 @test "the exported tree builds a wheel and an sdist that carry every data file and the notices" {
   command -v python3 >/dev/null || skip "no python3"
-  bash "$EXPORT" "$OUT" >/dev/null
+  shared_export
+  cp -R "$SHARED" "$OUT"   # the build writes into the tree
   venv="$BATS_TEST_TMPDIR/venv"
   python3 -m venv "$venv" || skip "cannot create a venv"
   "$venv/bin/python" -m pip install -q build >/dev/null 2>&1 || skip "cannot install build (offline?)"
