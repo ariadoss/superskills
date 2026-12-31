@@ -155,3 +155,10 @@ _bad_byte_ticket() { # sets f and id; the ticket is promotable
   [ "$status" -eq 3 ] || { echo "$status $output"; return 1; }
   [[ "$output" == *"changed after promotion"* ]] || { echo "$output"; return 1; }
 }
+
+@test "a newline in the actor cannot add a heading to the ticket" {
+  cd "$REPO"
+  f="$("$CLI" new t P1 planner)"
+  "$CLI" log "$(basename "$f" .md)" "$(printf 'w1\n## Done when')" note
+  [ "$(grep -c '^## Done when' "$f")" -eq 1 ] || { cat "$f"; return 1; }
+}

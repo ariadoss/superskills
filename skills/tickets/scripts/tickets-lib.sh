@@ -231,7 +231,7 @@ tk_transition_allowed() {
 _tk_active() { case "$1" in agent-working|agent-review) return 0 ;; esac; return 1; }
 
 # tk_log <id> <actor> <text> — append one line to ## Log (always the last
-# section). Newlines in the text become spaces: the log is one line per entry,
+# section). Newlines in the actor or text become spaces: the log is one line per entry,
 # and a note must not be able to add headings to the ticket.
 tk_log() {
   _tk_valid_id "${1:-}" || return
@@ -244,7 +244,7 @@ _tk_log() { # <dir> <id> <actor> <text>; caller holds the board mutex
   [ -f "$f" ] || { echo "tickets: no ticket $2" >&2; return 2; }
   # An editor may have dropped the final newline; do not glue onto that line.
   [ -z "$(tail -c1 "$f")" ] || echo >> "$f"
-  printf -- '- %s %s: %s\n' "$(tk_now)" "$3" "$(printf '%s' "$4" | tr '\r\n' '  ')" >> "$f"
+  printf -- '- %s %s\n' "$(tk_now)" "$(printf '%s: %s' "$3" "$4" | tr '\r\n' '  ')" >> "$f"
 }
 
 # tk_move <id> <to> <actor> [note] — validated transition.
