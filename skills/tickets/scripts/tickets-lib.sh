@@ -359,12 +359,16 @@ _tk_free() {
   ' "${TK_FILES[@]}"
 }
 
+_tk_set_lease() { # <lock dir> — expire TK_LEASE_SECONDS from now
+  printf '%s\n' "$(( $(tk_epoch) + TK_LEASE_SECONDS ))" > "$1/expires"
+}
+
 _tk_try_claim() { # <dir> <id> <actor>; caller holds the mutex and ran _tk_free
   local f="$1/$2.md" lock="$1/.locks/$2"
   [ -f "$f" ] && [ "$(tk_get "$f" state)" = ready-for-agent ] || return 1
   mkdir "$lock" 2>/dev/null || return 1
   printf '%s\n' "$3" > "$lock/owner"
-  printf '%s\n' "$(( $(tk_epoch) + TK_LEASE_SECONDS ))" > "$lock/expires"
+  _tk_set_lease "$lock"
   _tk_move "$1" "$2" agent-working "$3" >/dev/null || { rm -rf "$lock"; return 1; }
 }
 
@@ -478,7 +482,7 @@ _tk_renew_locked() { # <dir> <id> <actor>
     || { echo "tickets: $3 does not hold $2" >&2; return 3; }
   st="$(tk_get "$1/$2.md" state 2>/dev/null)"
   _tk_active "$st" || { echo "tickets: $2 is not active (${st:-missing})" >&2; return 3; }
-  printf '%s\n' "$(( $(tk_epoch) + TK_LEASE_SECONDS ))" > "$lock/expires"
+  _tk_set_lease "$lock"
 }
 
 # tk_reap — on demand only. Print each ticket returned to ready-for-agent
