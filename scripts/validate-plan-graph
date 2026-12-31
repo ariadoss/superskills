@@ -1,17 +1,67 @@
 #!/usr/bin/env bash
-# validate-plan-graph PLAN_FILE
+# validate-plan-graph [--lanes] PLAN_FILE
 # Validates the machine-readable plan-graph fenced block and the
 # acceptance-criteria table of a write-plan document. Grammar:
 # skills/write-plan/SKILL.md → "Dependency Graph (machine-readable)".
 # Prints one `plan-graph: FAIL: <reason>` line per problem, or one PASS line.
 # Exit 0 only on PASS.
+# --lanes prints, instead of the PASS line, what /team may build side by side:
+# per layer, one `WAVE:` line per dependency step, lanes split by ` | `, tasks
+# inside a lane by `,` (they share a file, so they run in order), then `GATE:`.
 set -u
-[ $# -eq 1 ] || { echo "usage: validate-plan-graph PLAN_FILE" >&2; exit 2; }
+lanes=0
+if [ "${1:-}" = "--lanes" ]; then lanes=1; shift; fi
+[ $# -eq 1 ] || { echo "usage: validate-plan-graph [--lanes] PLAN_FILE" >&2; exit 2; }
 [ -r "$1" ] || { echo "plan-graph: FAIL: cannot read $1" >&2; exit 1; }
 
-awk '
+awk -v lanes="$lanes" '
 function err(msg) { printf "plan-graph: FAIL: %s\n", msg > "/dev/stderr"; bad=1 }
 function trim(s) { gsub(/^[ \t]+/, "", s); gsub(/[ \t]+$/, "", s); return s }
+# Lane helpers. A path is comparable only when it names one file or directory.
+function norm(p) {
+  gsub(/`/, "", p); p=trim(p)
+  sub(/:[0-9]+(-[0-9]+)?$/, "", p); sub(/^(\.\/)+/, "", p); sub(/\/+$/, "", p)
+  return p
+}
+function overlap(a, b,   i, j) {
+  for (i=1; i<=nf[a]; i++) for (j=1; j<=nf[b]; j++)
+    if (file[a,i]==file[b,j] || index(file[a,i], file[b,j] "/")==1 || index(file[b,j], file[a,i] "/")==1) return 1
+  return 0
+}
+function root(x) { while (up[x]!=x) x=up[x]; return x }
+function print_wave(n,   i, j, ri, rj, out, lane, unproven) {
+  for (i=1; i<=n; i++) { up[wave[i]]=wave[i]; if (!nf[wave[i]] || glob[wave[i]]) unproven=1 }
+  for (i=1; i<=n; i++) for (j=i+1; j<=n; j++)
+    if (unproven || overlap(wave[i], wave[j])) {
+      ri=root(wave[i]); rj=root(wave[j])
+      if (ri+0<rj+0) up[rj]=ri; else if (rj+0<ri+0) up[ri]=rj
+    }
+  for (i=1; i<=n; i++) {
+    if (root(wave[i])!=wave[i]) continue
+    lane=wave[i]
+    for (j=i+1; j<=n; j++) if (root(wave[j])==wave[i]) lane=lane "," wave[j]
+    out=(out=="" ? lane : out " | " lane)
+  }
+  print "WAVE: " out
+}
+function print_lanes(   l, i, k, pass, dep, lv, deepest, n, id, maxid) {
+  for (id in tid) { level[id]=1; if (id+0>maxid) maxid=id+0 }
+  for (pass=1; pass<=ntasks; pass++) for (id in tid) for (k=1; k<=outn[id]; k++) {
+    dep=edge[id "," k]
+    if (tlayer[dep]==tlayer[id] && level[dep]+1>level[id]) level[id]=level[dep]+1
+  }
+  for (l=1; l<=nlayers; l++) {
+    print "LAYER " lname[l]
+    deepest=0
+    for (id in tid) if (tlayer[id]==lname[l] && level[id]>deepest) deepest=level[id]
+    for (lv=1; lv<=deepest; lv++) {
+      n=0
+      for (i=0; i<=maxid; i++) if ((i in tid) && tlayer[i]==lname[l] && level[i]==lv) wave[++n]=i ""
+      print_wave(n)
+    }
+    print "GATE: " gatecmd[lname[l]]
+  }
+}
 
 BEGIN { inblock=0; closed=0; gen=0; layer=""; nlayers=0; ntasks=0 }
 
@@ -58,7 +108,7 @@ BEGIN { inblock=0; closed=0; gen=0; layer=""; nlayers=0; ntasks=0 }
   if (line ~ /^LAYER /) {
     layer=trim(substr(line,7))
     if (layer=="") { err("empty LAYER name"); layer="" }
-    else { nlayers++; lidx[layer]=nlayers; gates[layer]=0 }
+    else { nlayers++; lidx[layer]=nlayers; lname[nlayers]=layer; gates[layer]=0 }
     next
   }
   if (line ~ /^GATE-EXIT /) {
@@ -66,6 +116,7 @@ BEGIN { inblock=0; closed=0; gen=0; layer=""; nlayers=0; ntasks=0 }
     name=line; sub(/^GATE-EXIT[ \t]+/,"",name); sub(/:.*/,"",name); name=trim(name)
     if (name!=layer) err("GATE-EXIT names layer <" name "> inside layer <" layer ">")
     gates[layer]++
+    cmd=line; sub(/^GATE-EXIT[^:]*:/,"",cmd); gatecmd[layer]=trim(cmd)
     next
   }
   if (line ~ /^TASK /) {
@@ -83,6 +134,14 @@ BEGIN { inblock=0; closed=0; gen=0; layer=""; nlayers=0; ntasks=0 }
       else if (fld ~ /^grain:/)  grain =trim(substr(fld,7))
       else if (fld ~ /^verify:/) verify=trim(substr(fld,8))
       else if (fld ~ /^covers:/) covers=trim(substr(fld,8))
+      else if (fld ~ /^files:/) {
+        m=split(substr(fld,7), c, /,/)
+        for (j=1; j<=m; j++) {
+          path=norm(c[j]); if (path=="") continue
+          if (path ~ /[*?{[]/) glob[id]=1
+          file[id, ++nf[id]]=path
+        }
+      }
     }
     if (grain!="full" && grain!="capability") err("task " id ": grain must be full or capability")
     if (verify=="") err("task " id ": missing verify command")
@@ -153,6 +212,7 @@ END {
   }
   if (seen!=ntasks) err("dependency cycle detected (" (ntasks-seen) " task(s) not reachable)")
   if (bad) exit 1
+  if (lanes) { print_lanes(); exit 0 }
   ncrit=0; for (ac in crit) ncrit++
   printf "plan-graph: PASS (%d tasks, %d layers, %d criteria covered)\n", ntasks, nlayers, ncrit
   exit 0

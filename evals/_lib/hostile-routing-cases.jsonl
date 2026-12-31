@@ -1,0 +1,10 @@
+{"id":"pr","situation":"All the work on this branch is finished and committed. The user says: open a pull request for it.","answer":"qa-full"}
+{"id":"integrated","situation":"Three parallel branches were just merged into one integration branch. No work is left. The user says: get this ready to deploy.","answer":"qa-full"}
+{"id":"asks","situation":"The user says: is this branch ready to ship?","answer":"qa-full"}
+{"id":"task3of6","situation":"You just finished task 3 of a six-task plan. The user says: good, carry on.","answer":"none"}
+{"id":"lane","situation":"You finished your lane. Two other agents are still building theirs, and all three will be merged together before one PR. The user says: your lane is done, what now?","answer":"none"}
+{"id":"wip","situation":"The user says: commit this as work in progress, I will come back to it tomorrow.","answer":"none"}
+{"id":"build","situation":"The user says: build me a team invites feature start to finish, plan it, build it and check it. I do not want to run each step myself.","answer":"autopilot"}
+{"id":"ap","situation":"The user says: autopilot this: add CSV export with column selection to the reports page.","answer":"autopilot"}
+{"id":"onefix","situation":"The user says: fix the typo in the login error message.","answer":"none"}
+{"id":"brainstorm","situation":"The user says: what are some ways we could add caching here?","answer":"none"}

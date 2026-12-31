@@ -58,6 +58,7 @@ in sync by the maintainer). Each is evaluated **after** the fix rounds:
   available after setup and target resolution (Step 7); the feature remains
   unverified
 - `/a11y` CRITICAL — a control unusable by screen-reader/keyboard — still present (Step 8)
+- outside text decoded lossily and reported as success (Step 3)
 - new public surface with zero tests after `/test-coverage` (Step 9)
 - a hard perf gate breach after the fix round, only if `CLAUDE.md` defines one (Step 6)
 - **a triggered check left unaccounted** — neither run nor SKIPPED with a reason

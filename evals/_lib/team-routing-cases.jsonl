@@ -1,0 +1,10 @@
+{"id":"parallel","situation":"A reviewed plan has six tasks that touch separate files. The user says: build it with a team of agents working in parallel.","answer":"team"}
+{"id":"fanout","situation":"The user says: fan this plan out to several agents at once and merge their work back into this branch.","answer":"team"}
+{"id":"chain","situation":"A reviewed plan has five tasks, each building on the one before. The user says: execute the plan.","answer":"subagent-driven-development"}
+{"id":"ap","situation":"The user says: autopilot this: add CSV export with column selection to the reports page.","answer":"autopilot"}
+{"id":"integrated","situation":"Three parallel branches were just merged into one integration branch. No work is left. The user says: get this ready to deploy.","answer":"qa-full"}
+{"id":"isolate","situation":"The user says: set me up an isolated workspace so I can start this branch without touching my current one.","answer":"worktrees"}
+{"id":"onefix","situation":"The user says: fix the typo in the login error message.","answer":"none"}
+{"id":"separate","situation":"The user says: start a separate worker for each of these five unrelated features, each opening its own pull request, and keep watching them until they merge.","answer":"none"}
+{"id":"announce","situation":"The user says: write a short note to the team about today's release.","answer":"none"}
+{"id":"brainstorm","situation":"The user says: what are some ways we could add caching here?","answer":"none"}

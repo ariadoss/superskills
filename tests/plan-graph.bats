@@ -281,3 +281,69 @@ BLOCK
   [ "$status" -eq 1 ]
   [[ "$output" == *"unrecognized plan-graph line: NOT-A-DIRECTIVE here"* ]] || false
 }
+
+# --lanes: which tasks /team may build side by side.
+t() { printf 'TASK %s | deps: %s | grain: full | verify: true | covers: AC1 | files: %s' "$1" "$2" "$3"; }
+
+lanes_of() {  # lanes_of <name> <TASK lines>: one layer, ids 1..n, criterion AC1
+  local f="$BATS_TEST_TMPDIR/$1.md" n i
+  n=$(printf '%s\n' "$2" | grep -c '^TASK ')
+  {
+    printf '# Plan\n\n'
+    for ((i=1; i<=n; i++)); do printf '### Task %d: T\n' "$i"; done
+    printf '\n```plan-graph\nLAYER L0\nGATE-EXIT L0: make check\n%s\n```\n\n| AC1 | c | Task 1 | t | cmd |\n' "$2"
+  } > "$f"
+  bash "$V" --lanes "$f"
+}
+
+@test "lanes: independent tasks share a wave, dependents wait, the gate is printed" {
+  run lanes_of diamond "$(t 1 - a.py)
+$(t 2 1 b.py)
+$(t 3 1 c.py)
+$(t 4 2,3 d.py)"
+  [ "$status" -eq 0 ]
+  [ "$output" = "LAYER L0
+WAVE: 1
+WAVE: 2 | 3
+WAVE: 4
+GATE: make check" ]
+}
+
+@test "lanes: tasks that share a file, a directory or a line range stay in one lane" {
+  run lanes_of shared "$(t 1 - 'src/a.py:1-9,x.py')
+$(t 2 - '`./src/a.py`')
+$(t 3 - lib/)
+$(t 4 - lib/util.py)
+$(t 5 - z.py)"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WAVE: 1,2 | 3,4 | 5"* ]] || false
+}
+
+@test "lanes: a task with no files or a glob cannot be proven independent" {
+  run lanes_of nofiles "$(t 1 - a.py)
+$(t 2 - '')
+$(t 3 - c.py)"
+  [[ "$output" == *"WAVE: 1,2,3"* ]] || false
+  run lanes_of glob "$(t 1 - a.py)
+$(t 2 - 'src/*.py')"
+  [[ "$output" == *"WAVE: 1,2"* ]] || false
+}
+
+@test "lanes: layers come out in order and an invalid plan prints no lanes" {
+  f=$(mk lanes-two <<EOF
+$(plan_with "$block_valid")
+EOF
+)
+  run bash "$V" --lanes "$f"
+  [ "$status" -eq 0 ]
+  [ "$output" = "LAYER L0-foundation
+WAVE: 1
+GATE: ./tests/run.sh
+LAYER L1-core
+WAVE: 2
+GATE: ./tests/run.sh" ]
+  run lanes_of cyc "$(t 1 2 a.py)
+$(t 2 1 b.py)"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *"WAVE:"* ]] || false
+}

@@ -57,8 +57,10 @@ worktree and merges it to trunk independently.
 3. **One agent, one branch, one worktree** (`/worktrees`, step 2). The agent
    that opens the PR is the agent that built the slice: isolated filesystem,
    isolated branch, isolated context window, isolated test run.
-4. **Every merge passes the gate**: `implement → /qa-full → /finish-branch →
-   /ship` (step 6). Agents act as reviewers: the pipeline's review checks run
+4. **Every merge to `main` passes the gate**: `finish all the work → integrate
+   → /qa-full → /finish-branch → /ship` (step 6), once per PR, not per task.
+   Lanes that are merged together first share one gate, run after they are
+   integrated. Agents act as reviewers: the pipeline's review checks run
    on every diff, and a human approves the merge.
 5. **Incomplete work ships dark, never parked.** A slice that isn't ready to
    expose merges with its entry points hidden (route unlinked, endpoint
@@ -152,6 +154,7 @@ Each feature is scoped end-to-end on its own isolated branch. Nothing touches th
 
 | Command | Role |
 |---------|------|
+| `/autopilot` | Run the whole chain for one feature: `/write-plan` (with `/plan-eng-review`) → `/plan-design-review` when there is UI → `/team` (or `/subagent-driven-development` when nothing is independent) → integrate → `/qa-full` → `/finish-branch`. Questions come before building; you make the merge or PR choice at the end |
 | `/write-plan` | Generate a detailed implementation plan from the spec: TDD tasks, DRY/SOLID/YAGNI principles, a required Test Plan & Verification section + coverage target; auto-chains to `/plan-eng-review` to double-check and emit the Test Plan Artifact |
 | `/autoplan` | Run automated CEO, design, and eng review chain on the plan |
 | `/plan-eng-review` | Architecture, data flow, and test planning review |
@@ -165,6 +168,7 @@ Each agent works independently and spawns subagents. Exponentially faster than p
 |---------|------|
 | `/worktrees` | Create isolated git worktrees so each agent works on its own branch without interfering with others |
 | `/pair-agent` | Coordinate multiple AI agents sharing browser and context across workspaces |
+| `/team` | Run one plan's independent tasks side by side inside one branch: a worktree and implementer per lane, at most three at once, merged and verified before the next step |
 
 > **Delegation rule: delegate for reasoning, never for fetching.** Spawn a
 > subagent only when the task needs its specialist judgment, a review rubric,
@@ -192,7 +196,7 @@ Each agent works independently and spawns subagents. Exponentially faster than p
 > (Both patterns recorded from the claw-code harness study, 2026-10-14.)
 
 > **Bound the fleet.** Independent slices make lanes safe; they don't make
-> them free. Every lane runs the full quality pipeline, so N simultaneous
+> them free. Every lane that opens its own PR runs `/qa-full`, so N simultaneous
 > lanes spend tokens against the same quota window at N times the rate:
 > the same token economics as the delegation risks above, one level up.
 > "10+ agents" is fleet throughput across the day, not simultaneous lanes.
@@ -205,7 +209,10 @@ Each agent works independently and spawns subagents. Exponentially faster than p
 >    into independent slices or stack them (see the git model) and run the
 >    chain on a single lane.
 
-### 3. Every lane runs the full quality pipeline before it merges
+### 3. Quality tools each lane uses while it builds
+
+> These are for use during the work. `/qa-full` is not one of them: it runs once,
+> at the end (step 6).
 
 | Command | Role |
 |---------|------|
@@ -267,12 +274,20 @@ A PreToolUse hook also scans every `git push` Claude runs. It blocks the push wh
 > **Gate the feature before you ship it.** The commands in steps 3–5 are run
 > individually during development. `/qa-full` is the single orchestrator that
 > re-runs the relevant subset, scoped to the branch diff (`base..HEAD`), and
-> emits one pass/fail ship-readiness verdict. Run it when the feature is done,
-> *before* `/finish-branch` and `/ship`:
+> emits one pass/fail ship-readiness verdict. Run it once, right before a PR,
+> merge or deploy:
 >
 > ```
-> implement → /qa-full → /finish-branch → /ship
+> all work done → integrate branches → /qa-full → /finish-branch → /ship
 > ```
+>
+> | Situation | Run `/qa-full`? |
+> |---|---|
+> | A task in the plan is finished, others remain | No |
+> | A lane is finished and gets its own PR | Yes, on that lane |
+> | A lane is finished but will be merged with others first | No, wait for the integrated branch |
+> | All lanes are merged into one branch, about to ship | Yes, once |
+> | Commits were added after a SHIP-READY verdict | Yes, again |
 >
 > It reuses `/daily-qa`'s trigger matrix but is branch-scoped, present-human
 > (so it actually runs the interactive checks `/daily-qa` leaves at report-only or only recommends: browser test and fixes, `/web-perf`, visual check, dynamic `/a11y`, `/humanize` on changed user-facing docs), and it is an
@@ -293,7 +308,8 @@ A PreToolUse hook also scans every `git push` Claude runs. It blocks the push wh
 
 | Command | Role |
 |---------|------|
-| `/qa-full` | Per-feature QA pipeline: audit → fix → verify. Full fan-out (tests, `/review` + `/clean-code`, `/defense`, `/db-optimize`, `/web-perf`, browser test, visual check, `/a11y`, `/test-coverage`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) on the branch diff, fixes what it finds, re-verifies, → pass/fail ship-readiness verdict, with an **accounting ledger** that blocks if a triggered check wasn't run, was left unfixed, or wasn't explicitly skipped-with-reason. Run before `/finish-branch` and `/ship` |
+| `/qa-full` | Pre-ship QA pipeline: audit → fix → verify. Full fan-out (tests, `/review` + `/clean-code`, `/defense`, `/db-optimize`, `/web-perf`, browser test, visual check, `/a11y`, `/test-coverage`, `/humanize` warnings-tier on changed user-facing docs, `/eval` ask-first on AI-behavior file diffs) on the branch diff, fixes what it finds, re-verifies, → pass/fail ship-readiness verdict, with an **accounting ledger** that blocks if a triggered check wasn't run, was left unfixed, or wasn't explicitly skipped-with-reason. Run once, after all work is integrated, before `/finish-branch` and `/ship` |
+| `/hostile-qa` | Optional, run by hand: puts a finished change under bad conditions (malformed input, interruption, stale state, hangs, false success), fixes what breaks and proves the fix. Not part of `/qa-full` |
 | `/ship` | Sync tests, automate CI/CD, and submit the PR |
 | `/land-and-deploy` | Merge, deploy, and verify production |
 
