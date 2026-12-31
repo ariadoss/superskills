@@ -66,3 +66,13 @@ branch was sent back, and the exact assertion and the rounding were restored.
 
 One run per board and two per new case. In-session Sonnet only. Scratch repos
 with no remote. Raw packets and verdicts are kept locally, not committed.
+
+## Addendum: The Reaped-Ticket Sentence
+
+A later review fix (`d0f49e8`) added one sentence to step 3: a worker on a
+reaped ticket continues from the logged commit. It was checked on its own, with
+gates set before the runs (not committed first): the brief names the earlier
+commit for a reaped ticket (3 of 3), and names none for a fresh ticket (2 of 2).
+Both gates met. The text without the sentence also passed 3 of 3, so this shows
+no degradation and no measured gain. Graded by hand by the builder; eight
+in-session Sonnet runs are too few to calibrate a model judge.
