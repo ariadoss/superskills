@@ -37,7 +37,7 @@ As a Python package (the distribution is `humanize-toolkit`, the import name is
 tag so upgrades are deliberate:
 
 ```bash
-pip install https://github.com/ariadoss/humanize/archive/refs/tags/v0.1.0.tar.gz
+pip install https://github.com/ariadoss/humanize/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 That installs the library, every word list, and a `humanize-scan` command. As a
