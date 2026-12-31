@@ -441,3 +441,192 @@ ready_fixture() { # <id> <priority> <touches>
   [ "$status" -eq 0 ] || false
   [ ! -d "$TICKETS_DIR/.locks/.board" ] || false
 }
+
+hold_board() { # a live mutex owned by someone else
+  mkdir -p "$TICKETS_DIR/.locks/.board"
+  date -u +%s > "$TICKETS_DIR/.locks/.board/at"
+  echo someone-else > "$TICKETS_DIR/.locks/.board/owner"
+}
+
+@test "renew refuses a ticket that is no longer active" {
+  ready_fixture A P2 a; tk_claim w1 >/dev/null
+  tk_set "$TICKETS_DIR/A.md" state ready-for-agent   # requeued, lock not yet gone
+  run tk_renew A w1
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"not active"* ]] || { echo "$output"; return 1; }
+}
+
+@test "renew, move and log all wait for the board mutex" {
+  ready_fixture A P2 a; tk_claim w1 >/dev/null
+  local before; before="$(cat "$TICKETS_DIR/A.md" "$TICKETS_DIR/.locks/A/expires")"
+  hold_board
+  TK_NOW_EPOCH=$((TK_NOW_EPOCH + 9)) run tk_renew A w1
+  [ "$status" -eq 4 ] || false
+  date -u +%s > "$TICKETS_DIR/.locks/.board/at"
+  run tk_move A agent-review w1
+  [ "$status" -eq 4 ] || false
+  date -u +%s > "$TICKETS_DIR/.locks/.board/at"
+  run tk_log A w1 hello
+  [ "$status" -eq 4 ] || false
+  [ "$(cat "$TICKETS_DIR/A.md" "$TICKETS_DIR/.locks/A/expires")" = "$before" ] || false
+}
+
+@test "racing moves from one state: exactly one succeeds" {
+  local r
+  for r in 1 2 3 4 5 6 7 8; do
+    write_fixture A agent-working "touches: a" "criteria_sha:"
+    tk_set "$TICKETS_DIR/A.md" criteria_sha "$(tk_criteria_sha "$TICKETS_DIR/A.md")"
+    rm -f "$BATS_TEST_TMPDIR"/won*
+    ( tk_move A ready-for-human w q >/dev/null 2>&1 && : > "$BATS_TEST_TMPDIR/won1" ) &
+    ( tk_move A agent-review w >/dev/null 2>&1 && : > "$BATS_TEST_TMPDIR/won2" ) &
+    wait
+    # agent-review -> ready-for-human is legal, so both may win in that order only
+    if [ -f "$BATS_TEST_TMPDIR/won1" ] && [ -f "$BATS_TEST_TMPDIR/won2" ]; then
+      [ "$(grep -c 'agent-working -> ' "$TICKETS_DIR/A.md")" -eq 1 ] || { cat "$TICKETS_DIR/A.md"; return 1; }
+    fi
+  done
+}
+
+@test "racing logs and a rewrite lose no log lines" {
+  write_fixture A agent-working "touches: a" "criteria_sha:"
+  local i
+  for i in $(seq 20); do ( tk_log A w "n$i" >/dev/null 2>&1 ) & done
+  ( tk_move A ready-for-human w q >/dev/null 2>&1 ) &
+  wait
+  [ "$(grep -c ' w: n' "$TICKETS_DIR/A.md")" -eq 20 ] || { grep -c ' w: n' "$TICKETS_DIR/A.md"; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = ready-for-human ] || false
+}
+
+@test "racing claimers starting from a stale mutex: exactly one starts" {
+  local r i
+  for r in 1 2 3 4 5 6; do
+    rm -rf "$TICKETS_DIR"
+    for i in 1 2 3 4 5 6 7 8; do ready_fixture "T$i" P2 same; done
+    mkdir -p "$TICKETS_DIR/.locks/.board"; echo 1 > "$TICKETS_DIR/.locks/.board/at"
+    for i in 1 2 3 4 5 6 7 8; do ( tk_claim "w$i" "T$i" >/dev/null 2>&1 ) & done
+    wait
+    [ "$(tk_ls agent-working | wc -l | tr -d ' ')" -eq 1 ] || { echo "round $r"; tk_ls agent-working; return 1; }
+  done
+}
+
+@test "a release leaves a mutex that now belongs to someone else" {
+  ready_fixture A P2 a
+  _tk_claim_locked() { echo someone-else > "$TICKETS_DIR/.locks/.board/owner"; }
+  tk_claim w1
+  [ "$(cat "$TICKETS_DIR/.locks/.board/owner")" = someone-else ] || false
+}
+
+@test "only one waiter at a time may break a stale mutex" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/.board" "$TICKETS_DIR/.locks/.board.break"
+  echo 1 > "$TICKETS_DIR/.locks/.board/at"
+  run tk_claim w1
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [ -d "$TICKETS_DIR/.locks/.board" ] || false
+}
+
+@test "a break marker left by a crash does not wedge the board" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/.board" "$TICKETS_DIR/.locks/.board.break"
+  echo 1 > "$TICKETS_DIR/.locks/.board/at"
+  touch -t 202001010000 "$TICKETS_DIR/.locks/.board.break"
+  run tk_claim w1
+  [ "$status" -eq 0 ] && [ "$output" = A ] || { echo "$output"; return 1; }
+}
+
+@test "a mutex timestamp is never evaluated as arithmetic" {
+  ready_fixture A P2 a
+  mkdir -p "$TICKETS_DIR/.locks/.board"
+  # shellcheck disable=SC2016
+  echo 'x[$(touch '"$BATS_TEST_TMPDIR"'/PWN)]' > "$TICKETS_DIR/.locks/.board/at"
+  run tk_claim w1
+  [ ! -e "$BATS_TEST_TMPDIR/PWN" ] || false
+}
+
+@test "a heading inside a code fence does not truncate the criteria" {
+  mkdir -p "$TICKETS_DIR"
+  printf -- '---\nid: F\nstate: triage\ntouches: a\ncriteria_sha:\n---\n\n## Done when\n- [ ] output is:\n````\n```\n## Summary\n3 passed\n```\n````\n- [ ] retries 3 times\n\n## Out of scope\nx\n\n## Log\n' > "$TICKETS_DIR/F.md"
+  run tk_section "$TICKETS_DIR/F.md" "Done when"
+  [[ "$output" == *"3 passed"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"retries 3 times"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"Out of scope"* ]] || false
+  local before; before="$(tk_criteria_sha "$TICKETS_DIR/F.md")"
+  sed -i.bak 's/retries 3 times/retries 0 times/' "$TICKETS_DIR/F.md"
+  [ "$(tk_criteria_sha "$TICKETS_DIR/F.md")" != "$before" ] || false
+}
+
+@test "other spellings of a path still overlap" {
+  local t
+  for t in . ./ skills//x Skills/X ././skills/x skills/./x 'docs skills/x'; do
+    rm -rf "$TICKETS_DIR"
+    write_fixture ACTIVE agent-working "touches: $t"
+    ready_fixture B P2 skills/x/a
+    run tk_claim w1 B
+    [ "$status" -eq 4 ] || { echo "missed overlap for [$t]"; return 1; }
+  done
+}
+
+@test "a ready ticket touching . overlaps any active work" {
+  write_fixture ACTIVE agent-working "touches: docs"
+  ready_fixture B P2 .
+  run tk_claim w1 B
+  [ "$status" -eq 4 ] || false
+}
+
+@test "readiness rejects commas and wildcards in touches but keeps [id]" {
+  local t
+  for t in 'a,b' 'skills/*' 'skills/**' 'a?.sh'; do
+    write_fixture T1 triage "touches: $t"
+    run tk_ready_ok "$TICKETS_DIR/T1.md"
+    [ "$status" -eq 1 ] || { echo "accepted [$t]"; return 1; }
+    [[ "$output" == *"touches"* ]] || false
+  done
+  write_fixture T1 triage 'touches: app/[id]/page.tsx'
+  run tk_ready_ok "$TICKETS_DIR/T1.md"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "the review cap holds when findings are filed at once" {
+  local r i
+  for r in 1 2 3; do
+    rm -rf "$TICKETS_DIR"; tk_dir >/dev/null
+    for i in $(seq 12); do ( tk_new "f$i" P2 review:T1 T1 >/dev/null 2>&1 ) & done
+    wait
+    [ "$(find "$TICKETS_DIR" -name '*.md' | wc -l | tr -d ' ')" -eq 3 ] || { ls "$TICKETS_DIR"; return 1; }
+  done
+}
+
+@test "tk_set inserts a missing key into the front matter" {
+  write_fixture T1 triage "touches: a"
+  tk_set "$TICKETS_DIR/T1.md" criteria_sha abc123
+  [ "$(tk_get "$TICKETS_DIR/T1.md" criteria_sha)" = abc123 ] || false
+}
+
+@test "tk_set fails on a file without front matter and leaves it alone" {
+  mkdir -p "$TICKETS_DIR"; printf 'just text\n' > "$TICKETS_DIR/N.md"
+  run tk_set "$TICKETS_DIR/N.md" state done
+  [ "$status" -eq 2 ] || false
+  [ "$(cat "$TICKETS_DIR/N.md")" = "just text" ] || false
+  [ -z "$(find "$TICKETS_DIR" -name 'N.md.tmp*')" ] || false
+}
+
+@test "claim with an empty ticket id fails instead of taking the best one" {
+  ready_fixture A P2 a
+  run tk_claim w1 ""
+  [ "$status" -eq 2 ] || { echo "$output"; return 1; }
+  [ "$(tk_get "$TICKETS_DIR/A.md" state)" = ready-for-agent ] || false
+}
+
+@test "claim stays fast on a board with many tickets" {
+  tk_dir >/dev/null
+  local i
+  for i in $(seq 1000 1599); do
+    printf -- '---\nid: D%s\nstate: done\npriority: P2\ntouches: z\n---\n' "$i" > "$TICKETS_DIR/D$i.md"
+  done
+  write_fixture ACTIVE agent-working "touches: skills"
+  for i in $(seq 10 24); do ready_fixture "B$i" P1 "skills/$i"; done
+  ready_fixture ZFREE P2 other
+  SECONDS=0
+  [ "$(tk_claim w1)" = ZFREE ] || false
+  [ "$SECONDS" -le 5 ] || { echo "claim took ${SECONDS}s"; return 1; }
+}

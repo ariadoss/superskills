@@ -65,3 +65,14 @@ setup() {
   run "$CLI" move "$id" agent-working w1
   [ "$status" -eq 3 ] || false
 }
+
+@test "inside a submodule the board lands in the submodule's working tree" {
+  git init -q "$BATS_TEST_TMPDIR/dep" && git -C "$BATS_TEST_TMPDIR/dep" commit -q --allow-empty -m i
+  git -C "$REPO" -c protocol.file.allow=always submodule add -q "$BATS_TEST_TMPDIR/dep" sub
+  run bash -c "cd '$REPO/sub' && '$CLI' path"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$output" = "$(cd "$REPO/sub" && pwd -P)/.superpowers/tickets" ] || { echo "$output"; return 1; }
+  git -C "$REPO/sub" worktree add -q "$BATS_TEST_TMPDIR/subwt" -b subwt
+  run bash -c "cd '$BATS_TEST_TMPDIR/subwt' && '$CLI' path"
+  [ "$output" = "$(cd "$REPO/sub" && pwd -P)/.superpowers/tickets" ] || { echo "$output"; return 1; }
+}
