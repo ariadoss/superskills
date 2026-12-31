@@ -55,3 +55,60 @@ write_fixture() { # <id> <state> <extra front-matter lines...>
   run tk_section "$TICKETS_DIR/T1.md" "Done when"
   [ "$output" = '- [ ] `true` exits 0' ] || { echo "got: $output"; return 1; }
 }
+
+@test "tk_new writes a triage ticket with the full skeleton and prints its path" {
+  run tk_new "Add retry" P1 planner "" "scripts/x.sh"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  local f="$output"
+  [ -f "$f" ] || false
+  [ "$(tk_get "$f" state)" = triage ] || false
+  [ "$(tk_get "$f" priority)" = P1 ] || false
+  [ "$(tk_get "$f" touches)" = "scripts/x.sh" ] || false
+  [ "$(tk_get "$f" id).md" = "$(basename "$f")" ] || false
+  for h in "## Goal" "## Done when" "## Out of scope" "## Log"; do
+    grep -qx "$h" "$f" || { echo "missing $h"; return 1; }
+  done
+}
+
+@test "tk_new rejects a priority outside P0-P3" {
+  run tk_new "x" P9 planner
+  [ "$status" -eq 2 ] || false
+}
+
+@test "tk_new rejects a multi-line title (it would break the front matter)" {
+  run tk_new "$(printf 'a\nstate: done')" P2 planner
+  [ "$status" -eq 2 ] || false
+  [ -z "$(ls "$TICKETS_DIR"/*.md 2>/dev/null)" ] || false
+}
+
+@test "tk_new rejects a newline in filed_by, parent or touches too" {
+  local bad; bad="$(printf 'a\nstate: done')"
+  run tk_new t P2 "$bad"
+  [ "$status" -eq 2 ] || false
+  run tk_new t P2 planner "$bad"
+  [ "$status" -eq 2 ] || false
+  run tk_new t P2 planner "" "$bad"
+  [ "$status" -eq 2 ] || false
+  [ -z "$(ls "$TICKETS_DIR"/*.md 2>/dev/null)" ] || false
+}
+
+@test "a review-filed ticket needs a parent" {
+  run tk_new "finding" P2 review:T1
+  [ "$status" -eq 2 ] || false
+}
+
+@test "the review cap stops the fourth ticket from one review" {
+  export TK_REVIEW_CAP=3
+  for i in 1 2 3; do tk_new "finding $i" P2 review:T1 T1 >/dev/null; done
+  run tk_new "finding 4" P2 review:T1 T1
+  [ "$status" -eq 3 ] || false
+  [[ "$output" == *"review cap reached"* ]] || { echo "$output"; return 1; }
+  run tk_new "other review" P2 review:T2 T2
+  [ "$status" -eq 0 ] || false
+}
+
+@test "two tickets made in the same second get different ids" {
+  local a b
+  a="$(tk_new one P2 planner)"; b="$(tk_new two P2 planner)"
+  [ "$a" != "$b" ] || false
+}

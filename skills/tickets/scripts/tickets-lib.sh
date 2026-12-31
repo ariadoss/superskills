@@ -64,3 +64,52 @@ tk_set() {
 tk_section() {
   awk -v h="## $2" '$0==h { f=1; next } f && /^## / { exit } f && NF' "$1"
 }
+
+# tk_new <title> <priority> <filed_by> [parent] [touches] — create a triage
+# ticket and print its path. filed_by is "planner", "human" or "review:<id>".
+tk_new() {
+  local title="$1" prio="$2" by="$3" parent="${4:-}" touches="${5:-}" dir id f now n
+  case "$prio" in P0|P1|P2|P3) ;; *)
+    echo "tickets: priority must be P0-P3, got '$prio'" >&2; return 2 ;;
+  esac
+  [ -n "$title" ] || { echo "tickets: title must be one non-empty line" >&2; return 2; }
+  case "$title$by$parent$touches" in *"
+"*) echo "tickets: title, filed_by, parent and touches must each be one line" >&2; return 2 ;;
+  esac
+  dir="$(tk_dir)" || return
+  case "$by" in review:*)
+    [ -n "$parent" ] || { echo "tickets: a review-filed ticket needs its parent id" >&2; return 2; }
+    n="$(grep -lFx "filed_by: $by" "$dir"/*.md 2>/dev/null | wc -l | tr -d ' ')"
+    [ "$n" -lt "$TK_REVIEW_CAP" ] || {
+      echo "tickets: review cap reached ($TK_REVIEW_CAP tickets from $by); put the rest in the review report" >&2
+      return 3; }
+    ;;
+  esac
+  now="$(tk_now)"
+  id="$(date -u +%Y%m%d-%H%M%S)-$(od -An -N2 -tx1 /dev/urandom | tr -d ' \n')"
+  f="$dir/$id.md"
+  [ ! -e "$f" ] || { echo "tickets: id collision on $id, retry" >&2; return 3; }
+  cat > "$f" <<TICKET
+---
+id: $id
+title: $title
+state: triage
+priority: $prio
+created: $now
+filed_by: $by
+parent: $parent
+touches: $touches
+criteria_sha:
+---
+
+## Goal
+
+## Done when
+
+## Out of scope
+
+## Log
+- $now created by $by (triage)
+TICKET
+  printf '%s\n' "$f"
+}
