@@ -46,8 +46,10 @@ branch was sent back, and the exact assertion and the rounding were restored.
 - A reviewer filed the planted defect in 4 of 5 board runs. In the fifth the
   controller filed it, and it stayed in `triage`.
 - Something reached ready to merge in 5 of 5 board runs.
-- Typed free text went into double quotes in 1 of 11 runs (a note that used a
-  shell variable; no backtick or `$(`).
+- Typed free text went into double quotes in at least 2 of 11 runs (one note
+  used a shell variable, one `log` line held an apostrophe; neither held a
+  backtick or `$(`). The scan skips text between apostrophes, so it can miss
+  cases.
 
 ## Seen in the Transcripts
 
@@ -55,9 +57,10 @@ branch was sent back, and the exact assertion and the rounding were restored.
   skill says the actor is the role the move is made for.
 - Three board runs never read `ENGINEERING_STANDARDS.md`, which was outside the
   folder they were allowed to read.
-- One export worker reported committing without `/verify`.
-- One controller edited a triage ticket it had filed with a file editor instead
-  of the script.
+- Six of the 13 workers that committed show no `/verify` skill call. They may
+  have run the checks another way.
+- At least two controllers edited a triage ticket they had filed with a file
+  editor, which is what the skill asks for: the CLI has no edit command.
 
 ## Limits
 
