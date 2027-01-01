@@ -222,6 +222,8 @@ introduced no new flags — **and** meaning is intact.
 
 The scan and editorial read must cover the version being handed off. An earlier
 draft's report does not validate a later adaptation or replacement paragraph.
+Treat "ensure" and "ensures" as AI-overused wording in blog and social copy;
+replace a flagged use with the concrete action or outcome it means.
 
 `slop_index == 0` is **not** a pass condition. Do not chase the index to zero:
 that rewards synonym-swapping and flattening. A held vivid word leaving a nonzero
