@@ -5,7 +5,7 @@ description: |
   Load a skill pack or one skill into context on demand, so the design and
   marketing skills cost nothing until asked for. `/superskills design` or
   `/superskills marketing` loads that pack's index (names and short
-  descriptions), as do the media, content, startup, gstack and `mengto-*`
+  descriptions), as do the media, content, startup, gstack, web, 3d, games, film, illustration and dev
   packs; `/superskills <skill-name>` loads that skill's full text and
   follows it. Use when the user types /superskills, or asks to "load the design
   skills", "pull in the marketing skills", or "use the <name> skill" for a skill

@@ -162,24 +162,24 @@ row() { printf '%s\n' "$output" | awk -v p="$1" '$1 == p { $1=$1; print }'; }
 @test "--list shows every pack with count and source; no MengTo anywhere is missing" {
   run bash "$SCRIPT" --root "$FX" --list
   [ "$status" -eq 0 ]
-  [ "$(printf '%s\n' "$output" | awk '{print $1}' | tr '\n' ' ')" = "design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev " ]
+  [ "$(printf '%s\n' "$output" | awk '{print $1}' | tr '\n' ' ')" = "design marketing media content startup gstack web 3d games film illustration dev " ]
   [ "$(row design)" = "design 2 skills source: repo" ]
-  [ "$(row mengto-web)" = "mengto-web 0 skills source: missing" ]
+  [ "$(row web)" = "web 0 skills source: missing" ]
   [ "$(row gstack)" = "gstack 0 skills source: missing" ]
 }
 
 @test "--list shows the MengTo packs from the vendor snapshot when there is no clone" {
   vendor_fx
   run bash "$SCRIPT" --root "$FX" --list
-  [ "$(row mengto-web)" = "mengto-web 1 skills source: vendor" ]
-  [ "$(row mengto-film)" = "mengto-film 2 skills source: vendor" ]
-  [ "$(row mengto-3d)" = "mengto-3d 1 skills source: vendor" ]
+  [ "$(row web)" = "web 1 skills source: vendor" ]
+  [ "$(row film)" = "film 2 skills source: vendor" ]
+  [ "$(row 3d)" = "3d 1 skills source: vendor" ]
 }
 
 @test "a vetted clean clone is the MengTo source, for --list and for skill text" {
   vendor_fx; clone_fx
   run bash "$SCRIPT" --root "$FX" --list
-  [ "$(row mengto-web)" = "mengto-web 2 skills source: clone" ]
+  [ "$(row web)" = "web 2 skills source: clone" ]
   run bash "$SCRIPT" --root "$FX" glass
   [ "$status" -eq 0 ]
   [ "${lines[0]}" = "SKILL: $SS_MENGTO_DIR/agent-skills/ui/glass/SKILL.md" ]
@@ -189,9 +189,9 @@ row() { printf '%s\n' "$output" | awk -v p="$1" '$1 == p { $1=$1; print }'; }
 
 # unvetted <case> — after clone_fx, the vendor snapshot must be what loads.
 unvetted() {
-  run bash "$SCRIPT" --root "$FX" mengto-web
+  run bash "$SCRIPT" --root "$FX" web
   [ "$status" -eq 0 ] || { echo "$1: $output"; return 1; }
-  [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ] || { echo "$1: $output"; return 1; }
+  [ "${lines[0]}" = "PACK web: 1 skills. Load one with /superskills <skill-name>." ] || { echo "$1: $output"; return 1; }
   [ "${lines[1]}" = "source: vendor (clone not vetted)" ] || { echo "$1: $output"; return 1; }
   run bash "$SCRIPT" --root "$FX" glass
   [[ "$output" == *"VENDOR-glass"* ]] || { echo "$1: $output"; return 1; }
@@ -215,9 +215,9 @@ unvetted() {
   vendor_fx
   skill "$SS_MENGTO_DIR/agent-skills/ui/stale" stale STALE
   touch "$SS_MENGTO_DIR/.superskills-vendor-copy"
-  run bash "$SCRIPT" --root "$FX" mengto-web
+  run bash "$SCRIPT" --root "$FX" web
   [ "${lines[1]}" = "source: vendor" ]
-  [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ]
+  [ "${lines[0]}" = "PACK web: 1 skills. Load one with /superskills <skill-name>." ]
   [ "$(printf '%s\n' "$output" | grep '^glass')" = "glass"$'\t'"About glass." ]
 }
 
@@ -228,8 +228,8 @@ unvetted() {
   ln -s "$BATS_TEST_TMPDIR/outside/ui/evil/SKILL.md" "$V/ui/linkfile/SKILL.md"
   ln -s "$BATS_TEST_TMPDIR/outside/ui/evil" "$V/ui/linkdir"
   ln -s "$BATS_TEST_TMPDIR/outside/ui" "$V/web-design"
-  run bash "$SCRIPT" --root "$FX" mengto-web
-  [ "${lines[0]}" = "PACK mengto-web: 1 skills. Load one with /superskills <skill-name>." ]
+  run bash "$SCRIPT" --root "$FX" web
+  [ "${lines[0]}" = "PACK web: 1 skills. Load one with /superskills <skill-name>." ]
   run bash "$SCRIPT" --root "$FX" evil
   [ "$status" -eq 1 ]
 }
@@ -239,14 +239,14 @@ unvetted() {
   mkdir -p "$FX/vendor/mengto-skills"
   ln -s "$BATS_TEST_TMPDIR/outside" "$FX/vendor/mengto-skills/agent-skills"
   run bash "$SCRIPT" --root "$FX" --list
-  [ "$(row mengto-web)" = "mengto-web 0 skills source: missing" ]
+  [ "$(row web)" = "web 0 skills source: missing" ]
 }
 
 @test "a pack index tags paid providers after the description cut" {
   vendor_fx
   long="$(printf 'x%.0s' $(seq 1 100))"
   skill "$V/video-editing/dub" dub 'uses HeyGen and ElevenLabs.' "$long"
-  run bash "$SCRIPT" --root "$FX" mengto-film
+  run bash "$SCRIPT" --root "$FX" film
   [ "$(printf '%s\n' "$output" | grep '^dub')" = "dub"$'\t'"${long:0:80}  [paid: ElevenLabs, HeyGen]" ]
   [ "$(printf '%s\n' "$output" | grep '^digital-twin')" = "digital-twin"$'\t'"About digital-twin." ]
 }
@@ -316,7 +316,7 @@ unvetted() {
 
 @test "an unknown name lists every pack" {
   run bash "$SCRIPT" --root "$FX" nope
-  [ "$output" = "no skill or pack named 'nope'. Packs: design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev. Try --list." ]
+  [ "$output" = "no skill or pack named 'nope'. Packs: design marketing media content startup gstack web 3d games film illustration dev. Try --list." ]
 }
 
 @test "the real marketing index finishes under 10 seconds" {
@@ -326,12 +326,12 @@ unvetted() {
   perl -e 'my $t = $ARGV[1] - $ARGV[0]; print "$t s\n"; exit($t < 10 ? 0 : 1)' "$start" "$end"
 }
 
-@test "the real mengto-web index fits one tool result (under 25000 characters)" {
-  run bash "$SCRIPT" mengto-web
+@test "the real web index fits one tool result (under 25000 characters)" {
+  run bash "$SCRIPT" web
   [ "$status" -eq 0 ]
   [ "${lines[1]}" = "source: vendor" ]
   [ "${#output}" -lt 25000 ] || { echo "index is ${#output} chars"; return 1; }
-  [[ "${lines[0]}" == "PACK mengto-web: "*" skills."* ]] || false
+  [[ "${lines[0]}" == "PACK web: "*" skills."* ]] || false
 }
 
 @test "--help prints the header comment and no code" {
@@ -357,7 +357,7 @@ checks_clone() { grep -c -- "$SS_MENGTO_DIR" "$GITLOG" || true; }
     [ "$status" -eq 0 ]
     [ "$(checks_clone)" -eq 0 ] || { echo "$target:"; cat "$GITLOG"; return 1; }
   done
-  for target in mengto-web --list glass; do
+  for target in web --list glass; do
     : > "$GITLOG"
     PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$SCRIPT" --root "$FX" "$target"
     [ "$status" -eq 0 ]
@@ -405,7 +405,7 @@ split_trap() {
 not_found() {
   run bash "$SCRIPT" --root "$FX" "$1"
   [ "$status" -eq 1 ] || { echo "status $status: $output"; return 1; }
-  [ "$output" = "no skill or pack named '$1'. Packs: design marketing media content startup gstack mengto-web mengto-3d mengto-games mengto-film mengto-illustration mengto-dev. Try --list." ] \
+  [ "$output" = "no skill or pack named '$1'. Packs: design marketing media content startup gstack web 3d games film illustration dev. Try --list." ] \
     || { echo "$output"; return 1; }
 }
 
@@ -452,7 +452,7 @@ not_found() {
   [ "$status" -eq 0 ]
   [ "$(row design)" = "design 2 skills source: repo" ]
   [ "$(row marketing)" = "marketing 1 skills source: repo" ]
-  [ "$(row mengto-web)" = "mengto-web 1 skills source: vendor" ]
+  [ "$(row web)" = "web 1 skills source: vendor" ]
   run bash "$SCRIPT" --root "$FX" design
   [ "${lines[0]}" = "PACK design: 2 skills. Load one with /superskills <skill-name>." ]
   [ "${#lines[@]}" -eq 3 ]

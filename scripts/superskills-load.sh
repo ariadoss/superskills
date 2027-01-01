@@ -48,12 +48,12 @@ media|marketing|media
 content|skills|$PACK_CONTENT
 startup|skills|$PACK_STARTUP
 gstack|gstack|
-mengto-web|mengto|web-design ui
-mengto-3d|mengto|3d
-mengto-games|mengto|game-development game-combat
-mengto-film|mengto|video-editing procedural-film media
-mengto-illustration|mengto|illustration
-mengto-dev|mengto|codex mac-development workflow"
+web|mengto|web-design ui
+3d|mengto|3d
+games|mengto|game-development game-combat
+film|mengto|video-editing procedural-film media
+illustration|mengto|illustration
+dev|mengto|codex mac-development workflow"
 # Name resolution order.
 SOURCES="skills design marketing gstack mengto"
 PAID_TABLE="$LIB_ROOT/scripts/paid-providers.tsv"

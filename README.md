@@ -1,4 +1,4 @@
-# Superskills `v2.65.1`
+# Superskills `v2.66.0`
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
@@ -9,10 +9,57 @@ Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSee
 
 ## Install
 
+Pick one. A plugin is the quickest: nothing to clone, and updates come through your tool. Use the git clone for any other tool, or to choose your own [packs](#packs-choose-what-gets-installed).
+
+### Claude Code Plugin
+
+Three plugins from one marketplace: `superskills` (the coding
+skills), `superskills-design` (the 48 design skills) and `superskills-marketing`
+(the 175 marketing skills under their usual names, e.g.
+`/superskills-marketing:meta-description`):
+```bash
+/plugin marketplace add ariadoss/superskills
+/plugin install superskills@superskills
+/plugin install superskills-design@superskills    # optional
+/plugin install superskills-marketing@superskills # optional
+/reload-plugins
+```
+On a new release you'll see *"Plugins updated—run `/reload-plugins`"* at startup
+(with auto-update enabled for the marketplace).
+
+> `superskills-marketing` is served from `marketing-skills/plugin-skills/`, a
+> committed tree of symlinks. On Windows, enable symlinks before cloning
+> (`git config --global core.symlinks true`) or the plugin loads no skills;
+> `/superskills-doctor` reports this as a "Marketing shims" warning.
+
+### Codex CLI Plugin
+
+```bash
+codex plugin marketplace add ariadoss/superskills
+codex plugin install superskills
+```
+
+### Cursor Plugin
+
+Register `ariadoss/superskills` as a team marketplace
+(Dashboard → Plugins → Add Marketplace → Import from Repo), then install
+Superskills from **Cursor Settings → Plugins**. `.cursor-plugin/` carries the
+manifests; `./setup --cursor` remains the project-level `.mdc` rules install.
+
+### Git Clone (Every Supported Tool)
+
 ```bash
 git clone https://github.com/ariadoss/superskills.git ~/.claude/skills/superskills
 cd ~/.claude/skills/superskills && ./setup
 ```
+
+**Project-level installs** (run from your project root):
+```bash
+~/.claude/skills/superskills/setup --cursor   # Cursor (.cursor/rules/)
+~/.claude/skills/superskills/setup --cline    # Cline / Roo Code (.clinerules)
+```
+
+### What Setup Does
 
 Setup will:
 - Install gstack (Garry Tan's virtual engineering team skills) when the `gstack` pack is selected (off by default; without the pack an existing gstack install is left as-is unless you pass `--upgrade-third-party`). A real clone is the goal, and it is scanned by the vet gate before anything in it runs. A broken partial install is moved aside. If the clone fails or the gate holds it, the vendored snapshot goes in as a stopgap. A failed clone is retried on every later `./setup` run; a held one waits for `--upgrade-third-party` or `--accept <sha>`. A real install is updated only by `./setup --upgrade-third-party`, which `/superskills-upgrade` runs. That upgrade runs gstack's own setup, with or without the `gstack` pack, and it may add or change hooks in `~/.claude/settings.json`: a `Stop` hook that closes unfinished session-timeline entries and a `PreToolUse` hook that asks before destructive shell commands. Turn them off with `~/.claude/skills/gstack/bin/gstack-config set timeline_stop_hook no` and `~/.claude/skills/gstack/bin/gstack-config set destructive_guard off`. gstack's own `auto_upgrade` skips the gate, and setup warns when it is on
@@ -22,7 +69,7 @@ Setup will:
 - Auto-detect and install into: **Claude Code**, **ZCode**, **OpenCode**, **Codex CLI**, **DSH (DeepSeek Harness)**, **Continue.dev**, **Augment Code**, **Windsurf**
 - Offer to add the developer workflow guide to each detected harness's instruction file (`~/.claude/CLAUDE.md`, plus `~/.zcode/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.dsh/AGENTS.md` when that harness is installed)
 
-### Packs: choose what gets installed
+### Packs: Choose What Gets Installed
 
 Every skill belongs to exactly one pack. `./setup` installs the **coding pack
 by default** (49 skills: 45 in-repo + 4 via gstack when a clone exists). It includes the
@@ -45,7 +92,7 @@ pack is always on: no pack list excludes it.
 | `media` | the video-editing subtree |
 | `gstack` | installs/promotes gstack itself and links **every** gstack skill; without it only the four coding-pack gstack skills stay linked. The /qa-full closure (`/review`, `/gstack-ship`) plus the browse toolchain those checks execute through (`/browse`, `/setup-browser-cookies`). The rest of a pre-existing clone's links are pruned, the clone is never touched. Note: a roster skill's end-of-flow suggestions may still name gstack-pack skills (e.g. `/plan-design-review`). They resolve from the clone or are designed skips, but aren't one-keystroke available without this pack |
 | `mengto` | [MengTo's skills](https://github.com/MengTo/Skills) (MIT), opt-in and not part of `all`. Setup puts the clone through the vet gate and keeps it in `~/.superskills/third-party/mengto-skills`, outside every tool, so nothing is linked. If the clone fails or is held, the vendored text-only snapshot goes there instead |
-| `mengto-web`, `mengto-3d`, `mengto-games`, `mengto-film`, `mengto-illustration`, `mengto-dev` | `/superskills` packs, not `--packs` names: MengTo's skills by theme. They work without the `mengto` pack, from the vendored snapshot |
+| `web`, `3d`, `games`, `film`, `illustration`, `dev` | `/superskills` packs, not `--packs` names: MengTo's skills by theme. They work without the `mengto` pack, from the vendored snapshot |
 | `all` | everything except `mengto` (pre-packs behavior) |
 
 The optional packs are the slot where finer-grained packs land as the tree
@@ -70,7 +117,7 @@ actually shrinks your context; switching back re-links on the next run.
 ./setup --packs all                # everything except mengto
 ```
 
-#### Install any pack
+#### Install Any Pack
 
 Name the packs you want, separated by commas. The coding pack always comes along, and the choice is remembered for later upgrades.
 
@@ -86,51 +133,11 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
 | Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all three plugins |
 
-To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack` or one of the `mengto-*` packs. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on your own Apple Silicon Mac for free, and asks before the one-time download of about 3 GB.
+To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack`, or one of MengTo's themes: `web`, `3d`, `games`, `film`, `illustration`, `dev`. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on your own Apple Silicon Mac for free, and asks before the one-time download of about 3 GB.
 
 The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
 
-**Project-level installs** (run from your project root):
-```bash
-~/.claude/skills/superskills/setup --cursor   # Cursor (.cursor/rules/)
-~/.claude/skills/superskills/setup --cline    # Cline / Roo Code (.clinerules)
-```
-
-### Install as a plugin (native update alerts)
-
-Claude Code and Codex can install superskills as a versioned **plugin**, which
-gives you a native "updated" notification when a new version ships, no manual
-`git pull` needed.
-
-**Claude Code**: three plugins from one marketplace: `superskills` (the coding
-skills), `superskills-design` (the 48 design skills) and `superskills-marketing`
-(the 175 marketing skills under their usual names, e.g.
-`/superskills-marketing:meta-description`):
-```bash
-/plugin marketplace add ariadoss/superskills
-/plugin install superskills@superskills
-/plugin install superskills-design@superskills    # optional
-/plugin install superskills-marketing@superskills # optional
-/reload-plugins
-```
-On a new release you'll see *"Plugins updated—run `/reload-plugins`"* at startup
-(with auto-update enabled for the marketplace).
-
-> `superskills-marketing` is served from `marketing-skills/plugin-skills/`, a
-> committed tree of symlinks. On Windows, enable symlinks before cloning
-> (`git config --global core.symlinks true`) or the plugin loads no skills;
-> `/superskills-doctor` reports this as a "Marketing shims" warning.
-
-**Codex CLI:**
-```bash
-codex plugin marketplace add ariadoss/superskills
-codex plugin install superskills
-```
-
-**Cursor:** register `ariadoss/superskills` as a team marketplace
-(Dashboard → Plugins → Add Marketplace → Import from Repo), then install
-Superskills from **Cursor Settings → Plugins**. `.cursor-plugin/` carries the
-manifests; `./setup --cursor` remains the project-level `.mdc` rules install.
+### Plugin Versions
 
 The plugin `version` is driven by the repo's `VERSION` file via
 `scripts/sync-version.sh`, so every release bumps the version the plugin systems
