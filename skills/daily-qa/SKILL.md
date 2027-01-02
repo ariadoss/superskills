@@ -33,6 +33,17 @@ dependency drift, performance regressions, and test coverage gaps. Output is
 a short report with **observed** vs **suspected** clearly separated, plus the
 smallest viable fixes.
 
+## How related skills run
+
+Claude Code harnesses invoke each triggered `/skill` with the `Skill` tool.
+Other harnesses read that skill's `SKILL.md` from the host catalog or trusted
+install and perform its steps with their available tools. A file read alone
+does not count as a run; record the read and the check's tool results in the
+report. Do not skip a triggered check solely because the `Skill` tool is
+absent. If the skill file or a required capability is unavailable, record the
+specific reason for the skip. Browser passes require real browser calls in
+every harness.
+
 ## Hard rules (apply to every section)
 
 - **Ground every claim in concrete repo evidence**: commit SHAs, PR numbers,
