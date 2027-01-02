@@ -33,3 +33,12 @@ setup() {
   grep -q '^## Hard rules' "$Q/SKILL.md"
   grep -qF 'Run to completion' "$Q/SKILL.md"
 }
+
+@test "Skill tool calls are required in Claude Code, not Codex" {
+  grep -qF '**Claude Code** must invoke it with the `Skill`' "$Q/SKILL.md"
+  grep -qF '**Codex and other hosts without' "$Q/SKILL.md"
+  grep -qF 'Do not mark' "$Q/SKILL.md"
+  grep -qF 'SKIPPED just because `Skill` is absent' "$Q/SKILL.md"
+  grep -qF 'A file' "$Q/steps/10-final-verdict-report.md"
+  grep -qF 'read without the check' "$Q/steps/10-final-verdict-report.md"
+}

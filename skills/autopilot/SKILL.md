@@ -31,8 +31,10 @@ metadata:
 
 # Autopilot
 
-Autopilot only decides which skill runs next. Each stage is a foreground Skill call in
-this session, and that skill's own rules apply in full. Do not redo a stage by hand.
+Autopilot only decides which skill runs next. In Claude Code, invoke each stage
+with a foreground `Skill` call. In Codex or another host without that tool,
+read the stage's installed `SKILL.md` and follow it in this session. A read
+alone does not complete a stage; its own rules and verification still apply.
 
 ```
 request → plan + eng review → design review (UI) → build → integrate → /qa-full → you choose
@@ -50,7 +52,8 @@ request → plan + eng review → design review (UI) → build → integrate →
   the plan's Assumptions. If the choice is hard to reverse, leave that part out and say so.
 - **Stop when stuck.** The same failure three times ends the run: report what failed, what
   was tried and what is needed.
-- **Between stages, keep going.** One line of status, then the next Skill call.
+- **Between stages, keep going.** One line of status, then invoke the next
+  stage using the host-specific method above.
 
 ## Where to start
 

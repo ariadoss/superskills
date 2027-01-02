@@ -27,3 +27,9 @@ setup() {
 @test "autopilot records its upstream" {
   grep -q 'upstream: https://github.com/Yeachan-Heo/oh-my-claudecode' "$R/skills/autopilot/SKILL.md"
 }
+
+@test "Skill calls are required for Claude Code, while other hosts read and run the skill" {
+  grep -qF 'In Claude Code, invoke each stage' "$R/skills/autopilot/SKILL.md"
+  grep -qF 'In Codex or another host without that tool,' "$R/skills/autopilot/SKILL.md"
+  grep -qF 'A read' "$R/skills/autopilot/SKILL.md"
+}
