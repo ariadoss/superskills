@@ -34,9 +34,9 @@ setup() {
   grep -qF 'Run to completion' "$Q/SKILL.md"
 }
 
-@test "Skill tool calls are required in Claude Code, not Codex" {
-  grep -qF '**Claude Code** must invoke it with the `Skill`' "$Q/SKILL.md"
-  grep -qF '**Codex and other hosts without' "$Q/SKILL.md"
+@test "Skill tool calls are required only in Claude Code harnesses" {
+  grep -qF '**Claude Code harnesses** must invoke it with the' "$Q/SKILL.md"
+  grep -qF '**Other harnesses**' "$Q/SKILL.md"
   grep -qF 'Do not mark' "$Q/SKILL.md"
   grep -qF 'SKIPPED just because `Skill` is absent' "$Q/SKILL.md"
   grep -qF 'A file' "$Q/steps/10-final-verdict-report.md"

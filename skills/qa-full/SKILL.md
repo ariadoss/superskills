@@ -61,10 +61,10 @@ changed) with three deliberate differences:
 
 ## How sub-skills run
 
-Each `/name` below is a skill. **Claude Code** must invoke it with the `Skill`
-tool (`Skill(defense)`); only that call counts. **Codex and other hosts without
-that tool** read its `SKILL.md` from the host catalog or trusted install, then
-follow it in this session. A read alone is not a run: do the audit → fix →
+Each `/name` below is a skill. **Claude Code harnesses** must invoke it with the
+`Skill` tool (`Skill(defense)`); only that call counts there. **Other harnesses**
+read its `SKILL.md` from the host catalog or trusted install, then follow it in
+this session. A read alone is not a run: do the audit → fix →
 verify work and cite the file read and tool results in the ledger. Do not mark
 it SKIPPED just because `Skill` is absent. If the skill file or a needed tool
 is unavailable, mark SKIPPED with the reason. Never work from memory. Browser
@@ -166,10 +166,10 @@ before writing NOT-TRIGGERED.
   `run_in_background`), and poll a detached test run with a Bash loop until it
   finishes. A hand-back or stop-hook message arriving later means you already
   stopped: resume at the next step.
-- **Run each skill check here, in the foreground.** Use `Skill` in Claude
-  Code; read and follow the installed skill file in Codex or another host
-  without it. Do not delegate the check or replace it with a remembered
-  summary. Sub-skill reviewers may run as instructed; the check and ledger
+- **Run each skill check here, in the foreground.** Claude Code harnesses use
+  `Skill`; other harnesses read and follow the installed skill file. Do not
+  delegate the check or replace it with a remembered summary. Sub-skill
+  reviewers may run as instructed; the check and ledger
   evidence remain in this session.
 - **Bounded loops.** At most **two** fix rounds per check, then one final
   verification pass (Step 10). If something is still red after that, it's an

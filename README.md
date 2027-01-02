@@ -451,7 +451,7 @@ checkout leaves `.git` and local notes alone.
 
 ### /qa-full ledger hook
 
-`/qa-full`'s ledger can say a check ran when the agent actually did that check by
+In Claude Code, `/qa-full`'s ledger can say a check ran when the agent did it by
 hand instead of loading the sub-skill. In a 2026-09-24 eval, unchanged qa-full
 invoked 12 of 21 expected sub-skills and left 10 ledger rows unbacked (see
 `evals/reports/2026-09-24-qa-full-skill-invocation.md`).
@@ -460,6 +460,9 @@ invoked 12 of 21 expected sub-skills and left 10 ledger rows unbacked (see
 the stopping session ran `/qa-full`, it checks each RAN-CLEAN, FIXED or UNFIXED
 ledger row for a matching Skill call and, if one is missing, sends the agent back
 to invoke it or mark the row SKIPPED(reason). Other sessions exit at once.
+Other harnesses read the installed skill file and execute its steps; they do
+not need a `Skill` tool call. Their ledger evidence is the file read and the
+check's tool results.
 
 - **Plugin installs** get it automatically from `hooks/hooks.json`.
 - **`./setup` installs** opt in: `scripts/install-qa-full-ledger-hook.sh` prints
