@@ -75,6 +75,15 @@ setup() {
   [[ "$output" == *"L1:"* ]] || false
 }
 
+@test "humanize flags ensure and ensures as AI-overused vocabulary" {
+  printf 'Reviews ensure coverage. Rotation ensures a backup. Insurance is separate.\n' > "$SAMPLE"
+  run python3 "$TK/slop_report.py" "$SAMPLE"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"AI-OVERUSED VOCAB"*"[ensure]"* ]] || false
+  [[ "$output" == *"[ensures]"* ]] || false
+  [[ "$output" != *"[insurance]"* ]] || false
+}
+
 @test "slop_report flags a planted bigram" {
   run bash -c "python3 '$TK/slop_report.py' '$SAMPLE'"
   [[ "$output" == *"almost imperceptible"* ]] || false

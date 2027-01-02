@@ -29,7 +29,7 @@ Command line
     (also .normalize, .emdash_fix, .mla_format, .userfacing, .construction_scanner,
     .eq_bench_slop_index)
 """
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "__version__", "slop_index", "complexity_index", "scan",
