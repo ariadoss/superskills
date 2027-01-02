@@ -25,6 +25,11 @@ RAN-CLEAN / FIXED(n) / UNFIXED / SKIPPED(reason) / NOT-TRIGGERED /
 MANDATORY-FAIL. **The verdict cannot be SHIP-READY while any triggered check is
 unaccounted or UNFIXED.**
 
+For a skill row, cite the host-specific invocation described in `SKILL.md`:
+Claude Code's `Skill` call, or, in Codex and other hosts without that tool,
+the installed skill file read and the audit/fix/verify tool results. A file
+read without the check's work is not evidence of a run.
+
 **Phase-5 accounting (honest scope):** `/qa-full` *is* the entry to Phase 5, so it
 can only enforce the **pre-ship** half. It **cannot** verify `/finish-branch`,
 `/ship`, or `/land-and-deploy` — those run *after* this pipeline, so do not claim

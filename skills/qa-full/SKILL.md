@@ -61,21 +61,21 @@ changed) with three deliberate differences:
 
 ## How sub-skills run
 
-Each `/name` in the steps below is a skill. Run it by invoking it with the
-Skill tool (for example `Skill(defense)`), then follow the instructions it
-loads. A check counts as run only when that call is in the session; doing the
-check's work by hand from memory is not running it. If a skill cannot be
-invoked here, the check is SKIPPED with the reason. The browser test (Step 7)
-and the visual check (Step 8) are not skills: you do them yourself, and they
-count as run only when browser calls against the running app are in the
-session.
+Each `/name` below is a skill. **Claude Code** must invoke it with the `Skill`
+tool (`Skill(defense)`); only that call counts. **Codex and other hosts without
+that tool** read its `SKILL.md` from the host catalog or trusted install, then
+follow it in this session. A read alone is not a run: do the audit → fix →
+verify work and cite the file read and tool results in the ledger. Do not mark
+it SKIPPED just because `Skill` is absent. If the skill file or a needed tool
+is unavailable, mark SKIPPED with the reason. Never work from memory. Browser
+and visual checks are done directly and need browser-call evidence.
 
 ## Where the steps live, and how to resume
 
 This file is short on purpose: the full instructions for each step sit in
-`steps/` beside it. Resolve those paths against this skill's folder (the "Base
-directory for this skill" line the host printed when it loaded this file).
-Before you run a step, Read its file in full and follow it. Never run a step
+`steps/` beside it. Resolve those paths against the directory containing this
+`SKILL.md` (Claude Code also prints that directory when it loads the skill).
+Before you run a step, read its file in full and follow it. Never run a step
 from the memory of its title. Read the step file before you invoke any sub-skill
 for that step: the file holds the commit format and the ledger evidence rules,
 and a sub-skill run without it is an unaccounted step.
@@ -158,20 +158,19 @@ before writing NOT-TRIGGERED.
   retry once the cause clears, and if you must stop, write the report anyway
   with `VERDICT: NOT READY` and every unrun check marked INCOMPLETE(reason).
   Never end with no report. A report without a final VERDICT line is not a
-  report: the ledger hook blocks the stop, so an interim or "in progress"
-  report never buys a pause.
+  report: Claude Code's ledger hook blocks the stop; the same completion rule
+  applies in every host.
 - **Never wait by ending the turn.** "I'll pick up when they report back" is a
   stop. Reviewers, specialists and long test runs are waited on inside the
   turn: dispatch reviewer agents in one message as foreground calls (no
   `run_in_background`), and poll a detached test run with a Bash loop until it
   finishes. A hand-back or stop-hook message arriving later means you already
   stopped: resume at the next step.
-- **Every check that is a skill is a foreground Skill call.** Invoke each
-  sub-skill with the Skill tool, in this session, one after another. Do not hand a pipeline check
-  to a background agent and wait for its notification, and do not reproduce a
-  check by hand: neither counts as running it (the ledger hook looks for the
-  Skill call). Independent sub-skills that dispatch their own reviewers are
-  fine; the check itself still runs from the Skill call.
+- **Run each skill check here, in the foreground.** Use `Skill` in Claude
+  Code; read and follow the installed skill file in Codex or another host
+  without it. Do not delegate the check or replace it with a remembered
+  summary. Sub-skill reviewers may run as instructed; the check and ledger
+  evidence remain in this session.
 - **Bounded loops.** At most **two** fix rounds per check, then one final
   verification pass (Step 10). If something is still red after that, it's an
   UNFIXED blocker with the attempts documented — not a third round.
@@ -192,12 +191,12 @@ before writing NOT-TRIGGERED.
   **MANDATORY-FAIL** (a `CLAUDE.md`-mandatory check that was skipped). A check whose
   trigger fired but that neither ran nor was explicitly skipped-with-reason is an
   **unaccounted check ⇒ NOT READY**. "Recommend-only" is not an allowed resting
-  state for a *triggered* check. A RAN-CLEAN, FIXED or UNFIXED row stands on
-  the Skill call that ran it (browser calls for the browser test and visual
-  check rows); a row with no such call is unaccounted too. The
-  superskills ledger hook (`hooks/hooks.json` for plugin installs,
-  `scripts/install-qa-full-ledger-hook.sh` otherwise) checks this when the
-  session stops and sends you back to invoke any check it can't find. Projects may mark specific checks **MANDATORY**
+  state for a *triggered* check. A RAN-CLEAN, FIXED or UNFIXED row needs
+  host-specific invocation and work evidence; browser and visual rows need
+  browser calls. Claude Code's ledger hook (`hooks/hooks.json` or
+  `scripts/install-qa-full-ledger-hook.sh`) verifies `Skill` calls at stop.
+  Other hosts must verify file reads and tool results against the ledger before
+  the verdict. Projects may mark specific checks **MANDATORY**
   in `CLAUDE.md` (e.g. `/pentest` on a payments service), and for those, SKIPPED
   is itself a blocker.
 - **Money and authorization still need a human yes, asked once, up front.**

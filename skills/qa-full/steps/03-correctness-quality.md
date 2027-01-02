@@ -76,8 +76,8 @@ unauthenticated while working fine. When the preflight says `not_authed` but
 
 Record the probe command, model and result in the ledger either way.
 
-**If `/review` is unavailable** (gstack is not installed, the Skill tool cannot
-load `review`, or its preamble fails), do not skip the correctness step. Run the
+**If `/review` is unavailable** (gstack is not installed, the current host
+cannot load or read its skill file, or its preamble fails), do not skip the correctness step. Run the
 in-tree fallback, `/basic-review <diff-ref>...HEAD`, instead:
 1. **Audit:** invoke `/basic-review` with the diff ref Step 1 resolved. It is
    read-only and reports findings as `file:line` with severity.
