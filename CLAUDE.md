@@ -284,6 +284,25 @@ both from `scripts/design-dist/`), LICENSE and .gitignore; `tests/export-design.
 the public repo directly. Measure a wording change on rendered pages first
 (`evals/design-pack/EVAL.md`).
 
+### Fundraising skills are canonical here; their public repo is an export
+
+`fundraising-skills/create-pitch-deck` and `fundraising-skills/review-pitch-deck`
+are the source of truth for the public
+[`ariadoss/fundraising-skills`](https://github.com/ariadoss/fundraising-skills)
+repo. After changing either skill, regenerate and publish the standalone tree:
+
+```bash
+./scripts/export-fundraising.sh      # -> dist/fundraising-skills (git-ignored)
+```
+
+The export owns those two skill directories, README.md, LICENSE and
+`.gitignore`. It copies the two `SKILL.md` files byte for byte and leaves other
+files in the public checkout alone. `tests/export-fundraising.bats` checks the
+contract. The `release.yml` workflow runs the export on every Superskills
+VERSION release and pushes a change only when the public tree differs. Its
+`FUNDRAISING_DEPLOY_KEY` is limited to that public repository. File changes
+belong here so a later export does not overwrite them.
+
 ## Superskills Developer Workflow
 
 Read DEVELOPER_WORKFLOW.md to understand how to use superskills commands together: parallel agents, vertical slices, quality pipeline, performance optimization, and shipping workflow.
