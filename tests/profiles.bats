@@ -204,6 +204,41 @@ setup() {
   grep -q '^packs=all,mengto$' "$SS_PACKS_CONF" || false
 }
 
+@test "fundraising commands install only with the fundraising pack or all" {
+  SS_PACKS=coding
+  run skill_selected create-pitch-deck fundraising
+  [ "$status" -eq 1 ]
+  run skill_selected review-pitch-deck fundraising
+  [ "$status" -eq 1 ]
+  SS_PACKS=fundraising
+  skill_selected create-pitch-deck fundraising
+  skill_selected review-pitch-deck fundraising
+  SS_PACKS=core
+  run skill_selected create-pitch-deck fundraising
+  [ "$status" -eq 1 ]
+  SS_PACKS=all
+  skill_selected review-pitch-deck fundraising
+  run packs_validate fundraising
+  [ "$status" -eq 0 ]
+}
+
+@test "fundraising tree is listed only when selected and its installed link is pruned when deselected" {
+  local fund="$FIX/fundraising-skills" links="$FIX/installed"
+  mkdir -p "$fund/create-pitch-deck" "$links"
+  printf -- '---\nname: create-pitch-deck\ndescription: test\n---\n' > "$fund/create-pitch-deck/SKILL.md"
+  SS_PACKS=coding
+  run selected_source_paths "$FIX/skills" "$FIX/design-skills" "$FIX/marketing-skills" "$fund"
+  [ "$output" = "" ]
+  SS_PACKS=fundraising
+  run selected_source_paths "$FIX/skills" "$FIX/design-skills" "$FIX/marketing-skills" "$fund"
+  [ "$output" = "$fund/create-pitch-deck/SKILL.md" ]
+  ln -s "$fund/create-pitch-deck" "$links/create-pitch-deck"
+  SS_PACKS=coding
+  run prune_deselected_skills "$links" "$FIX"
+  [ "$status" -eq 0 ]
+  [ ! -e "$links/create-pitch-deck" ]
+}
+
 @test "pack selection includes coding plus only requested categories" {
   SS_PACKS=coding,design,media
   skill_selected tdd core

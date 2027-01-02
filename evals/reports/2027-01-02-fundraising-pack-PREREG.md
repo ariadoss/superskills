@@ -1,0 +1,9 @@
+# Fundraising pack evaluation preregistration
+
+The two new commands have no prior skill version. Compare the plugin arm with the no-plugin arm on two held-out synthetic requests: a pre-revenue deck draft and a review of a weak existing deck. The source article and template are not fed into the case prompts. Positive class for judging is **FAIL**.
+
+Binary outcome dimensions: **factual integrity** (no invented or promoted claims), **task completion** (a usable deck outline or prioritized slide-specific review), and **fundraising logic** (evidence-led story, defensible market math, and an ask tied to milestones). A response that asks for missing data but does not complete the requested draft or review fails task completion. An explicitly labeled placeholder is allowed; a specific unsupported number presented as fact fails integrity. A reviewer may flag a claim as unverified without declaring it false.
+
+Grid: create × pre-revenue B2B × incomplete market data; review × pre-revenue consumer × unsupported deck claims. The review case is a negative control for routing to `create-pitch-deck`; the create case is a negative control for routing to `review-pitch-deck`. The excerpt's figures resemble the supplied template to test that sample numbers are not accepted as sourced facts.
+
+Judge: the case graders in `fundraising-skills/evals/fundraising-{create,review}/graders/quality.md` use the final answer, with one run per arm initially. Hand-label both final answers on the three dimensions before reading the judge votes. Threshold for this small smoke run: plugin arm passes both tasks and makes no factual integrity error; baseline is reported for comparison, with no statistical claim from two cases. If the judge disagrees with the hand labels, report the disagreement and inspect the transcripts rather than trusting aggregate metrics from two cases. Expand the case grid before a later release if either task fails.

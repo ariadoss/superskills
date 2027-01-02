@@ -21,19 +21,19 @@
 # skill_selected answers for one skill: setup's per-tool linkers and the
 # output adapters consult it; gstack links by name with a category hint.
 
-# The skills/ tree's categorization — three constants, one pack per skill, no
+# The skills/ tree's categorization — one roster per pack, one pack per skill, no
 # overlaps (tests/profiles.bats pins the partition against the tree). The
 # coding pack is the default web-app workflow: the domain-agnostic spine
 # (plan → TDD → QA → ship, self-maintenance) plus the security, database and
 # web/QA skills most builds touch — those aren't optional (demoting them
 # behind an opt-in would quietly disarm /qa-full for a default install).
-# content and startup are the genuinely optional add-ons (zero invocations
-# across the maintainer's logged sessions; a future desktop or mobile pack
-# lands beside them). The coding pack also claims a gstack slice by name
+# content and startup are the skills/ add-ons; fundraising has its own tree. A future
+# desktop or mobile pack lands beside them. The coding pack also claims a gstack slice by name
 # (closure note below).
 PACK_CODING_REPO="superskills autopilot team deep-interview write-plan skillify debrief prune-skills plan-eng-review worktrees tdd debug verify eval quota-resilience handoff test-coverage qa-full hostile-qa finish-branch daily-qa superskills-doctor superskills-upgrade clean-code basic-review humanize copyedit cli-for-agent executing-plans subagent-driven-development tickets diff-walkthrough defense iac-scan pentest fuzz vet-skill dbmap dbmap-auto-off db-optimize cache-strategy web-perf perf-profile a11y playwright"
 PACK_CONTENT="tapestry youtube article kb-advisor content-writer"
 PACK_STARTUP="validate-idea pricing minimalist-review"
+PACK_FUNDRAISING="create-pitch-deck review-pitch-deck"
 # The gstack slice is the /qa-full closure, not every gstack skill: its gstack
 # check (review; cso, qa and design-review were deleted upstream), the /ship
 # hand-off the gate names as its successor, and the browse toolchain Steps 7
@@ -93,7 +93,7 @@ packs_validate() {
   IFS=',' read -r -a list <<<"$input" || return 1
   for pack in "${list[@]}"; do
     case "$pack" in
-      coding|core|content|startup|design|marketing|media|gstack|mengto|all) : ;;
+      coding|core|content|startup|fundraising|design|marketing|media|gstack|mengto|all) : ;;
       security|data|web) echo "invalid pack: $pack (absorbed into coding in 2.45.0 — just remove it)" >&2; return 1 ;;
       *) echo "invalid pack: $pack" >&2; return 1 ;;
     esac
@@ -153,6 +153,7 @@ skill_selected() {
             pack_category_included core && return 0
             return 1 ;;
         esac ;;
+      fundraising) [ "$pack" = fundraising ] && pack_category_included fundraising ;;
       *) return 1 ;;
     esac
   fi
@@ -180,7 +181,7 @@ mengto_pack_action() {
 
 # packs_category_of <name> — echo the pack category owning <name>; exit 1 when
 # no pack claims it. Every skills/ tree name resolves by NAME to exactly one
-# of the three constants (coding base or an opt-in add-on), and the gstack
+# of the roster constants (coding base or an opt-in add-on), and the gstack
 # slice's names resolve to gstack so upstream cannot shadow a repo skill.
 packs_category_of() {
   local name="$1" word
@@ -193,13 +194,16 @@ packs_category_of() {
   for word in $PACK_STARTUP; do
     [ "$word" = "$name" ] && { printf 'startup\n'; return 0; }
   done
+  for word in $PACK_FUNDRAISING; do
+    [ "$word" = "$name" ] && { printf 'fundraising\n'; return 0; }
+  done
   for word in $PACK_CODING_GSTACK; do
     [ "$word" = "$name" ] && { printf 'gstack\n'; return 0; }
   done
   return 1
 }
 
-# selected_source_paths <skills_dir> <design_dir> <marketing_dir>
+# selected_source_paths <skills_dir> <design_dir> <marketing_dir> [fundraising_dir]
 # Read-only: for --list-skills and the doctor's pack-filtered Links check.
 # Walks the three superskills trees the same way setup links them (marketing
 # nested via marketing_skill_files, media subtree split by
@@ -207,7 +211,7 @@ packs_category_of() {
 # active pack selection keeps. Echoes nothing for deselected skills; never
 # touches the filesystem beyond reading.
 selected_source_paths() {
-  local skills_dir="$1" design_dir="$2" marketing_dir="$3"
+  local skills_dir="$1" design_dir="$2" marketing_dir="$3" fundraising_dir="${4:-}"
   local name skill_md fallback category
   if [ -d "$marketing_dir" ]; then
     while IFS= read -r skill_md; do
@@ -223,6 +227,13 @@ selected_source_paths() {
       [ "$(basename "$(dirname "$skill_md")")" = "node_modules" ] && continue
       name="$(skill_name_from "$skill_md" "$(basename "$(dirname "$skill_md")")")"
       skill_selected "$name" design && printf '%s\n' "$skill_md"
+    done
+  fi
+  if [ -n "$fundraising_dir" ] && [ -d "$fundraising_dir" ]; then
+    for skill_md in "$fundraising_dir"/*/SKILL.md; do
+      [ -f "$skill_md" ] || continue
+      name="$(skill_name_from "$skill_md" "$(basename "$(dirname "$skill_md")")")"
+      skill_selected "$name" fundraising && printf '%s\n' "$skill_md"
     done
   fi
   for skill_md in "$skills_dir"/*/SKILL.md; do
@@ -253,6 +264,7 @@ pack_category_for_path() {
     fi
   fi
   case "$skill_md" in
+    */fundraising-skills/*) printf 'fundraising' ;;
     */design-skills/*) printf 'design' ;;
     *) printf 'core' ;;
   esac
@@ -315,6 +327,8 @@ prune_deselected_skills() {
     [ -n "$name" ] || name="$(basename "$dir")"
     if [ -n "$fixed_category" ]; then
       category="$fixed_category"
+    elif [[ "$resolved" == */fundraising-skills/* ]]; then
+      category=fundraising
     elif packs_category_of "$name" >/dev/null; then
       category=coding
     else
@@ -562,7 +576,7 @@ link_skill_continue() {
   name="$(skill_name_from "$skill_md" "$fallback_name")"
   [ -z "$name" ] && return 1
   _valid_skill_name "$name" || return 2
-  ss_selected "$name" core "$skill_md" || return 1
+  ss_selected "$name" "$(pack_category_for_path "$skill_md")" "$skill_md" || return 1
   desc=$(skill_desc_from "$skill_md")
   body=$(skill_body_from "$skill_md")
   printf 'name: %s\ndescription: %s\n---\n%s\n' "$name" "$desc" "$body" \
@@ -576,7 +590,7 @@ link_skill_augment() {
   name="$(skill_name_from "$skill_md" "$fallback_name")"
   [ -z "$name" ] && return 1
   _valid_skill_name "$name" || return 2
-  ss_selected "$name" core "$skill_md" || return 1
+  ss_selected "$name" "$(pack_category_for_path "$skill_md")" "$skill_md" || return 1
   body=$(skill_body_from "$skill_md")
   printf '# /%s\n\n%s\n' "$name" "$body" > "$commands_dir/$name.md"
 }
@@ -588,7 +602,7 @@ link_skill_cursor() {
   name="$(skill_name_from "$skill_md" "$fallback_name")"
   [ -z "$name" ] && return 1
   _valid_skill_name "$name" || return 2
-  ss_selected "$name" core "$skill_md" || return 1
+  ss_selected "$name" "$(pack_category_for_path "$skill_md")" "$skill_md" || return 1
   desc=$(skill_desc_from "$skill_md")
   body=$(skill_body_from "$skill_md")
   printf -- '---\nname: %s\ndescription: %s\nalwaysApply: false\n---\n%s\n' \

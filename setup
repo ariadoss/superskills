@@ -25,7 +25,7 @@ Usage: ./setup [options]
   --packs <list>         comma list of packs: coding (always included; listed
                          by default — the workflow spine plus the security,
                          database and web skills), opt-in add-ons content,
-                         startup; core (legacy: the whole skills/ tree),
+                         startup, fundraising; core (legacy: the whole skills/ tree),
                          design, marketing, media, gstack, all, and mengto
                          (MengTo's skills, vetted and kept outside every tool;
                          `all` leaves it out). Persisted for upgrades.
@@ -137,7 +137,7 @@ fi
 
 # Before the banner so --list-skills stdout stays pure machine-readable paths.
 if [ "$LIST_SKILLS" -eq 1 ]; then
-  selected_source_paths "$SKILLS_SRC_DIR" "$SOURCE_DIR/design-skills" "$SOURCE_DIR/marketing-skills"
+  selected_source_paths "$SKILLS_SRC_DIR" "$SOURCE_DIR/design-skills" "$SOURCE_DIR/marketing-skills" "$SOURCE_DIR/fundraising-skills"
   exit 0
 fi
 
@@ -417,8 +417,12 @@ walk_flat_claude() {
 
 # Design skills (override any marketing-skills name conflicts)
 DESIGN_SRC_DIR="$SOURCE_DIR/design-skills"
+FUNDRAISING_SRC_DIR="$SOURCE_DIR/fundraising-skills"
 if [ -d "$DESIGN_SRC_DIR" ]; then
   walk_flat_claude "$DESIGN_SRC_DIR" design
+fi
+if [ -d "$FUNDRAISING_SRC_DIR" ]; then
+  walk_flat_claude "$FUNDRAISING_SRC_DIR" fundraising
 fi
 
 # Superskills (override any design/marketing-skills name conflicts)
@@ -485,6 +489,11 @@ if [ -d "$HOME/.zcode" ]; then
     dir_name="$(basename "$(dirname "$skill_md")")"
     [ "$dir_name" = "node_modules" ] && continue
     link_zcode_filtered "$skill_md" "$dir_name" core
+  done
+  for skill_md in "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
+    [ -f "$skill_md" ] || continue
+    dir_name="$(basename "$(dirname "$skill_md")")"
+    link_zcode_filtered "$skill_md" "$dir_name" fundraising
   done
 
   # gstack skills ride the same selection — but only from a valid install
@@ -557,6 +566,13 @@ if [ -d "$HOME/.dsh" ]; then
       link_dsh_filtered "$skill_md" "$dir_name" design
     done
   fi
+  if [ -d "$FUNDRAISING_SRC_DIR" ]; then
+    for skill_md in "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
+      [ -f "$skill_md" ] || continue
+      dir_name="$(basename "$(dirname "$skill_md")")"
+      link_dsh_filtered "$skill_md" "$dir_name" fundraising
+    done
+  fi
 
   for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
     [ -f "$skill_md" ] || continue
@@ -626,6 +642,13 @@ if [ -d "$DESIGN_SRC_DIR" ]; then
     link_opencode_filtered "$skill_md" "$dir_name" design
   done
 fi
+if [ -d "$FUNDRAISING_SRC_DIR" ]; then
+  for skill_md in "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
+    [ -f "$skill_md" ] || continue
+    dir_name="$(basename "$(dirname "$skill_md")")"
+    link_opencode_filtered "$skill_md" "$dir_name" fundraising
+  done
+fi
 
 for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
   [ -f "$skill_md" ] || continue
@@ -691,6 +714,13 @@ if [ -d "$HOME/.codex" ]; then
       link_codex_filtered "$skill_md" "$dir_name" design
     done
   fi
+  if [ -d "$FUNDRAISING_SRC_DIR" ]; then
+    for skill_md in "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
+      [ -f "$skill_md" ] || continue
+      dir_name="$(basename "$(dirname "$skill_md")")"
+      link_codex_filtered "$skill_md" "$dir_name" fundraising
+    done
+  fi
 
   for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
     [ -f "$skill_md" ] || continue
@@ -732,7 +762,7 @@ if [ -d "$HOME/.continue" ]; then
   mkdir -p "$CONTINUE_PROMPTS_DIR"
   CONTINUE_LINKED=0
 
-  for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
+  for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
     [ -f "$skill_md" ] || continue
     dir_name="$(basename "$(dirname "$skill_md")")"
     [ "$dir_name" = "node_modules" ] && continue
@@ -750,7 +780,7 @@ if [ -d "$HOME/.augment" ]; then
   mkdir -p "$AUGMENT_COMMANDS_DIR"
   AUGMENT_LINKED=0
 
-  for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
+  for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
     [ -f "$skill_md" ] || continue
     dir_name="$(basename "$(dirname "$skill_md")")"
     [ "$dir_name" = "node_modules" ] && continue
@@ -770,12 +800,12 @@ if [ -d "$HOME/.codeium/windsurf" ]; then
     printf '# Superskills — Available Slash Commands\n\n'
     printf '**Superskills v%s** — re-run `./setup` after updating.\n\n' "$SS_VERSION"
     printf 'These commands are available. Suggest them when relevant to the task.\n\n'
-    for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
+    for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
       [ -f "$skill_md" ] || continue
       dir_name="$(basename "$(dirname "$skill_md")")"
       [ "$dir_name" = "node_modules" ] && continue
       name="$(skill_name_from "$skill_md" "$dir_name")"
-      ss_selected "$name" core "$skill_md" || continue
+      ss_selected "$name" "$(pack_category_for_path "$skill_md")" "$skill_md" || continue
       desc=$(skill_desc_from "$skill_md")
       echo "- \`/$name\` — $desc"
     done
@@ -791,7 +821,7 @@ if [ "$INSTALL_CURSOR" -eq 1 ]; then
   mkdir -p "$CURSOR_RULES_DIR"
   CURSOR_LINKED=0
 
-  for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
+  for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
     [ -f "$skill_md" ] || continue
     dir_name="$(basename "$(dirname "$skill_md")")"
     [ "$dir_name" = "node_modules" ] && continue
@@ -823,12 +853,12 @@ if [ "$INSTALL_CLINE" -eq 1 ]; then
     printf '# Superskills — Available Commands\n\n'
     printf '**Superskills v%s** — re-run `./setup` after updating.\n\n' "$SS_VERSION"
     printf 'The following slash commands are available. Suggest them when relevant.\n\n'
-    for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md; do
+    for skill_md in "$SKILLS_SRC_DIR"/*/SKILL.md "$FUNDRAISING_SRC_DIR"/*/SKILL.md; do
       [ -f "$skill_md" ] || continue
       dir_name="$(basename "$(dirname "$skill_md")")"
       [ "$dir_name" = "node_modules" ] && continue
       name="$(skill_name_from "$skill_md" "$dir_name")"
-      ss_selected "$name" core "$skill_md" || continue
+      ss_selected "$name" "$(pack_category_for_path "$skill_md")" "$skill_md" || continue
       desc=$(skill_desc_from "$skill_md")
       echo "- \`/$name\` — $desc"
     done
@@ -913,6 +943,7 @@ else
 fi
 pack_category_included content && log "  includes content pack: /tapestry /youtube /article /kb-advisor /content-writer"
 pack_category_included startup && log "  includes startup pack: /validate-idea /pricing /minimalist-review"
+pack_category_included fundraising && log "  includes fundraising pack: /create-pitch-deck /review-pitch-deck"
 if [ -f "$KB_CONF" ] && [ -s "$KB_CONF" ]; then
   kb_count=$(grep -c '.' "$KB_CONF" 2>/dev/null || echo 0)
   log "  $kb_count knowledge base(s) configured"

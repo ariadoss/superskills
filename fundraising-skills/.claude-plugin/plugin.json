@@ -1,0 +1,12 @@
+{
+  "name": "superskills-fundraising",
+  "displayName": "Superskills Fundraising",
+  "version": "2.66.0",
+  "description": "Create and review early-stage investor pitch decks using evidence-led fundraising guidance.",
+  "author": { "name": "Danilo Stern-Sapad", "email": "danilosapad@gmail.com", "url": "https://github.com/ariadoss" },
+  "homepage": "https://github.com/ariadoss/superskills",
+  "repository": "https://github.com/ariadoss/superskills",
+  "license": "MIT",
+  "keywords": ["fundraising", "pitch-deck", "startups", "investors", "skills"],
+  "skills": ["./"]
+}

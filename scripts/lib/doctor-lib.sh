@@ -118,10 +118,10 @@ doctor_owning_checkout() {
     [ -n "$target" ] && [ -f "$target" ] || continue
     case "$target" in "$real_root"/*) return 0 ;; esac
     candidate="$(dirname "$(dirname "$target")")"
-    # Accept owners through any of the three pack trees, so the denominator
+    # Accept owners through any of the pack trees, so the denominator
     # is every supersskills link, not just core ones.
     case "$candidate" in
-      */skills|*/design-skills|*/marketing-skills) candidate="${candidate%/*}" ;;
+      */skills|*/design-skills|*/marketing-skills|*/fundraising-skills) candidate="${candidate%/*}" ;;
       *) continue ;;
     esac
     # A checkout is verified by shape AND being a git clone; a planted
@@ -168,7 +168,7 @@ doctor_check_install() {
 # _doctor_skill_files <root> [plugin]
 # Every SKILL.md the install is expected to expose, in ./setup's order:
 # marketing-skills (nested; the plugin-skills/ symlink tree is not followed by
-# find), design-skills, skills. With "plugin", only what the ROOT plugin's
+# find), design-skills, fundraising-skills, skills. With "plugin", only what the ROOT plugin's
 # loader reads: skills/ (design ships as the separate superskills-design
 # plugin since the marketplace split, so it is not the root plugin's to serve).
 _doctor_skill_files() {
@@ -179,7 +179,7 @@ _doctor_skill_files() {
   if [ "$mode" = "plugin" ]; then
     ls -d "$root"/skills/*/SKILL.md 2>/dev/null
   else
-    ls -d "$root"/design-skills/*/SKILL.md "$root"/skills/*/SKILL.md 2>/dev/null
+    ls -d "$root"/design-skills/*/SKILL.md "$root"/fundraising-skills/*/SKILL.md "$root"/skills/*/SKILL.md 2>/dev/null
   fi
 }
 
@@ -238,7 +238,7 @@ doctor_check_links() {
   local expected
   if [ -n "$home" ] && [ -f "$home/.superskills/packs.conf" ]; then
     SS_PACKS_CONF="$home/.superskills/packs.conf" packs_load
-    expected="$(selected_source_paths "$root/skills" "$root/design-skills" "$root/marketing-skills")"
+    expected="$(selected_source_paths "$root/skills" "$root/design-skills" "$root/marketing-skills" "$root/fundraising-skills")"
   else
     expected="$(_doctor_skill_files "$root")"
   fi
