@@ -47,6 +47,7 @@ marketing|marketing|marketing
 media|marketing|media
 content|skills|$PACK_CONTENT
 startup|skills|$PACK_STARTUP
+fundraising|fundraising|
 gstack|gstack|
 web|mengto|web-design ui
 3d|mengto|3d
@@ -55,7 +56,7 @@ film|mengto|video-editing procedural-film media
 illustration|mengto|illustration
 dev|mengto|codex mac-development workflow"
 # Name resolution order.
-SOURCES="skills design marketing gstack mengto"
+SOURCES="skills fundraising design marketing gstack mengto"
 PAID_TABLE="$LIB_ROOT/scripts/paid-providers.tsv"
 
 # Where the two third-party sources are read from. Each is checked once, and
@@ -115,6 +116,7 @@ source_files() {
   case "$1" in
     skills)    one_level "$ROOT/skills" 2 ;;
     design)    one_level "$ROOT/design-skills" 2 ;;
+    fundraising) one_level "$ROOT/fundraising-skills" 2 ;;
     marketing) marketing_skill_files "$ROOT/marketing-skills" || true ;;
     gstack)    one_level "$GSTACK_DIR" 2 ;;
     mengto)    one_level "$MENGTO_TREE" 3 ;;

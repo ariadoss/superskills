@@ -1,8 +1,8 @@
-# Superskills `v2.66.1`
+# Superskills `v2.67.0`
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
-53 in-repo skills + 64 gstack skills + 175 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
+53 in-repo skills + 2 fundraising skills + 64 gstack skills + 175 marketing skills + 48 design skills, selected by [packs](#packs-choose-what-gets-installed). gstack is vendored in this repo so its skills are available even if the upstream repo is removed.
 
 > **[Full command reference →](COMMANDS.md)**: all skills with descriptions and overlap notes
 > **[10x+ Engineering Workflow →](DEVELOPER_WORKFLOW.md)**: run a fleet of 10+ parallel AI agents, 3-5 lanes at once, each with a full quality pipeline ([full write-up](https://hyperion360.com/blog/parallel-ai-agents-engineering-workflow/))
@@ -22,6 +22,7 @@ skills), `superskills-design` (the 48 design skills) and `superskills-marketing`
 /plugin install superskills@superskills
 /plugin install superskills-design@superskills    # optional
 /plugin install superskills-marketing@superskills # optional
+/plugin install superskills-fundraising@superskills # optional
 /reload-plugins
 ```
 On a new release you'll see *"Plugins updated—run `/reload-plugins`"* at startup
@@ -76,7 +77,7 @@ by default** (49 skills: 45 in-repo + 4 via gstack when a clone exists). It incl
 spec → plan → TDD → QA → ship spine **plus the security, database, and
 web/QA skills**, because most builds are web apps and a default install with
 `/qa-full`'s domain checks disarmed would be a trap, not a smaller install.
-The genuinely optional packs stay opt-in: `content` and `startup` (and, as
+The genuinely optional packs stay opt-in: `content`, `startup`, and `fundraising` (and, as
 the tree grows, platform add-ons like `desktop` or `mobile`).
 Skill *descriptions* load on every turn; only a triggered skill's body does. So every extra pack is a real per-token cost in every session. The coding
 pack is always on: no pack list excludes it.
@@ -86,6 +87,7 @@ pack is always on: no pack list excludes it.
 | `coding` (default, always on) | The workflow spine — `/autopilot`, `/team`, `/deep-interview`, `/write-plan`, `/skillify`, `/debrief`, `/prune-skills`, `/executing-plans`, `/subagent-driven-development`, `/tickets`, `/worktrees`, `/tdd`, `/test-coverage`, `/debug`, `/verify`, `/clean-code`, `/basic-review`, `/diff-walkthrough`, `/qa-full`, `/hostile-qa`, `/finish-branch`, `/eval`, `/daily-qa`, `/quota-resilience`, `/handoff`, `/humanize`, `/copyedit`, `/cli-for-agent`, `/superskills-doctor`, `/superskills-upgrade`, `/superskills` — plus the security skills (`/defense`, `/iac-scan`, `/pentest`, `/fuzz`, `/vet-skill`), the database skills (`/dbmap`, `/dbmap-auto-off`, `/db-optimize`, `/cache-strategy`), the web/QA skills (`/web-perf`, `/perf-profile`, `/a11y`, `/playwright`), `/plan-eng-review`, and the four gstack skills the QA gate executes through (`/review`, `/gstack-ship`, `/browse`, `/setup-browser-cookies`) |
 | `content` | `/tapestry`, `/youtube`, `/article`, `/kb-advisor`, `/content-writer` |
 | `startup` | `/validate-idea`, `/pricing`, `/minimalist-review` |
+| `fundraising` | `/create-pitch-deck`, `/review-pitch-deck` — draft an early-stage investor deck and critique an existing one |
 | `core` | legacy alias: every skill in the `skills/` tree (coding + content + startup) |
 | `design` | the 48 design skills (UX, typography, SwiftUI, Vercel) |
 | `marketing` | the 175 marketing skills (SEO, content, pages, ads) |
@@ -127,13 +129,22 @@ Name the packs you want, separated by commas. The coding pack always comes along
 | Marketing | `./setup --packs marketing` | `/plugin install superskills-marketing@superskills` |
 | Content | `./setup --packs content` | included in `superskills` |
 | Startup | `./setup --packs startup` | included in `superskills` |
+| Fundraising | `./setup --packs fundraising` | `/plugin install superskills-fundraising@superskills` |
 | Video editing | `./setup --packs media` | checkout only |
 | All of gstack | `./setup --packs gstack` | checkout only |
 | MengTo's skills | `./setup --packs mengto` | checkout only |
 | Several at once | `./setup --packs design,marketing,content` | install each plugin |
-| Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all three plugins |
+| Everything | `./setup --packs all` (MengTo stays opt-in, see above) | install all four plugins |
 
-To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `gstack`, or one of MengTo's themes: `web`, `3d`, `games`, `film`, `illustration`, `dev`. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on your own Apple Silicon Mac for free, and asks before the one-time download of about 3 GB.
+The fundraising plugin has two commands: `/create-pitch-deck` builds a slide
+outline or deck from company facts, and `/review-pitch-deck` critiques an
+existing deck with prioritized, slide-specific fixes. Both use [Danilo's
+pitching guide](https://hyperion360.com/blog/the-art-and-science-of-pitching-investors-how-to-create-a-pitch-deck-and-raise-like-a-pro/)
+and the [early-stage deck template](https://docs.google.com/presentation/d/1K2JOkGaNsUDS2DQLHKI4UHIVX7UnNkqGda-U_k6zJh0/edit?usp=sharing)
+as guidance. Template examples are illustrative; company claims need the
+founder's evidence.
+
+To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `fundraising`, `gstack`, or one of MengTo's themes: `web`, `3d`, `games`, `film`, `illustration`, `dev`. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on your own Apple Silicon Mac for free, and asks before the one-time download of about 3 GB.
 
 The ten `design-*` skills are also published on their own at [ariadoss/design-skills](https://github.com/ariadoss/design-skills), for people who want them without the rest.
 

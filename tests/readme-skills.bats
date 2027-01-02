@@ -26,12 +26,13 @@ setup() {
   [ -z "$missing" ] || { echo "no README row for:$missing"; return 1; }
 }
 
-@test "the intro counts match the four skill trees" {
+@test "the intro counts match the five skill trees" {
   line="$(grep -m1 ' in-repo skills + ' "$README")"
-  counts="$(printf '%s\n' "$line" | sed -nE 's/^([0-9]+) in-repo skills \+ ([0-9]+) gstack skills \+ ([0-9]+) marketing skills \+ ([0-9]+) design skills.*/\1 \2 \3 \4/p')"
+  counts="$(printf '%s\n' "$line" | sed -nE 's/^([0-9]+) in-repo skills \+ ([0-9]+) fundraising skills \+ ([0-9]+) gstack skills \+ ([0-9]+) marketing skills \+ ([0-9]+) design skills.*/\1 \2 \3 \4 \5/p')"
   [ -n "$counts" ] || { echo "intro count line not found"; return 1; }
-  read -r inrepo gstack marketing design <<< "$counts"
+  read -r inrepo fundraising gstack marketing design <<< "$counts"
   [ "$inrepo" = "$(find "$REPO_ROOT/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" ] || false
+  [ "$fundraising" = "$(find "$REPO_ROOT/fundraising-skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')" ] || false
   [ "$gstack" = "$(ls -d "$REPO_ROOT"/vendor/gstack/*/SKILL.md | wc -l | tr -d ' ')" ] || false
   [ "$marketing" = "$(find "$REPO_ROOT/marketing-skills" -name SKILL.md | wc -l | tr -d ' ')" ] || false
   [ "$design" = "$(find "$REPO_ROOT/design-skills" -name SKILL.md | wc -l | tr -d ' ')" ] || false

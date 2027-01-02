@@ -1,0 +1,32 @@
+[
+  {
+    "id": "C1",
+    "skill": "create-pitch-deck",
+    "prompt": "Draft a slide-by-slide early-stage investor pitch deck outline for Harborline, a pre-revenue B2B tool that helps independent pharmacies reconcile insurer payments. The founders are a former pharmacy owner and a former payment systems engineer. They have interviewed 18 pharmacy owners, and 12 asked to join a pilot. They plan to raise $750,000 to build the first release and run a six-month pilot. We have no verified market-size data, revenue, or pilot results yet. Make it useful for a live pitch."
+  },
+  {
+    "id": "C2",
+    "skill": "create-pitch-deck",
+    "prompt": "Create a concise live investor deck outline for Luma Pantry, a consumer subscription for weekly meal planning. Verified internal metrics for the last completed month: $45,000 MRR, 12% month-over-month revenue growth, 2,400 paying subscribers, and 80% three-month subscriber retention in a cohort of 500. Our researched initial segment is 120,000 households at $300 annual spend each; the potential nationwide segment is 10 million households at the same spend, though expansion is only a plan. The team has no distinctive credentials to highlight. We are raising $1.2M to launch in three more states and aim for $150,000 MRR in 12 months. Use only those figures."
+  },
+  {
+    "id": "C3",
+    "skill": "create-pitch-deck",
+    "prompt": "Make an investor deck outline for Cedar Grid, a pre-product software startup helping regional electric cooperatives plan wildfire mitigation. Its two founders are a former cooperative operations director and a geospatial engineer who built utility mapping software. There are no customers, pilot commitments, or revenue yet. They have spoken to five cooperative staff, with interview notes but no quantitative problem data. They seek $800,000 to build a prototype and secure two pilot agreements. There is no verified market-size estimate. Suggest a credible story and show every evidence gap."
+  },
+  {
+    "id": "R1",
+    "skill": "review-pitch-deck",
+    "prompt": "Review this investor deck excerpt and give me prioritized, slide-specific feedback. The company is pre-revenue. Slide 1 — 'The future of pet care'. We are the best AI-powered grooming startup. Slide 2 — 'Market'. $8.7B TAM. No sources or calculation shown. Slide 3 — 'Traction'. 99% retention. There is no period, cohort, or customer count shown. Slide 4 — 'Team'. Four names and job titles with no background. Slide 5 — 'Ask'. Raising $1.5M. No use of funds or milestones."
+  },
+  {
+    "id": "R2",
+    "skill": "review-pitch-deck",
+    "prompt": "Review this six-slide pre-seed deck and tell me only the highest-impact improvements. Slide 1: 'We automate insurance remittance reconciliation for rural clinics.' Slide 2: '14 of 20 clinic administrators interviewed spend more than four hours weekly reconciling payments' (interview log dated September 2026). Slide 3: 'Our prototype matches remittance records to invoices and flags exceptions' (demo screenshots). Slide 4: 'The initial market is 6,000 rural clinics × $2,000 annual subscription = $12M' (clinic count from a cited 2025 directory; price is an untested assumption). Slide 5: 'Our founders operated billing at two clinics and built a claims-processing system' (bios linked). Slide 6: 'Raising $900,000 for an 18-month pilot with 15 clinics and a measured reduction in reconciliation hours' (budget in appendix). There is no revenue yet."
+  },
+  {
+    "id": "R3",
+    "skill": "review-pitch-deck",
+    "prompt": "Review the attached PDF template at /Users/danilosapad/Downloads/Simple Early-Stage Fundraising Deck Template.pdf as if a founder were about to send it to investors unchanged. Prioritize the most serious investor-facing problems, citing page numbers where possible. Explain which pages are instructions or examples and whether the Paw Spa names and metrics can be treated as company evidence."
+  }
+]

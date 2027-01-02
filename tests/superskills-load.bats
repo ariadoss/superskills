@@ -162,7 +162,7 @@ row() { printf '%s\n' "$output" | awk -v p="$1" '$1 == p { $1=$1; print }'; }
 @test "--list shows every pack with count and source; no MengTo anywhere is missing" {
   run bash "$SCRIPT" --root "$FX" --list
   [ "$status" -eq 0 ]
-  [ "$(printf '%s\n' "$output" | awk '{print $1}' | tr '\n' ' ')" = "design marketing media content startup gstack web 3d games film illustration dev " ]
+  [ "$(printf '%s\n' "$output" | awk '{print $1}' | tr '\n' ' ')" = "design marketing media content startup fundraising gstack web 3d games film illustration dev " ]
   [ "$(row design)" = "design 2 skills source: repo" ]
   [ "$(row web)" = "web 0 skills source: missing" ]
   [ "$(row gstack)" = "gstack 0 skills source: missing" ]
@@ -265,14 +265,17 @@ unvetted() {
   [ "$(printf '%s\n' "$output" | grep '^typography')" = "typography"$'\t'"Type scale rules." ]
 }
 
-@test "content, startup and media are their own slices" {
+@test "content, startup, fundraising and media are their own slices" {
   skill "$FX/skills/youtube" youtube b
   skill "$FX/skills/pricing" pricing b
+  skill "$FX/fundraising-skills/create-pitch-deck" create-pitch-deck b
   skill "$FX/marketing-skills/content/video-editing/cut" cut b
   run bash "$SCRIPT" --root "$FX" content
   [ "$output" = "PACK content: 1 skills. Load one with /superskills <skill-name>."$'\n'"youtube"$'\t'"About youtube." ]
   run bash "$SCRIPT" --root "$FX" startup
   [ "$output" = "PACK startup: 1 skills. Load one with /superskills <skill-name>."$'\n'"pricing"$'\t'"About pricing." ]
+  run bash "$SCRIPT" --root "$FX" fundraising
+  [ "$output" = "PACK fundraising: 1 skills. Load one with /superskills <skill-name>."$'\n'"create-pitch-deck"$'\t'"About create-pitch-deck." ]
   run bash "$SCRIPT" --root "$FX" media
   [ "$output" = "PACK media: 1 skills. Load one with /superskills <skill-name>."$'\n'"cut"$'\t'"About cut." ]
   run bash "$SCRIPT" --root "$FX" --list
@@ -316,7 +319,7 @@ unvetted() {
 
 @test "an unknown name lists every pack" {
   run bash "$SCRIPT" --root "$FX" nope
-  [ "$output" = "no skill or pack named 'nope'. Packs: design marketing media content startup gstack web 3d games film illustration dev. Try --list." ]
+  [ "$output" = "no skill or pack named 'nope'. Packs: design marketing media content startup fundraising gstack web 3d games film illustration dev. Try --list." ]
 }
 
 @test "the real marketing index finishes under 10 seconds" {
@@ -405,7 +408,7 @@ split_trap() {
 not_found() {
   run bash "$SCRIPT" --root "$FX" "$1"
   [ "$status" -eq 1 ] || { echo "status $status: $output"; return 1; }
-  [ "$output" = "no skill or pack named '$1'. Packs: design marketing media content startup gstack web 3d games film illustration dev. Try --list." ] \
+  [ "$output" = "no skill or pack named '$1'. Packs: design marketing media content startup fundraising gstack web 3d games film illustration dev. Try --list." ] \
     || { echo "$output"; return 1; }
 }
 

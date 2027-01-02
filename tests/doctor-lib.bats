@@ -17,11 +17,12 @@ setup() {
   printf '{ "name": "superskills", "version": "2.24.0" }\n' > "$ROOT/.claude-plugin/plugin.json"
   printf '{ "name": "superskills", "plugins": [{ "version": "2.24.0" }] }\n' > "$ROOT/.claude-plugin/marketplace.json"
   printf '{ "name": "superskills", "version": "2.24.0" }\n' > "$ROOT/.codex-plugin/plugin.json"
-  mkdir -p "$ROOT/.cursor-plugin" "$ROOT/design-skills/.claude-plugin" "$ROOT/marketing-skills/.claude-plugin"
+  mkdir -p "$ROOT/.cursor-plugin" "$ROOT/design-skills/.claude-plugin" "$ROOT/marketing-skills/.claude-plugin" "$ROOT/fundraising-skills/.claude-plugin"
   printf '{ "name": "superskills-design", "version": "2.24.0" }\n' > "$ROOT/design-skills/.claude-plugin/plugin.json"
   printf '{ "name": "superskills", "version": "2.24.0" }\n' > "$ROOT/.cursor-plugin/plugin.json"
   printf '{ "name": "superskills", "version": "2.24.0" }\n' > "$ROOT/.cursor-plugin/marketplace.json"
   printf '{ "name": "superskills-marketing", "version": "2.24.0" }\n' > "$ROOT/marketing-skills/.claude-plugin/plugin.json"
+  printf '{ "name": "superskills-fundraising", "version": "2.24.0" }\n' > "$ROOT/fundraising-skills/.claude-plugin/plugin.json"
   printf '# superskills post-merge hook\n' > "$ROOT/scripts/git-hooks/post-merge"
 
   # Fake home with a linked install of both skills.
@@ -1045,6 +1046,17 @@ SH
 
 @test "owning_checkout: echoes the other valid checkout the links resolve into" {
   mkdir -p "$ROOT/.git"
+  run doctor_owning_checkout "$BATS_TEST_TMPDIR/cache-copy" "$SKILLS"
+  [ "$output" = "$(_doctor_realpath "$ROOT")" ]
+}
+
+@test "owning_checkout: a fundraising link identifies its checkout" {
+  mkdir -p "$ROOT/.git" "$ROOT/fundraising-skills/create-pitch-deck" "$ROOT/fundraising-skills/review-pitch-deck" "$SKILLS/create-pitch-deck" "$SKILLS/review-pitch-deck"
+  printf -- '---\nname: create-pitch-deck\n---\n' > "$ROOT/fundraising-skills/create-pitch-deck/SKILL.md"
+  printf -- '---\nname: review-pitch-deck\n---\n' > "$ROOT/fundraising-skills/review-pitch-deck/SKILL.md"
+  rm -rf "$SKILLS/alpha" "$SKILLS/beta"
+  ln -s "$ROOT/fundraising-skills/create-pitch-deck/SKILL.md" "$SKILLS/create-pitch-deck/SKILL.md"
+  ln -s "$ROOT/fundraising-skills/review-pitch-deck/SKILL.md" "$SKILLS/review-pitch-deck/SKILL.md"
   run doctor_owning_checkout "$BATS_TEST_TMPDIR/cache-copy" "$SKILLS"
   [ "$output" = "$(_doctor_realpath "$ROOT")" ]
 }

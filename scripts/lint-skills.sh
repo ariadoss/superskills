@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # lint-skills.sh [<repo-root>] — lint this checkout's skill trees.
 #
-# Policy (owned here, not in the lib): skills/ and design-skills/ are flat
+# Policy (owned here, not in the lib): skills/, design-skills/ and
+# fundraising-skills/ are flat
 # trees where name==dir is an invariant; marketing-skills/ is nested by
 # design and named by frontmatter via the generated shim tree, so it gets
 # missing-name, duplicate-name and description checks (the flat-tree
@@ -28,7 +29,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 flat_paths() {
   local f d
-  for f in "$TARGET"/skills/*/SKILL.md "$TARGET"/design-skills/*/SKILL.md; do
+  for f in "$TARGET"/skills/*/SKILL.md "$TARGET"/design-skills/*/SKILL.md "$TARGET"/fundraising-skills/*/SKILL.md; do
     [ -f "$f" ] || continue
     d="$(basename "$(dirname "$f")")"
     [ "$d" = "node_modules" ] && continue
@@ -58,4 +59,4 @@ if [ -s "$TMP/findings" ]; then
   echo "skills-lint: $(wc -l < "$TMP/findings" | tr -d ' ') finding(s). Fixes: rename the directory or edit the frontmatter name (name-dir-drift, missing-name), rename one claimant (duplicate-name), add the line (missing-description)."
   exit 1
 fi
-echo "skills-lint: clean (skills, design-skills, marketing-skills)"
+echo "skills-lint: clean (skills, design-skills, marketing-skills, fundraising-skills)"

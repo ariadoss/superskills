@@ -28,7 +28,7 @@ setup() {
 @test "every plugin manifest carries the canonical VERSION" {
   for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .codex-plugin/plugin.json \
            .cursor-plugin/plugin.json .cursor-plugin/marketplace.json marketing-skills/.claude-plugin/plugin.json \
-           design-skills/.claude-plugin/plugin.json; do
+           design-skills/.claude-plugin/plugin.json fundraising-skills/.claude-plugin/plugin.json; do
     [ -f "$REPO_ROOT/$f" ] || { echo "missing $f"; return 1; }
     [ "$(grep -c "\"version\"[[:space:]]*:[[:space:]]*\"$VERSION\"" "$REPO_ROOT/$f")" -ge 1 ] || { echo "$f has no version $VERSION"; return 1; }
     stale=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$REPO_ROOT/$f" | grep -v "\"$VERSION\"" || true)
@@ -36,11 +36,18 @@ setup() {
   done
 }
 
+@test "fundraising commands are exclusive to the optional plugin tree" {
+  for name in create-pitch-deck review-pitch-deck; do
+    [ -f "$REPO_ROOT/fundraising-skills/$name/SKILL.md" ]
+    [ ! -e "$REPO_ROOT/skills/$name" ]
+  done
+}
+
 @test "claude plugin validate accepts the marketplace and plugin dirs under the established warning policy" {
   command -v claude >/dev/null 2>&1 || skip "claude CLI not installed"
   # Read structured warnings: human-readable output gives informational notes
   # the same bullet marker. Keep the existing CLAUDE.md and ICON_MISSING exceptions.
-  for target in . marketing-skills design-skills skills; do
+  for target in . marketing-skills design-skills fundraising-skills skills; do
     run claude plugin validate "$SHIP/$target" --json
     [ "$status" -eq 0 ] || { echo "validate failed for $target: $output"; return 1; }
     printf '%s\n' "$output" | python3 "$REPO_ROOT/tests/plugin-validation-report.py" || return 1
@@ -68,7 +75,7 @@ setup() {
   # frontmatter `name:`. A mismatch silently publishes the skill under the wrong
   # slash name (found by evals/ on 2.1.273 — four vercel-* design skills).
   bad=""
-  for f in "$REPO_ROOT"/skills/*/SKILL.md "$REPO_ROOT"/design-skills/*/SKILL.md; do
+  for f in "$REPO_ROOT"/skills/*/SKILL.md "$REPO_ROOT"/design-skills/*/SKILL.md "$REPO_ROOT"/fundraising-skills/*/SKILL.md; do
     d="$(basename "$(dirname "$f")")"
     n="$(grep -m1 '^name:' "$f" | sed 's/^name:[[:space:]]*//' | tr -d '[:space:]')"
     [ -z "$n" ] || [ "$n" = "$d" ] || bad="$bad $d→$n"
