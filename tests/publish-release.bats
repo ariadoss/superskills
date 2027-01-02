@@ -83,4 +83,6 @@ commit() { echo "$1" >> "$W/log.txt"; git -C "$W" add log.txt; git -C "$W" commi
   grep -q 'paths: \[VERSION\]' "$wf" || false
   grep -q 'contents: write' "$wf" || false
   grep -q 'scripts/publish-release.sh' "$wf" || false
+  grep -q 'scripts/publish-fundraising-export.sh' "$wf" || false
+  grep -q 'FUNDRAISING_DEPLOY_KEY' "$wf" || false
 }

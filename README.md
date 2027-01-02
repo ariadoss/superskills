@@ -1,4 +1,4 @@
-# Superskills `v2.68.0`
+# Superskills `v2.68.1`
 
 Curated AI skills pack for Claude Code, ZCode, OpenCode, Codex CLI, DSH (DeepSeek Harness), Continue.dev, Augment Code, Windsurf, Cursor, and Cline/Roo. Integrates [gstack](https://github.com/garrytan/gstack) (Garry Tan's virtual engineering team; an opt-in pack) and extends it with TDD, systematic debugging, security testing, spec workflows, knowledge base integration, and more.
 
@@ -143,6 +143,9 @@ pitching guide](https://hyperion360.com/blog/the-art-and-science-of-pitching-inv
 and the [early-stage deck template](https://docs.google.com/presentation/d/1K2JOkGaNsUDS2DQLHKI4UHIVX7UnNkqGda-U_k6zJh0/edit?usp=sharing)
 as guidance. Template examples are illustrative; company claims need the
 founder's evidence.
+
+The two skills are also published in the standalone
+[fundraising-skills repository](https://github.com/ariadoss/fundraising-skills).
 
 To use skills without installing them, type `/superskills <pack>` in a session: `design`, `marketing`, `media`, `content`, `startup`, `fundraising`, `gstack`, or one of MengTo's themes: `web`, `3d`, `games`, `film`, `illustration`, `dev`. That loads the pack's index for that session only, and `/superskills <skill-name>` loads one skill. In an index, a `[paid: …]` tag marks a skill that names third-party services that bill you. When a skill calls for a paid voice service and no key is set, superskills makes the voice on your own Apple Silicon Mac for free, and asks before the one-time download of about 3 GB.
 
